@@ -8,6 +8,17 @@ Evidence-driven experimental iDrive / BMW HU simulator (Linux/BlueZ MVP). **Not*
 - BlueZ RFCOMM/SDP: scaffold + `doctor` only (BlueZ userspace not installed here yet)
 - Web UI: **deferred** (operator HU photos pending); planned HTTP port **38304**
 
+## Bluetooth
+
+Native BlueZ does **not** work inside this LXC. Use the Proxmox host bridge:
+
+```bash
+dotnet run --project src/iDriveSim.Cli -c Release -- bluez deploy
+dotnet run --project src/iDriveSim.Cli -c Release -- bluez status
+```
+
+See `docs/bluez-host-bridge.md`. Host: `192.168.178.108`, RFCOMM ch 6, TCP `38306`.
+
 ## Quick start
 
 ```bash

@@ -4,25 +4,32 @@ using iDriveSim.Transport.Abstractions;
 
 namespace iDriveSim.Transport.BlueZ;
 
-/// <summary>
-/// BlueZ RFCOMM/SDP transport scaffold. Live sockets require bluez userspace + capabilities.
-/// </summary>
 public sealed class BlueZTransportFactory : ITransportFactory
 {
+    private readonly BlueZHostOptions _options;
+
+    public BlueZTransportFactory(BlueZHostOptions? options = null)
+    {
+        _options = options ?? new BlueZHostOptions();
+    }
+
     public TransportKind Kind => TransportKind.BlueZRfcomm;
 
     public ITransportListener CreateListener(TransportEndpoint endpoint) =>
-        new BlueZRfcommListener(endpoint);
+        new BlueZRfcommListener(endpoint, _options);
 
     public Task<ITransportConnection> ConnectAsync(TransportEndpoint endpoint, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException(
-            "BlueZ RFCOMM client connect is not implemented yet. Install bluez and use doctor to verify HCI.");
+        throw new NotImplementedException("RFCOMM client connect (phone role) is out of MVP HU path.");
 }
 
 public sealed class BlueZRfcommListener : ITransportListener
 {
-    public BlueZRfcommListener(TransportEndpoint endpoint)
+    private readonly BlueZHostOptions _options;
+    private BlueZHostBridgeController? _controller;
+
+    public BlueZRfcommListener(TransportEndpoint endpoint, BlueZHostOptions? options = null)
     {
+        _options = options ?? new BlueZHostOptions();
         Endpoint = endpoint.Kind == TransportKind.BlueZRfcomm
             ? endpoint
             : endpoint with { Kind = TransportKind.BlueZRfcomm };
@@ -31,11 +38,11 @@ public sealed class BlueZRfcommListener : ITransportListener
     public TransportEndpoint Endpoint { get; }
     public bool IsListening { get; private set; }
 
-    public Task StartAsync(CancellationToken cancellationToken = default)
+    public async Task StartAsync(CancellationToken cancellationToken = default)
     {
+        _controller = new BlueZHostBridgeController(_options);
+        await _controller.EnsureForwardAsync(cancellationToken).ConfigureAwait(false);
         IsListening = true;
-        // Actual bind deferred until BlueZ userspace is available.
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken = default)
@@ -44,76 +51,82 @@ public sealed class BlueZRfcommListener : ITransportListener
         return Task.CompletedTask;
     }
 
-    public Task<ITransportConnection> AcceptAsync(CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException(
-            "BlueZ RFCOMM AcceptAsync requires bluez + RFCOMM listen implementation (pending).");
+    public async Task<ITransportConnection> AcceptAsync(CancellationToken cancellationToken = default)
+    {
+        if (_controller is null || !IsListening)
+        {
+            throw new InvalidOperationException("BlueZ listener not started");
+        }
 
-    public ValueTask DisposeAsync() => new(StopAsync());
+        // Connect as TCP client to host bridge; bridge then accepts RFCOMM from phone.
+        var tcp = await _controller.ConnectLocalAsync(cancellationToken).ConfigureAwait(false);
+        var local = new TransportEndpoint(TransportKind.BlueZRfcomm, "bluez-ssh-bridge", "127.0.0.1", _options.TcpPort);
+        var remote = new TransportEndpoint(TransportKind.BlueZRfcomm, "host-rfcomm", _options.AdapterAddress, _options.RfcommChannel);
+        return new TcpBridgeConnection(tcp, local, remote);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync().ConfigureAwait(false);
+        if (_controller is not null)
+        {
+            await _controller.DisposeAsync().ConfigureAwait(false);
+        }
+    }
 }
 
 public sealed class BlueZTransportDoctor : ITransportDoctor
 {
+    private readonly BlueZHostOptions _options;
+
+    public BlueZTransportDoctor(BlueZHostOptions? options = null)
+    {
+        _options = options ?? new BlueZHostOptions();
+    }
+
     public TransportKind Kind => TransportKind.BlueZRfcomm;
 
-    public Task ProbeAsync(DoctorReport report, CancellationToken cancellationToken = default)
+    public async Task ProbeAsync(DoctorReport report, CancellationToken cancellationToken = default)
     {
+        var native = NativeBluetoothProbe.IsAfBluetoothAvailable(out var nativeDetail);
+        report.Add(new DoctorFinding(
+            "bt.native.af",
+            native ? DoctorSeverity.Ok : DoctorSeverity.Warning,
+            "Native AF_BLUETOOTH in this namespace",
+            nativeDetail,
+            native ? null : "Expected in unprivileged LXC — use SSH BlueZ host bridge (HOST_BT pattern)"));
+
         var sysBt = "/sys/class/bluetooth";
         if (Directory.Exists(sysBt))
         {
             var hcis = Directory.GetDirectories(sysBt).Select(Path.GetFileName).Where(x => x is not null).ToList();
             report.Add(new DoctorFinding(
                 "bt.hci.sysfs",
-                hcis.Count > 0 ? DoctorSeverity.Ok : DoctorSeverity.Warning,
-                "HCI adapters (sysfs)",
-                hcis.Count > 0 ? string.Join(", ", hcis) : "no hci* under /sys/class/bluetooth",
-                hcis.Count == 0 ? "Pass through a BT adapter or load hci_vhci" : null));
-        }
-        else
-        {
-            report.Add(new DoctorFinding(
-                "bt.hci.sysfs",
-                DoctorSeverity.Error,
-                "Bluetooth sysfs missing",
-                "/sys/class/bluetooth not present",
-                "Enable Bluetooth in the container/VM"));
+                hcis.Count > 0 ? DoctorSeverity.Info : DoctorSeverity.Warning,
+                "HCI adapters (sysfs, may be non-functional in LXC)",
+                hcis.Count > 0 ? string.Join(", ", hcis!) : "none",
+                "sysfs visibility ≠ usable AF_BLUETOOTH"));
         }
 
         var bluetoothctl = FindOnPath("bluetoothctl");
-        var btmgmt = FindOnPath("btmgmt");
-        if (bluetoothctl is null && btmgmt is null)
-        {
-            report.Add(new DoctorFinding(
-                "bt.bluez.userspace",
-                DoctorSeverity.Warning,
-                "BlueZ userspace missing",
-                "bluetoothctl/btmgmt not found — kernel HCI may still be visible",
-                "sudo apt install bluez bluez-tools libbluetooth-dev (when sudo available)"));
-        }
-        else
-        {
-            report.Add(new DoctorFinding(
-                "bt.bluez.userspace",
-                DoctorSeverity.Ok,
-                "BlueZ userspace present",
-                $"bluetoothctl={bluetoothctl ?? "no"} btmgmt={btmgmt ?? "no"}"));
-        }
-
         report.Add(new DoctorFinding(
-            "bt.rfcomm.impl",
-            DoctorSeverity.Info,
-            "RFCOMM transport implementation",
-            "Scaffold only — Accept/Connect not live yet",
-            "Complete BlueZ RFCOMM listener after bluez install"));
+            "bt.bluez.userspace",
+            bluetoothctl is not null ? DoctorSeverity.Ok : DoctorSeverity.Warning,
+            "BlueZ userspace on this host",
+            bluetoothctl is not null ? bluetoothctl : "bluetoothctl not found",
+            null));
+
+        await using var controller = new BlueZHostBridgeController(_options);
+        await controller.ProbeAsync(report, cancellationToken).ConfigureAwait(false);
 
         report.Add(new DoctorFinding(
             "bt.adapter.shared",
             DoctorSeverity.Warning,
-            "Shared host adapter risk",
-            "Intel 9260 HCI may be shared with bt-analyzer lab sessions",
-            "Prefer a dedicated USB BT dongle for iDriveSim"));
+            "Shared radio caution",
+            $"iDriveSim prefers adapter {_options.AdapterAddress}; other labs may use sibling controllers",
+            "Do not stop bt-analyzer phone adapter C0:B8:83:34:F4:62"));
 
-        _ = EvidenceMetadata.Measured("environment-inventory", 0.9, "HCI sysfs probe");
-        return Task.CompletedTask;
+        _ = EvidenceMetadata.Measured("bt-analyzer docs/HOST_BT.md", 1.0, "SSH BlueZ host oracle");
     }
 
     private static string? FindOnPath(string name)

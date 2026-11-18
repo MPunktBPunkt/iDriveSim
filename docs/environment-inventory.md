@@ -160,3 +160,10 @@ GitHub account used: `MPunktBPunkt` (`gh` authenticated; scopes include `repo`, 
 - **IPv4:** `192.168.178.187/24`
 - **Planned iDriveSim HTTP port:** `38304` (UI deferred pending HU photos)
 - USB BT adapter + UART devices remain visible; BlueZ userspace still not installed.
+
+
+### BlueZ follow-up (sudo session)
+
+- Installed in LXC: `bluez`, `bluez-tools`, `libbluetooth-dev` (userspace only).
+- Local `bluetooth.service` **masked** — mgmt interface unavailable in unprivileged LXC (`EAFNOSUPPORT`).
+- Working path: SSH bridge to Proxmox `192.168.178.108`, service `idrivesim-rfcomm-bridge` on adapter `C8:C9:A3:CB:37:96` ch 6 → TCP `127.0.0.1:38306`.

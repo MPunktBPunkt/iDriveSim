@@ -20,4 +20,8 @@
     <PackageReference Include="Serilog.Sinks.Console" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\scripts\bt_host_rfcomm_bridge.py" Link="scripts\bt_host_rfcomm_bridge.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
