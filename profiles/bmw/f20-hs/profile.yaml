@@ -1,0 +1,20 @@
+id: bmw/f20-hs
+name: BMW F20 Head-Unit BCL fingerprint
+evidence:
+  status: MEASURED
+  source: bt-analyzer FIELD_DUMP / technology-audit
+  confidence: 0.95
+bcl:
+  handshake:
+    version: 5
+    instanceId: 14
+    bufferSize: 0x4000
+  spp_uuid: "00001101-0000-1000-8000-00805F9B34FB"
+  rfcomm_channel: 6
+  failover_channel: 10
+  destinations:
+    etch: 0x0FA4
+    watchdog: 0x1389
+notes:
+  - Channel 5 is iAP2, not BCL (MEASURED)
+  - UI brand assets pending operator photos

@@ -1,0 +1,6 @@
+id: local-ui-smoke
+status: deferred
+http_port: 38304
+notes:
+  - Web UI deferred until HU photos arrive
+  - API scaffold may listen on 38304

@@ -1,0 +1,8 @@
+id: bcl-handshake
+transport: inmemory
+profile: bmw/f20-hs
+steps:
+  - phone_send_init
+  - expect_hu_handshake
+  - phone_send_handshake
+  - expect_bcl_active

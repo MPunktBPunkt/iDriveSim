@@ -1,0 +1,63 @@
+## .NET
+bin/
+obj/
+[Bb]uild/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+project.lock.json
+artifacts/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+nupkg/
+*.nupkg
+
+## IDE / OS
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+## Secrets / local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+appsettings.*.local.json
+
+## Session / runtime artifacts
+sessions/
+**/sessions/
+run/
+.tmp/
+tmp/
+
+## Captures (never commit unsanitized)
+*.btsnoop
+*.btac
+*.pcap
+*.pcapng
+!fixtures/sanitized/**
+
+## Node (if any tooling)
+node_modules/
+
+## Python cache (scripts)
+__pycache__/
+*.pyc
+.venv/
+
+## Cursor / local
+.cursor/
+*.log

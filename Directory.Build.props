@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Company>MPunktBPunkt</Company>
+    <Product>iDriveSim</Product>
+    <Authors>MPunktBPunkt</Authors>
+    <Copyright>Copyright (c) 2026 MPunktBPunkt — see LICENSE-DECISION.md</Copyright>
+  </PropertyGroup>
+</Project>

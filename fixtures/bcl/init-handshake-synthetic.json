@@ -1,0 +1,13 @@
+{
+  "name": "init-handshake-synthetic",
+  "evidence": {
+    "status": "Hypothesis",
+    "source": "synthetic-lab",
+    "confidence": 0.5,
+    "notes": "Not a field capture; built from MEASURED F20 HS constants"
+  },
+  "packets": [
+    { "offsetMs": 0, "direction": "in", "hex": "12345678" },
+    { "offsetMs": 10, "direction": "out", "hex": "00040000000000080005000E00004000" }
+  ]
+}
