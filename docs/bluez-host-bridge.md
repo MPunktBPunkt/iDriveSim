@@ -33,3 +33,9 @@ dotnet run --project src/iDriveSim.Cli -c Release -- doctor
 - Prefer the dedicated second `BMW 38304` adapter for iDriveSim.
 - Bridge binds `127.0.0.1:38306` (HU) and `127.0.0.1:38307` (lab phone) on the host only.
 - Smoke: `scripts/smoke_rfcomm_bcl.sh` (phone-TCP). Real phones still use RFCOMM ch 6.
+
+## Phone / AAIdrive (DEADBEEF-only)
+
+If the phone sends only the 56-B `DEADBEEF` knock and never INIT, that is an
+**eligibility** problem (alias/CoD/A2DP/unique BMW name), not a missing RHMI
+FSM. Checklist and green-session evidence: `docs/DEADBEEF_ELIGIBILITY.md`.
