@@ -9,6 +9,7 @@ public sealed class BclFeedResult
 {
     public List<BclFrame> Frames { get; } = new();
     public int SessionInits { get; set; }
+    public int KnockEnvelopes { get; set; }
     public bool Incomplete { get; set; }
     public ProtocolParseError? Error { get; set; }
     public List<UnknownProtocolMessage> Unknowns { get; } = new();
@@ -74,6 +75,24 @@ public sealed class BclDecoder : IFrameDecoder<BclFrame>
                 continue;
             }
 
+            // Consume Silent-HU 56-B knock envelope before BCL header parse —
+            // otherwise DEADBEEF is misread as cmd/src/dest/len and poisons the buffer.
+            if (LooksLikeKnockEnvelopePrefix(_buffer))
+            {
+                if (_buffer.Count < BclConstants.KnockEnvelopeSize)
+                {
+                    result.Incomplete = true;
+                    break;
+                }
+
+                if (TryConsumeKnockEnvelope(_buffer, out var envelopeLen))
+                {
+                    _buffer.RemoveRange(0, envelopeLen);
+                    result.KnockEnvelopes++;
+                    continue;
+                }
+            }
+
             if (_buffer.Count < BclConstants.HeaderSize)
             {
                 result.Incomplete = _buffer.Count > 0;
@@ -131,5 +150,66 @@ public sealed class BclDecoder : IFrameDecoder<BclFrame>
 
         LastResult = result;
         return result;
+    }
+
+    internal static bool LooksLikeKnockEnvelopePrefix(List<byte> buffer) =>
+        buffer.Count >= 6 &&
+        buffer[0] == BclConstants.KnockEnvelopeMagic[0] &&
+        buffer[1] == BclConstants.KnockEnvelopeMagic[1] &&
+        buffer[2] == BclConstants.KnockEnvelopeMagic[2] &&
+        buffer[3] == BclConstants.KnockEnvelopeMagic[3] &&
+        buffer[4] == BclConstants.KnockEnvelopeTag[0] &&
+        buffer[5] == BclConstants.KnockEnvelopeTag[1];
+
+    /// <summary>
+    /// LAB_SILENT_HU_INIT_KNOCK layout:
+    /// deadbeef | dead | u32LE(1) | 2c 01 01 | UUID-ascii | 00 | deadbeefbeef
+    /// </summary>
+    internal static bool TryConsumeKnockEnvelope(List<byte> buffer, out int length)
+    {
+        length = 0;
+        if (buffer.Count < BclConstants.KnockEnvelopeSize || !LooksLikeKnockEnvelopePrefix(buffer))
+        {
+            return false;
+        }
+
+        var slice = buffer.GetRange(0, BclConstants.KnockEnvelopeSize);
+        var hasUuid = ContainsSequence(slice, BclConstants.KnockUuidSerial);
+        var hasTrailer = ContainsSequence(slice, BclConstants.KnockEnvelopeTrailer);
+        if (!hasUuid || !hasTrailer)
+        {
+            return false;
+        }
+
+        length = BclConstants.KnockEnvelopeSize;
+        return true;
+    }
+
+    private static bool ContainsSequence(List<byte> haystack, ReadOnlySpan<byte> needle)
+    {
+        if (needle.Length == 0 || haystack.Count < needle.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i <= haystack.Count - needle.Length; i++)
+        {
+            var ok = true;
+            for (var j = 0; j < needle.Length; j++)
+            {
+                if (haystack[i + j] != needle[j])
+                {
+                    ok = false;
+                    break;
+                }
+            }
+
+            if (ok)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

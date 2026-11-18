@@ -82,7 +82,9 @@ public sealed class RfcommSessionScenario
         var runner = new BclSessionRunner(new BclSessionRunnerOptions
         {
             ReadyTimeout = timeout ?? TimeSpan.FromSeconds(60),
-            StopWhenActive = true
+            // Stay up after Active so MyBMW WD/SP/KNOCK/OPEN can continue (Dummy f20).
+            // Lab TCP smoke sets StopWhenActive via loopback path / short timeout kill.
+            StopWhenActive = false
         }, sink);
 
         return await runner.RunAsync(conn, "bluez-host-bridge", cancellationToken).ConfigureAwait(false);

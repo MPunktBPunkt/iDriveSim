@@ -11,8 +11,11 @@ public enum BclSessionState
 }
 
 /// <summary>
-/// Minimal HU-side BCL session logic for MVP (INIT → HS response).
-/// Etch/SAS beyond DATAACK/OPEN stubs are NOT fully implemented.
+/// HU-side BCL transport (DummyHuSession f20 subset):
+/// INIT → HANDSHAKE; DATAACK; watchdog DATA echo dest=5001.
+/// Silent-HU knock envelope is consumed/logged only — never triggers HS
+/// (LAB_SILENT_HU_INIT_KNOCK / DummyHuSession._note_knock_envelope).
+/// Etch/SAS beyond stubs are NOT implemented.
 /// </summary>
 public sealed class BclSessionHandler
 {
@@ -20,10 +23,17 @@ public sealed class BclSessionHandler
     private readonly BclEncoder _encoder = new();
     private readonly BclHandshakePayload _huProfile;
     private readonly List<byte[]> _outbound = new();
+    private readonly bool _echoWatchdog;
+    private readonly bool _sendDataAck;
 
-    public BclSessionHandler(BclHandshakePayload? huProfile = null)
+    public BclSessionHandler(
+        BclHandshakePayload? huProfile = null,
+        bool echoWatchdog = true,
+        bool sendDataAck = true)
     {
         _huProfile = huProfile ?? BclHandshakePayload.F20Measured();
+        _echoWatchdog = echoWatchdog;
+        _sendDataAck = sendDataAck;
         State = BclSessionState.WaitInit;
         Evidence = _huProfile.Evidence;
     }
@@ -33,6 +43,10 @@ public sealed class BclSessionHandler
     public BclHandshakePayload? PeerHandshake { get; private set; }
     public IReadOnlyList<byte[]> Outbound => _outbound;
     public int FramesReceived { get; private set; }
+    public int KnockEnvelopesSeen { get; private set; }
+    public int SessionInitsSeen { get; private set; }
+    public int WatchdogEchoes { get; private set; }
+    public string LastTransportEvent { get; private set; } = "rfcomm_waiting";
 
     public IReadOnlyList<BclFrame> Ingest(ReadOnlySpan<byte> data)
     {
@@ -40,13 +54,22 @@ public sealed class BclSessionHandler
         if (feed.Error is not null)
         {
             State = BclSessionState.Faulted;
+            LastTransportEvent = "framer_error";
+        }
+
+        if (feed.KnockEnvelopes > 0)
+        {
+            KnockEnvelopesSeen += feed.KnockEnvelopes;
+            LastTransportEvent = "knock_envelope_rx";
+            // Dummy semantics: note only — do NOT send HANDSHAKE.
         }
 
         if (feed.SessionInits > 0 && State == BclSessionState.WaitInit)
         {
-            // Phone INIT observed → HU answers with HANDSHAKE (MEASURED field behaviour).
+            SessionInitsSeen += feed.SessionInits;
             _outbound.Add(_encoder.EncodeHandshake(_huProfile));
             State = BclSessionState.WaitHandshake;
+            LastTransportEvent = "handshake_sent";
         }
 
         foreach (var frame in feed.Frames)
@@ -88,21 +111,52 @@ public sealed class BclSessionHandler
                     if (State == BclSessionState.WaitHandshake)
                     {
                         State = BclSessionState.Active;
+                        LastTransportEvent = "peer_handshake";
                     }
                 }
                 break;
             case BclCommand.SelectProto:
+                State = BclSessionState.Active;
+                LastTransportEvent = "selectproto_rx";
+                MaybeDataAck(frame);
+                break;
             case BclCommand.Knock:
+                State = BclSessionState.Active;
+                LastTransportEvent = "knock_rx";
+                MaybeDataAck(frame);
+                break;
             case BclCommand.Open:
                 State = BclSessionState.Active;
-                _outbound.Add(_encoder.EncodeDataAck(8 + frame.Payload.Length));
+                LastTransportEvent = frame.Dest == BclDestinations.Watchdog
+                    ? "open_watchdog_rx"
+                    : frame.Dest == BclDestinations.Etch
+                        ? "open_etch_rx"
+                        : "open_rx";
+                MaybeDataAck(frame);
                 break;
             case BclCommand.Data:
                 if (State != BclSessionState.Faulted)
                 {
                     State = BclSessionState.Active;
                 }
-                _outbound.Add(_encoder.EncodeDataAck(8 + frame.Payload.Length));
+
+                MaybeDataAck(frame);
+                if (_echoWatchdog && frame.Dest == BclDestinations.Watchdog)
+                {
+                    // F20 Dummy: echo DATA with swapped src/dest, same payload (ping/pong).
+                    _outbound.Add(_encoder.Encode(
+                        BclCommand.Data,
+                        frame.Dest,
+                        frame.Src,
+                        frame.Payload));
+                    WatchdogEchoes++;
+                    LastTransportEvent = "watchdog_echo";
+                }
+                else
+                {
+                    LastTransportEvent = "data_rx";
+                }
+
                 break;
             case BclCommand.DataAck:
             case BclCommand.Ack:
@@ -111,9 +165,18 @@ public sealed class BclSessionHandler
             case BclCommand.Launch:
             case BclCommand.Broadcast:
             case BclCommand.Register:
-                break;
             case BclCommand.Unknown:
                 break;
         }
+    }
+
+    private void MaybeDataAck(BclFrame frame)
+    {
+        if (!_sendDataAck || frame.Command == BclCommand.DataAck)
+        {
+            return;
+        }
+
+        _outbound.Add(_encoder.EncodeDataAck(8 + frame.Payload.Length));
     }
 }

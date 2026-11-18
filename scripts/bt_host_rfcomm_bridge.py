@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
-"""RFCOMM/TCP ↔ HU-TCP bridge for iDriveSim (runs on BlueZ host).
+"""RFCOMM/TCP ↔ HU-TCP bridge for iDriveSim (BlueZ host).
 
-LXC Cursor cannot open AF_BLUETOOTH. This process:
-  1. Listens TCP on 127.0.0.1:38306 for iDriveSim (via SSH -L)
-  2. Waits for a phone peer via either:
-       - RFCOMM on adapter/channel (real phone), or
-       - optional phone TCP port (lab fake phone / smoke)
-  3. Pipes bytes when both sides are connected
-
-Default channel 6 = F20 BCL (MEASURED).
+Phone peer via:
+  - BlueZ ProfileManager SPP (0x1101) NewConnection  [preferred for AAIDRIVE]
+  - raw RFCOMM listen
+  - lab phone-TCP port
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import select
 import signal
 import socket
@@ -35,46 +32,12 @@ def list_controllers() -> list[str]:
         out = subprocess.check_output(["bluetoothctl", "list"], text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return []
-    addrs: list[str] = []
+    addrs = []
     for line in out.splitlines():
         parts = line.split()
         if len(parts) >= 2 and parts[0] == "Controller":
             addrs.append(parts[1].upper())
     return addrs
-
-
-def ensure_sdp(channel: int) -> dict:
-    try:
-        p = subprocess.run(
-            ["sdptool", "add", f"--channel={channel}", "SP"],
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-        if p.returncode == 0:
-            return {"ok": True, "method": "sdptool", "channel": channel, "uuid": SPP_UUID}
-        try:
-            import dbus  # type: ignore
-
-            bus = dbus.SystemBus()
-            bus.get_object("org.bluez", "/org/bluez")
-            dbus_ok = True
-            dbus_err = None
-        except Exception as exc:  # noqa: BLE001
-            dbus_ok = False
-            dbus_err = str(exc)
-        return {
-            "ok": False,
-            "method": "sdptool",
-            "channel": channel,
-            "uuid": SPP_UUID,
-            "stderr": (p.stderr or "").strip(),
-            "bluez_dbus": dbus_ok,
-            "bluez_dbus_error": dbus_err,
-            "note": "Known RFCOMM channel 6; ProfileManager SPP deferred to avoid lab conflicts",
-        }
-    except (OSError, subprocess.SubprocessError) as exc:
-        return {"ok": False, "error": str(exc), "channel": channel}
 
 
 def pipe_sockets(a: socket.socket, b: socket.socket) -> None:
@@ -118,6 +81,115 @@ def tcp_client_alive(client: socket.socket) -> bool:
             pass
 
 
+class SppProfileService:
+    """Registers Serial Port profile and queues accepted RFCOMM FDs."""
+
+    def __init__(self, channel: int, name: str = "BMW Serial Port"):
+        self.channel = channel
+        self.name = name
+        self._queue: list[socket.socket] = []
+        self._cond = threading.Condition()
+        self._ok = False
+        self._error: Optional[str] = None
+        self._thread: Optional[threading.Thread] = None
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._run, name="spp-profile", daemon=True)
+        self._thread.start()
+        # wait briefly for registration
+        deadline = time.time() + 5
+        while time.time() < deadline and not self._ok and self._error is None:
+            time.sleep(0.05)
+        if self._error:
+            raise RuntimeError(self._error)
+        if not self._ok:
+            raise RuntimeError("SPP profile registration timed out")
+
+    def pop(self, timeout: float) -> Optional[socket.socket]:
+        with self._cond:
+            ok = self._cond.wait_for(lambda: bool(self._queue), timeout=timeout)
+            if not ok:
+                return None
+            return self._queue.pop(0)
+
+    def _run(self) -> None:
+        try:
+            import dbus
+            import dbus.mainloop.glib
+            import dbus.service
+            from gi.repository import GLib
+        except Exception as exc:  # noqa: BLE001
+            self._error = f"dbus/gi missing: {exc}"
+            return
+
+        dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+        bus = dbus.SystemBus()
+        path = "/org/idrivesim/spp_profile"
+
+        parent = self
+
+        class Profile(dbus.service.Object):
+            def __init__(self):
+                super().__init__(bus, path)
+
+            @dbus.service.method("org.bluez.Profile1", in_signature="", out_signature="")
+            def Release(self):
+                log("spp_release")
+
+            @dbus.service.method("org.bluez.Profile1", in_signature="oha{sv}", out_signature="")
+            def NewConnection(self, device, fd, properties):
+                try:
+                    sock = socket.fromfd(fd.take(), socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+                    sock.setblocking(True)
+                except Exception as exc:  # noqa: BLE001
+                    log("spp_newconn_fd_error", error=str(exc), device=str(device))
+                    return
+                log("spp_newconn", device=str(device), props={str(k): str(v) for k, v in dict(properties).items()})
+                with parent._cond:
+                    parent._queue.append(sock)
+                    parent._cond.notify_all()
+
+            @dbus.service.method("org.bluez.Profile1", in_signature="o", out_signature="")
+            def RequestDisconnection(self, device):
+                log("spp_disconnect_req", device=str(device))
+
+        try:
+            bus.request_name("org.idrivesim.SppProfile")
+        except Exception as exc:  # noqa: BLE001
+            log("spp_name_warn", error=str(exc))
+
+        pm = dbus.Interface(bus.get_object("org.bluez", "/org/bluez"), "org.bluez.ProfileManager1")
+        try:
+            pm.UnregisterProfile(path)
+        except Exception:
+            pass
+
+        Profile()
+        try:
+            pm.RegisterProfile(
+                path,
+                SPP_UUID,
+                {
+                    "Name": self.name,
+                    "Service": SPP_UUID,
+                    "Role": "server",
+                    "Channel": dbus.UInt16(self.channel),
+                    "RequireAuthentication": False,
+                    "RequireAuthorization": False,
+                    "AutoConnect": False,
+                },
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._error = f"RegisterProfile failed: {exc}"
+            log("spp_register_failed", error=str(exc))
+            return
+
+        self._ok = True
+        log("spp_registered", channel=self.channel, uuid=SPP_UUID, name=self.name)
+        loop = GLib.MainLoop()
+        loop.run()
+
+
 def accept_phone_peer(
     *,
     adapter: str,
@@ -126,21 +198,29 @@ def accept_phone_peer(
     phone_tcp_port: int,
     client: socket.socket,
     stop: threading.Event,
+    spp: Optional[SppProfileService],
 ) -> tuple[Optional[socket.socket], Optional[str]]:
-    """Accept either RFCOMM or optional phone-TCP. Returns (conn, kind)."""
     listeners: list[socket.socket] = []
     kinds: dict[int, str] = {}
 
     rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-    rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    rf.bind((adapter, channel))
-    rf.listen(1)
-    rf.settimeout(1.0)
-    listeners.append(rf)
-    kinds[rf.fileno()] = "rfcomm"
-    log("rfcomm_listen", adapter=adapter, channel=channel)
+    try:
+        rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        rf.bind((adapter, channel))
+        rf.listen(1)
+        rf.settimeout(1.0)
+        listeners.append(rf)
+        kinds[rf.fileno()] = "rfcomm"
+        log("rfcomm_listen", adapter=adapter, channel=channel)
+    except OSError as exc:
+        log("rfcomm_listen_skip", error=str(exc), note="SPP profile may own channel")
+        try:
+            rf.close()
+        except OSError:
+            pass
+        rf = None  # type: ignore
 
-    phone_tcp: Optional[socket.socket] = None
+    phone_tcp = None
     if phone_tcp_port > 0:
         phone_tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         phone_tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -157,9 +237,17 @@ def accept_phone_peer(
                 log("tcp_client_gone_before_phone")
                 return None, None
 
-            readable: list[socket.socket] = []
+            if spp is not None:
+                sock = spp.pop(timeout=0.2)
+                if sock is not None:
+                    return sock, "spp-profile"
+
+            if not listeners:
+                time.sleep(0.2)
+                continue
+
             try:
-                readable, _, _ = select.select(listeners, [], [], 1.0)
+                readable, _, _ = select.select(listeners, [], [], 0.5)
             except OSError as exc:
                 log("select_error", error=str(exc))
                 return None, None
@@ -173,7 +261,6 @@ def accept_phone_peer(
                     continue
                 log("phone_connected", kind=kind, peer=str(addr))
                 return conn, kind
-
         return None, None
     finally:
         for sock in listeners:
@@ -189,13 +276,10 @@ def main() -> int:
     ap.add_argument("--channel", type=int, default=6)
     ap.add_argument("--tcp-host", default="127.0.0.1")
     ap.add_argument("--tcp-port", type=int, default=38306)
-    ap.add_argument(
-        "--phone-tcp-port",
-        type=int,
-        default=38307,
-        help="Lab fake-phone TCP port (0 disables). Real RFCOMM still accepted.",
-    )
-    ap.add_argument("--sdp", action="store_true")
+    ap.add_argument("--phone-tcp-port", type=int, default=38307)
+    ap.add_argument("--sdp", action="store_true", help="legacy flag; SPP profile is default")
+    ap.add_argument("--no-spp-profile", action="store_true")
+    ap.add_argument("--spp-name", default="Serial Port")
     args = ap.parse_args()
 
     adapter = (args.adapter or "").upper()
@@ -207,9 +291,6 @@ def main() -> int:
         adapter = ctrls[0]
         log("adapter_selected", adapter=adapter, candidates=ctrls)
 
-    if args.sdp:
-        log("sdp_add", **ensure_sdp(args.channel))
-
     stop = threading.Event()
 
     def _stop(*_a):
@@ -219,15 +300,24 @@ def main() -> int:
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
 
+    spp = None
+    if not args.no_spp_profile:
+        try:
+            spp = SppProfileService(args.channel, name=args.spp_name)
+            spp.start()
+        except Exception as exc:  # noqa: BLE001
+            log("spp_disabled", error=str(exc))
+            spp = None
+
     tcp_server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     tcp_server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     tcp_server.bind((args.tcp_host, args.tcp_port))
     tcp_server.listen(1)
     tcp_server.settimeout(1.0)
-    log("tcp_listen", host=args.tcp_host, port=args.tcp_port, phone_tcp_port=args.phone_tcp_port)
+    log("tcp_listen", host=args.tcp_host, port=args.tcp_port, phone_tcp_port=args.phone_tcp_port, spp=bool(spp))
 
     while not stop.is_set():
-        client: Optional[socket.socket] = None
+        client = None
         while not stop.is_set() and client is None:
             try:
                 client, caddr = tcp_server.accept()
@@ -250,6 +340,7 @@ def main() -> int:
                 phone_tcp_port=args.phone_tcp_port,
                 client=client,
                 stop=stop,
+                spp=spp,
             )
             if conn is not None:
                 log("piping", kind=kind)

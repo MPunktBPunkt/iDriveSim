@@ -69,6 +69,73 @@ public class BclFramerTests
     }
 
     [Fact]
+    public void Detects_silent_hu_knock_envelope()
+    {
+        var envelope = BuildSilentHuKnockEnvelope();
+        envelope.Should().HaveCount(56);
+        var dec = new BclDecoder();
+        var feed = dec.FeedDetailed(envelope);
+        feed.KnockEnvelopes.Should().Be(1);
+        feed.Frames.Should().BeEmpty();
+        feed.Incomplete.Should().BeFalse();
+        feed.Error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Session_handler_ignores_knock_envelope_like_dummy()
+    {
+        var hu = new BclSessionHandler();
+        hu.Ingest(BuildSilentHuKnockEnvelope());
+        hu.State.Should().Be(BclSessionState.WaitInit);
+        hu.KnockEnvelopesSeen.Should().Be(1);
+        hu.LastTransportEvent.Should().Be("knock_envelope_rx");
+        hu.DequeueOutbound().Should().BeNull();
+    }
+
+    [Fact]
+    public void Knock_envelope_then_init_sends_one_handshake()
+    {
+        var blob = BuildSilentHuKnockEnvelope().Concat(BclConstants.InitMagic).ToArray();
+        var hu = new BclSessionHandler();
+        hu.Ingest(blob);
+        hu.KnockEnvelopesSeen.Should().Be(1);
+        hu.SessionInitsSeen.Should().Be(1);
+        hu.State.Should().Be(BclSessionState.WaitHandshake);
+        hu.Outbound.Should().HaveCount(1);
+        new BclDecoder().Feed(hu.DequeueOutbound()!).Single().Command.Should().Be(BclCommand.Handshake);
+    }
+
+    [Fact]
+    public void Watchdog_data_is_echoed_with_swapped_ports()
+    {
+        var enc = new BclEncoder();
+        var ping = enc.Encode(BclCommand.Data, 0, BclDestinations.Watchdog, BclConstants.WatchdogPing);
+        var hu = new BclSessionHandler();
+        hu.Ingest(BclConstants.InitMagic);
+        hu.DrainOutbound(); // HS
+        hu.Ingest(ping);
+        hu.WatchdogEchoes.Should().Be(1);
+        var chunks = hu.DrainOutbound();
+        chunks.Should().HaveCount(2); // DATAACK + WD echo
+        var frames = new BclDecoder().Feed(chunks[0].Concat(chunks[1]).ToArray());
+        frames.Should().Contain(f => f.Command == BclCommand.DataAck);
+        var echo = frames.Single(f => f.Command == BclCommand.Data);
+        echo.Src.Should().Be(BclDestinations.Watchdog);
+        echo.Dest.Should().Be(0);
+        echo.Payload.Should().Equal(BclConstants.WatchdogPing);
+    }
+
+    private static byte[] BuildSilentHuKnockEnvelope()
+    {
+        // LAB_SILENT_HU_INIT_KNOCK hex layout
+        var prefix = Convert.FromHexString("DEADBEEFDEAD010000002C0101");
+        var uuid = BclConstants.KnockUuidSerial;
+        var nul = new byte[] { 0x00 };
+        var trailer = BclConstants.KnockEnvelopeTrailer;
+        return prefix.Concat(uuid).Concat(nul).Concat(trailer).ToArray();
+    }
+
+    [Fact]
     public void DataAck_payload_is_u32_total_length()
     {
         var enc = new BclEncoder();

@@ -42,4 +42,20 @@ public static class BclConstants
 
     /// <summary>Watchdog ping payload — desk FACT / field MEASURED shape.</summary>
     public static readonly byte[] WatchdogPing = [0x13, 0x37, 0x13, 0x37];
+
+    /// <summary>
+    /// Silent-HU / MyBMW 56-B bootstrap envelope (LAB_SILENT_HU_INIT_KNOCK).
+    /// Not a BclPacket cmd=8 frame — deadbeef…UUID…deadbeefbeef.
+    /// </summary>
+    public static readonly byte[] KnockEnvelopeMagic = [0xDE, 0xAD, 0xBE, 0xEF];
+
+    public static readonly byte[] KnockEnvelopeTag = [0xDE, 0xAD];
+
+    public static readonly byte[] KnockEnvelopeTrailer = [0xDE, 0xAD, 0xBE, 0xEF, 0xBE, 0xEF];
+
+    /// <summary>UUID-serial inside wire_v5 / Silent-HU knock envelope — LAB FACT.</summary>
+    public static readonly byte[] KnockUuidSerial =
+        "0e9b90c4-cbe1-4742-8283-d367e9a56619"u8.ToArray();
+
+    public const int KnockEnvelopeSize = 56;
 }

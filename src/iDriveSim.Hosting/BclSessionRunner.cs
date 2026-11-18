@@ -108,10 +108,32 @@ public sealed class BclSessionRunner
                 var slice = buffer.AsSpan(0, n).ToArray();
                 T("bcl", TraceDirection.In, $"rx {n} bytes", slice);
 
+                var knockBefore = hu.KnockEnvelopesSeen;
+                var initsBefore = hu.SessionInitsSeen;
                 var frames = hu.Ingest(slice);
+                if (hu.KnockEnvelopesSeen > knockBefore)
+                {
+                    T("transport", TraceDirection.Internal,
+                        $"knock_envelope_rx n={hu.KnockEnvelopesSeen - knockBefore} (no HS — Dummy semantics)");
+                }
+
+                if (hu.SessionInitsSeen > initsBefore)
+                {
+                    T("transport", TraceDirection.Internal,
+                        $"session_init n={hu.SessionInitsSeen - initsBefore} → handshake_sent");
+                }
+
                 foreach (var frame in frames)
                 {
-                    T("bcl", TraceDirection.In, $"frame {frame.CommandName} len={frame.Length} dest={frame.Dest}");
+                    var dest = frame.DestLabel is null ? $"{frame.Dest}" : $"{frame.Dest}/{frame.DestLabel}";
+                    T("bcl", TraceDirection.In,
+                        $"frame {frame.CommandName} len={frame.Length} src={frame.Src} dest={dest}");
+                }
+
+                if (!string.IsNullOrEmpty(hu.LastTransportEvent))
+                {
+                    T("transport", TraceDirection.Internal,
+                        $"state={hu.State} event={hu.LastTransportEvent} wd_echo={hu.WatchdogEchoes}");
                 }
 
                 foreach (var chunk in hu.DrainOutbound())
