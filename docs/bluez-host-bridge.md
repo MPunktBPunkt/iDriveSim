@@ -14,7 +14,8 @@ BlueZ runs on the Proxmox host:
 | Controllers | `BMW 38304` ×2 + `BT-Analyzer-Phone` |
 | iDriveSim default adapter | `C8:C9:A3:CB:37:96` (second BMW 38304) |
 | RFCOMM channel | `6` (F20 BCL, MEASURED) |
-| TCP bridge port | `38306` (localhost on host; SSH `-L` from LXC) |
+| TCP bridge port (HU) | `38306` (localhost on host; SSH `-L` from LXC) |
+| Phone TCP port (lab) | `38307` — fake phone / smoke; real RFCOMM still accepted |
 
 This matches the sibling pattern in `bt-analyzer/docs/HOST_BT.md`.
 
@@ -30,4 +31,5 @@ dotnet run --project src/iDriveSim.Cli -c Release -- doctor
 
 - Do **not** take over `C0:B8:83:34:F4:62` (bt-analyzer phone adapter).
 - Prefer the dedicated second `BMW 38304` adapter for iDriveSim.
-- Bridge binds `127.0.0.1:38306` on the host only (no LAN exposure).
+- Bridge binds `127.0.0.1:38306` (HU) and `127.0.0.1:38307` (lab phone) on the host only.
+- Smoke: `scripts/smoke_rfcomm_bcl.sh` (phone-TCP). Real phones still use RFCOMM ch 6.

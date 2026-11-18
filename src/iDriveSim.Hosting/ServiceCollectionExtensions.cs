@@ -20,6 +20,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ExperimentalFeatureRegistry>();
         services.AddSingleton<EnvironmentDoctor>();
         services.AddSingleton<BclInMemoryScenario>();
+        services.AddSingleton<BclSessionRunner>();
+        services.AddSingleton<RfcommSessionScenario>();
         services.AddSingleton<ITransportFactory, InMemoryTransportFactory>();
         services.AddSingleton<ReplayTransportFactory>();
         services.AddSingleton<BlueZTransportFactory>();

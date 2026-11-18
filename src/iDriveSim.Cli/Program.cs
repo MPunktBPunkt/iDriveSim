@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Hosting;
+using iDriveSim.Hosting.Tracing;
 using iDriveSim.Transport.BlueZ;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -11,6 +12,12 @@ Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .WriteTo.Console()
     .CreateLogger();
+
+static JsonSerializerOptions JsonOpts() => new()
+{
+    WriteIndented = true,
+    Converters = { new JsonStringEnumConverter() }
+};
 
 var root = new RootCommand("iDriveSim — evidence-driven experimental BMW HU simulator");
 
@@ -37,31 +44,109 @@ doctorCmd.SetHandler(async () =>
 });
 
 var scenarioCmd = new Command("scenario", "Run a named MVP scenario");
-var nameArg = new Argument<string>("name", () => "bcl-handshake", "Scenario name (bcl-handshake)");
+var nameArg = new Argument<string>("name", () => "bcl-handshake", "bcl-handshake | rfcomm-session | local-ui-smoke");
 scenarioCmd.AddArgument(nameArg);
 scenarioCmd.SetHandler(async (string name) =>
 {
-    if (!name.Equals("bcl-handshake", StringComparison.OrdinalIgnoreCase)
-        && !name.Equals("local-ui-smoke", StringComparison.OrdinalIgnoreCase))
-    {
-        Console.Error.WriteLine($"Unknown scenario: {name}");
-        Environment.ExitCode = 1;
-        return;
-    }
-
+    var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
     if (name.Equals("local-ui-smoke", StringComparison.OrdinalIgnoreCase))
     {
-        Console.WriteLine("local-ui-smoke: UI deferred; use doctor + bcl-handshake for now. Planned HTTP port=38304.");
+        Console.WriteLine("local-ui-smoke: UI deferred; planned HTTP port=38304.");
         Environment.ExitCode = 0;
         return;
     }
 
-    var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
-    var scenario = services.GetRequiredService<BclInMemoryScenario>();
-    var result = await scenario.RunAsync();
-    Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter() } }));
-    Environment.ExitCode = result.BclState == iDriveSim.Bcl.BclSessionState.Active ? 0 : 1;
+    if (name.Equals("bcl-handshake", StringComparison.OrdinalIgnoreCase))
+    {
+        var scenario = services.GetRequiredService<BclInMemoryScenario>();
+        var result = await scenario.RunAsync();
+        Console.WriteLine(JsonSerializer.Serialize(result, JsonOpts()));
+        Environment.ExitCode = result.BclState == iDriveSim.Bcl.BclSessionState.Active ? 0 : 1;
+        return;
+    }
+
+    if (name.Equals("rfcomm-session", StringComparison.OrdinalIgnoreCase))
+    {
+        var scenario = services.GetRequiredService<RfcommSessionScenario>();
+        var result = await scenario.RunLoopbackAsync(consoleTrace: true);
+        // Don't dump full traces twice
+        var slim = new
+        {
+            result.SessionId,
+            result.FinalHuState,
+            result.BclState,
+            result.SessionPhase,
+            result.BytesIn,
+            result.BytesOut,
+            result.FramesReceived,
+            result.OutboundChunks,
+            result.PeerHandshake,
+            result.Error,
+            TraceCount = result.Traces.Count
+        };
+        Console.WriteLine(JsonSerializer.Serialize(slim, JsonOpts()));
+        Environment.ExitCode = result.BclState == iDriveSim.Bcl.BclSessionState.Active ? 0 : 1;
+        return;
+    }
+
+    Console.Error.WriteLine($"Unknown scenario: {name}");
+    Environment.ExitCode = 1;
 }, nameArg);
+
+var listenCmd = new Command("listen", "HU listen path: wait for BCL over loopback or BlueZ host bridge");
+var transportOpt = new Option<string>("--transport", () => "loopback", "loopback | bluez");
+var timeoutOpt = new Option<int>("--timeout", () => 60, "Seconds to wait for BCL Active");
+listenCmd.AddOption(transportOpt);
+listenCmd.AddOption(timeoutOpt);
+listenCmd.SetHandler(async (string transport, int timeout) =>
+{
+    var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
+    var scenario = services.GetRequiredService<RfcommSessionScenario>();
+    try
+    {
+        BclSessionRunnerResult result;
+        if (transport.Equals("loopback", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("listen: loopback mode (synthetic phone included)");
+            result = await scenario.RunLoopbackAsync(consoleTrace: true);
+        }
+        else if (transport.Equals("bluez", StringComparison.OrdinalIgnoreCase))
+        {
+            var opts = new BlueZHostOptions();
+            Console.WriteLine($"listen: bluez host bridge {opts.SshTarget} adapter={opts.AdapterAddress} ch={opts.RfcommChannel} tcp={opts.TcpPort}");
+            Console.WriteLine("waiting for RFCOMM peer (phone or scripts/bt_host_fake_phone.py)...");
+            result = await scenario.RunBlueZHostAsync(opts, TimeSpan.FromSeconds(timeout), consoleTrace: true);
+        }
+        else
+        {
+            Console.Error.WriteLine("transport must be loopback|bluez");
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        var slim = new
+        {
+            result.SessionId,
+            result.FinalHuState,
+            result.BclState,
+            result.SessionPhase,
+            result.BytesIn,
+            result.BytesOut,
+            result.FramesReceived,
+            result.OutboundChunks,
+            result.PeerHandshake,
+            result.Error,
+            TraceCount = result.Traces.Count
+        };
+        Console.WriteLine(JsonSerializer.Serialize(slim, JsonOpts()));
+        Environment.ExitCode = result.BclState == iDriveSim.Bcl.BclSessionState.Active && result.Error is null ? 0 : 1;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine("listen failed: " + ex.Message);
+        Environment.ExitCode = 1;
+    }
+}, transportOpt, timeoutOpt);
 
 var bluezCmd = new Command("bluez", "BlueZ host bridge management (SSH to Proxmox)");
 var deployCmd = new Command("deploy", "Deploy/start RFCOMM↔TCP bridge on BlueZ host");
@@ -72,9 +157,11 @@ deployCmd.SetHandler(async () =>
         await using var controller = new BlueZHostBridgeController();
         Console.WriteLine($"Deploying to {controller.Options.SshTarget} adapter={controller.Options.AdapterAddress} ch={controller.Options.RfcommChannel} tcp={controller.Options.TcpPort}");
         await controller.DeployAsync();
-        await controller.EnsureForwardAsync();
-        Console.WriteLine("bridge: deployed + local SSH forward up");
-        Console.WriteLine($"connect path: 127.0.0.1:{controller.Options.TcpPort} → host RFCOMM");
+        // Do not open a local SSH forward here — it would die when this process exits.
+        // `listen --transport bluez` opens its own forward for the session lifetime.
+        Console.WriteLine("bridge: deployed on host (systemd idrivesim-rfcomm-bridge)");
+        Console.WriteLine($"host path: 127.0.0.1:{controller.Options.TcpPort} (HU) + :{controller.Options.PhoneTcpPort} (lab phone)");
+        Console.WriteLine("next: idrivesim listen --transport bluez");
         Environment.ExitCode = 0;
     }
     catch (Exception ex)
@@ -106,11 +193,12 @@ versionCmd.SetHandler(() =>
 {
     Console.WriteLine("iDriveSim 0.1.0-mvp (net8.0)");
     Console.WriteLine("UI port (planned): 38304");
-    Console.WriteLine("RFCOMM bridge TCP (planned): 38306");
+    Console.WriteLine("RFCOMM bridge TCP: 38306");
 });
 
 root.AddCommand(doctorCmd);
 root.AddCommand(scenarioCmd);
+root.AddCommand(listenCmd);
 root.AddCommand(bluezCmd);
 root.AddCommand(versionCmd);
 

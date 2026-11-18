@@ -1,0 +1,14 @@
+id: rfcomm-session
+transport:
+  - loopback   # CI / local
+  - bluez-host # requires Proxmox bridge + phone or fake-phone
+profile: bmw/f20-hs
+rfcomm_channel: 6
+tcp_bridge_port: 38306
+steps:
+  - ensure_bridge_or_loopback
+  - hu_listen
+  - phone_init
+  - expect_hu_handshake
+  - phone_handshake
+  - expect_bcl_active

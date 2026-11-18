@@ -1,0 +1,174 @@
+using iDriveSim.Bcl;
+using iDriveSim.Core.Events;
+using iDriveSim.Core.Logging;
+using iDriveSim.Core.Session;
+using iDriveSim.Core.State;
+using iDriveSim.Hosting.Tracing;
+using iDriveSim.Transport.Abstractions;
+
+namespace iDriveSim.Hosting;
+
+public sealed class BclSessionRunnerOptions
+{
+    public TimeSpan ReadyTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    public int ReadBufferSize { get; set; } = 8192;
+    public bool StopWhenActive { get; set; } = true;
+}
+
+public sealed class BclSessionRunnerResult
+{
+    public required string SessionId { get; init; }
+    public required HuState FinalHuState { get; init; }
+    public required BclSessionState BclState { get; init; }
+    public required SessionPhase SessionPhase { get; init; }
+    public required int BytesIn { get; init; }
+    public required int BytesOut { get; init; }
+    public required int FramesReceived { get; init; }
+    public required int OutboundChunks { get; init; }
+    public BclHandshakePayload? PeerHandshake { get; init; }
+    public string? Error { get; init; }
+    public required IReadOnlyList<TraceEvent> Traces { get; init; }
+}
+
+/// <summary>
+/// Drives HU-side BCL over any duplex <see cref="ITransportConnection"/> (in-memory, TCP bridge, BlueZ).
+/// </summary>
+public sealed class BclSessionRunner
+{
+    private readonly BclSessionRunnerOptions _options;
+    private readonly ITraceSink _trace;
+
+    public BclSessionRunner(BclSessionRunnerOptions? options = null, ITraceSink? trace = null)
+    {
+        _options = options ?? new BclSessionRunnerOptions();
+        _trace = trace ?? new InMemoryTraceSink();
+    }
+
+    public async Task<BclSessionRunnerResult> RunAsync(
+        ITransportConnection connection,
+        string transportName,
+        CancellationToken cancellationToken = default)
+    {
+        var sessions = new SessionManager();
+        var session = sessions.Create();
+        session.MarkConnecting(transportName);
+
+        var sm = new HuStateMachine();
+        sm.Reset("runner");
+        sm.Publish(new BluetoothBecameDiscoverable(DateTimeOffset.UtcNow, session.Id, "runner"));
+
+        var hu = new BclSessionHandler(BclHandshakePayload.F20Measured());
+        var memorySink = _trace as InMemoryTraceSink ?? new InMemoryTraceSink();
+        if (!ReferenceEquals(_trace, memorySink))
+        {
+            // also keep a copy when console sink is used
+        }
+
+        var collect = new InMemoryTraceSink();
+        var sink = new CompositeTraceSink(_trace, collect);
+
+        void T(string category, TraceDirection dir, string message, byte[]? data = null)
+        {
+            sink.Write(new TraceEvent(
+                DateTimeOffset.UtcNow,
+                category,
+                dir,
+                message,
+                session.Id,
+                data is null ? null : Convert.ToHexString(data.AsSpan(0, Math.Min(data.Length, 32)))));
+        }
+
+        T("session", TraceDirection.Internal, $"transport={transportName} waiting for peer bytes");
+
+        session.MarkNegotiating();
+        sm.Publish(new BluetoothPeerConnected(DateTimeOffset.UtcNow, session.Id, "runner"));
+        sm.Publish(new SessionNegotiationStarted(DateTimeOffset.UtcNow, session.Id, "runner"));
+
+        var buffer = new byte[_options.ReadBufferSize];
+        var bytesIn = 0;
+        var bytesOut = 0;
+        var outboundChunks = 0;
+        string? error = null;
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(_options.ReadyTimeout);
+
+        try
+        {
+            while (!timeoutCts.IsCancellationRequested)
+            {
+                var n = await connection.ReadAsync(buffer, timeoutCts.Token).ConfigureAwait(false);
+                if (n == 0)
+                {
+                    T("transport", TraceDirection.Internal, "EOF from peer");
+                    break;
+                }
+
+                bytesIn += n;
+                var slice = buffer.AsSpan(0, n).ToArray();
+                T("bcl", TraceDirection.In, $"rx {n} bytes", slice);
+
+                var frames = hu.Ingest(slice);
+                foreach (var frame in frames)
+                {
+                    T("bcl", TraceDirection.In, $"frame {frame.CommandName} len={frame.Length} dest={frame.Dest}");
+                }
+
+                foreach (var chunk in hu.DrainOutbound())
+                {
+                    outboundChunks++;
+                    bytesOut += chunk.Length;
+                    T("bcl", TraceDirection.Out, $"tx {chunk.Length} bytes", chunk);
+                    await connection.WriteAsync(chunk, timeoutCts.Token).ConfigureAwait(false);
+                }
+
+                if (hu.State == BclSessionState.Active)
+                {
+                    session.MarkReady();
+                    sm.Publish(new BclSessionReady(DateTimeOffset.UtcNow, session.Id, "runner"));
+                    T("session", TraceDirection.Internal, "BCL active");
+                    if (_options.StopWhenActive)
+                    {
+                        break;
+                    }
+                }
+
+                if (hu.State == BclSessionState.Faulted)
+                {
+                    error = "BCL session faulted";
+                    session.MarkClosed(error);
+                    sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            error = $"timeout after {_options.ReadyTimeout.TotalSeconds:0}s (state={hu.State})";
+            T("session", TraceDirection.Internal, error);
+            session.MarkClosed(error);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            T("session", TraceDirection.Internal, "error: " + ex.Message);
+            session.MarkClosed(error);
+            sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
+        }
+
+        return new BclSessionRunnerResult
+        {
+            SessionId = session.Id,
+            FinalHuState = sm.Current,
+            BclState = hu.State,
+            SessionPhase = session.Phase,
+            BytesIn = bytesIn,
+            BytesOut = bytesOut,
+            FramesReceived = hu.FramesReceived,
+            OutboundChunks = outboundChunks,
+            PeerHandshake = hu.PeerHandshake,
+            Error = error,
+            Traces = collect.Events
+        };
+    }
+}

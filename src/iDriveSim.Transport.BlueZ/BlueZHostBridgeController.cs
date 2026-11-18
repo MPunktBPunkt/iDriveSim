@@ -46,7 +46,7 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
 
             [Service]
             Type=simple
-            ExecStart=/usr/bin/python3 {_options.RemoteDir}/bt_host_rfcomm_bridge.py --adapter {_options.AdapterAddress} --channel {_options.RfcommChannel} --tcp-host 127.0.0.1 --tcp-port {_options.TcpPort} --sdp
+            ExecStart=/usr/bin/python3 {_options.RemoteDir}/bt_host_rfcomm_bridge.py --adapter {_options.AdapterAddress} --channel {_options.RfcommChannel} --tcp-host 127.0.0.1 --tcp-port {_options.TcpPort} --phone-tcp-port {_options.PhoneTcpPort} --sdp
             Restart=on-failure
             RestartSec=2
 
@@ -55,7 +55,9 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
             """;
 
         var remote = $"cat > /etc/systemd/system/idrivesim-rfcomm-bridge.service <<'EOF'\n{unit}\nEOF\n"
-                     + "systemctl daemon-reload && systemctl enable --now idrivesim-rfcomm-bridge.service";
+                     + "systemctl daemon-reload && systemctl enable idrivesim-rfcomm-bridge.service "
+                     + "&& systemctl restart idrivesim-rfcomm-bridge.service "
+                     + "&& systemctl is-active idrivesim-rfcomm-bridge.service";
         var (code, stdout, stderr) = await SshProcess.RunAsync(_options.SshTarget, remote, cancellationToken, 60_000)
             .ConfigureAwait(false);
         if (code != 0)

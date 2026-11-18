@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""RFCOMM ↔ TCP bridge for iDriveSim (runs on BlueZ host).
+"""RFCOMM/TCP ↔ HU-TCP bridge for iDriveSim (runs on BlueZ host).
 
 LXC Cursor cannot open AF_BLUETOOTH. This process:
   1. Listens TCP on 127.0.0.1:38306 for iDriveSim (via SSH -L)
-  2. Listens RFCOMM on a host adapter/channel for the phone
+  2. Waits for a phone peer via either:
+       - RFCOMM on adapter/channel (real phone), or
+       - optional phone TCP port (lab fake phone / smoke)
   3. Pipes bytes when both sides are connected
 
-Default channel 6 = F20 BCL (MEASURED). Prefer a dedicated adapter.
+Default channel 6 = F20 BCL (MEASURED).
 """
 
 from __future__ import annotations
@@ -42,11 +44,6 @@ def list_controllers() -> list[str]:
 
 
 def ensure_sdp(channel: int) -> dict:
-    """Legacy sdptool often fails on modern BlueZ (no SDP unix socket).
-
-    Full SPP advertisement needs org.bluez.ProfileManager1 (may conflict with
-    existing bt-analyzer Dummy-HU 0x1101 registration). Documented as optional.
-    """
     try:
         p = subprocess.run(
             ["sdptool", "add", f"--channel={channel}", "SP"],
@@ -55,34 +52,26 @@ def ensure_sdp(channel: int) -> dict:
             timeout=15,
         )
         if p.returncode == 0:
-            return {
-                "ok": True,
-                "method": "sdptool",
-                "channel": channel,
-                "uuid": SPP_UUID,
-                "stdout": (p.stdout or "").strip(),
-            }
-        # Probe dbus ProfileManager availability without registering (avoid fighting labs).
+            return {"ok": True, "method": "sdptool", "channel": channel, "uuid": SPP_UUID}
         try:
             import dbus  # type: ignore
 
             bus = dbus.SystemBus()
             bus.get_object("org.bluez", "/org/bluez")
             dbus_ok = True
+            dbus_err = None
         except Exception as exc:  # noqa: BLE001
             dbus_ok = False
             dbus_err = str(exc)
-        else:
-            dbus_err = None
         return {
             "ok": False,
             "method": "sdptool",
             "channel": channel,
             "uuid": SPP_UUID,
-            "stderr": (p.stderr or "").strip() or (p.stdout or "").strip(),
+            "stderr": (p.stderr or "").strip(),
             "bluez_dbus": dbus_ok,
             "bluez_dbus_error": dbus_err,
-            "note": "Use known RFCOMM channel 6; ProfileManager SPP register deferred to avoid lab conflicts",
+            "note": "Known RFCOMM channel 6; ProfileManager SPP deferred to avoid lab conflicts",
         }
     except (OSError, subprocess.SubprocessError) as exc:
         return {"ok": False, "error": str(exc), "channel": channel}
@@ -96,7 +85,6 @@ def pipe_sockets(a: socket.socket, b: socket.socket) -> None:
             if x:
                 break
             if not r:
-                # idle keep-alive window; continue waiting
                 continue
             for src in r:
                 dst = b if src is a else a
@@ -114,12 +102,99 @@ def pipe_sockets(a: socket.socket, b: socket.socket) -> None:
         log("pipe_closed")
 
 
+def tcp_client_alive(client: socket.socket) -> bool:
+    client.settimeout(0.0)
+    try:
+        peek = client.recv(1, socket.MSG_PEEK)
+        return peek != b""
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
+    finally:
+        try:
+            client.settimeout(None)
+        except OSError:
+            pass
+
+
+def accept_phone_peer(
+    *,
+    adapter: str,
+    channel: int,
+    phone_tcp_host: str,
+    phone_tcp_port: int,
+    client: socket.socket,
+    stop: threading.Event,
+) -> tuple[Optional[socket.socket], Optional[str]]:
+    """Accept either RFCOMM or optional phone-TCP. Returns (conn, kind)."""
+    listeners: list[socket.socket] = []
+    kinds: dict[int, str] = {}
+
+    rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    rf.bind((adapter, channel))
+    rf.listen(1)
+    rf.settimeout(1.0)
+    listeners.append(rf)
+    kinds[rf.fileno()] = "rfcomm"
+    log("rfcomm_listen", adapter=adapter, channel=channel)
+
+    phone_tcp: Optional[socket.socket] = None
+    if phone_tcp_port > 0:
+        phone_tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        phone_tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        phone_tcp.bind((phone_tcp_host, phone_tcp_port))
+        phone_tcp.listen(1)
+        phone_tcp.settimeout(1.0)
+        listeners.append(phone_tcp)
+        kinds[phone_tcp.fileno()] = "phone-tcp"
+        log("phone_tcp_listen", host=phone_tcp_host, port=phone_tcp_port)
+
+    try:
+        while not stop.is_set():
+            if not tcp_client_alive(client):
+                log("tcp_client_gone_before_phone")
+                return None, None
+
+            readable: list[socket.socket] = []
+            try:
+                readable, _, _ = select.select(listeners, [], [], 1.0)
+            except OSError as exc:
+                log("select_error", error=str(exc))
+                return None, None
+
+            for sock in readable:
+                kind = kinds.get(sock.fileno(), "unknown")
+                try:
+                    conn, addr = sock.accept()
+                except OSError as exc:
+                    log("phone_accept_error", kind=kind, error=str(exc))
+                    continue
+                log("phone_connected", kind=kind, peer=str(addr))
+                return conn, kind
+
+        return None, None
+    finally:
+        for sock in listeners:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", default="")
     ap.add_argument("--channel", type=int, default=6)
     ap.add_argument("--tcp-host", default="127.0.0.1")
     ap.add_argument("--tcp-port", type=int, default=38306)
+    ap.add_argument(
+        "--phone-tcp-port",
+        type=int,
+        default=38307,
+        help="Lab fake-phone TCP port (0 disables). Real RFCOMM still accepted.",
+    )
     ap.add_argument("--sdp", action="store_true")
     args = ap.parse_args()
 
@@ -149,10 +224,9 @@ def main() -> int:
     tcp_server.bind((args.tcp_host, args.tcp_port))
     tcp_server.listen(1)
     tcp_server.settimeout(1.0)
-    log("tcp_listen", host=args.tcp_host, port=args.tcp_port)
+    log("tcp_listen", host=args.tcp_host, port=args.tcp_port, phone_tcp_port=args.phone_tcp_port)
 
     while not stop.is_set():
-        # Wait for iDriveSim TCP client first (stable ownership of session)
         client: Optional[socket.socket] = None
         while not stop.is_set() and client is None:
             try:
@@ -168,62 +242,26 @@ def main() -> int:
         if stop.is_set() or client is None:
             break
 
-        rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
         try:
-            rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            rf.bind((adapter, args.channel))
-            rf.listen(1)
-            rf.settimeout(1.0)
-            log("rfcomm_listen", adapter=adapter, channel=args.channel)
-
-            conn = None
-            while not stop.is_set():
-                # Detect TCP client drop while waiting for phone
-                client.settimeout(0.0)
-                try:
-                    peek = client.recv(1, socket.MSG_PEEK)
-                    if peek == b"":
-                        log("tcp_client_gone_before_rfcomm")
-                        break
-                except BlockingIOError:
-                    pass
-                except OSError:
-                    log("tcp_client_gone_before_rfcomm")
-                    break
-                finally:
-                    try:
-                        client.settimeout(None)
-                    except OSError:
-                        pass
-
-                try:
-                    conn, addr = rf.accept()
-                    log("rfcomm_connected", peer=str(addr))
-                    break
-                except socket.timeout:
-                    continue
-                except OSError as exc:
-                    log("rfcomm_accept_error", error=str(exc))
-                    break
-
+            conn, kind = accept_phone_peer(
+                adapter=adapter,
+                channel=args.channel,
+                phone_tcp_host=args.tcp_host,
+                phone_tcp_port=args.phone_tcp_port,
+                client=client,
+                stop=stop,
+            )
             if conn is not None:
+                log("piping", kind=kind)
                 pipe_sockets(conn, client)
                 try:
                     conn.close()
                 except OSError:
                     pass
         except OSError as exc:
-            log("rfcomm_listen_error", error=str(exc))
-            try:
-                client.sendall(b"")  # nudge
-            except OSError:
-                pass
+            log("session_error", error=str(exc))
             time.sleep(1.0)
         finally:
-            try:
-                rf.close()
-            except OSError:
-                pass
             try:
                 client.close()
             except OSError:

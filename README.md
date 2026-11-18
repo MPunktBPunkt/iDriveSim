@@ -14,10 +14,12 @@ Native BlueZ does **not** work inside this LXC. Use the Proxmox host bridge:
 
 ```bash
 dotnet run --project src/iDriveSim.Cli -c Release -- bluez deploy
-dotnet run --project src/iDriveSim.Cli -c Release -- bluez status
+dotnet run --project src/iDriveSim.Cli -c Release -- listen --transport bluez
+# lab smoke (fake phone over host TCP 38307):
+bash scripts/smoke_rfcomm_bcl.sh
 ```
 
-See `docs/bluez-host-bridge.md`. Host: `192.168.178.108`, RFCOMM ch 6, TCP `38306`.
+See `docs/bluez-host-bridge.md`. Host: `192.168.178.108`, RFCOMM ch 6, HU TCP `38306`, lab phone TCP `38307`.
 
 ## Quick start
 

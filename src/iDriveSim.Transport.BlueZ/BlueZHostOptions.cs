@@ -15,6 +15,10 @@ public sealed class BlueZHostOptions
     public int TcpPort { get; set; } =
         int.TryParse(Environment.GetEnvironmentVariable("BT_TCP_PORT"), out var p) ? p : 38306;
 
+    /// <summary>Lab fake-phone TCP port on BlueZ host (0 disables). Default 38307.</summary>
+    public int PhoneTcpPort { get; set; } =
+        int.TryParse(Environment.GetEnvironmentVariable("BT_PHONE_TCP_PORT"), out var pp) ? pp : 38307;
+
     public string RemoteDir { get; set; } = "/opt/idrivesim";
 
     public bool PreferNativeSockets { get; set; } = true;
