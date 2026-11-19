@@ -7,6 +7,8 @@ public enum EvidenceStatus
 {
     Fact,
     Measured,
+    /// <summary>Observed in field (e.g. HU reference photos), not lab-measured wire.</summary>
+    Field,
     Inference,
     Hypothesis,
     Unknown

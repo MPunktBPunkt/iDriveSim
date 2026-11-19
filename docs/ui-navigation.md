@@ -1,7 +1,9 @@
 # UI Navigation Model
 
-**Status:** Concept from FIELD photos + existing `DomainEvent` hooks  
-**Date:** 2026-11-19
+**Status:** Concept + Phase-2 slice (`media.sources` via `HuRuntime`)  
+**Date:** 2026-11-19 (updated)
+
+**Phase-2 list edge:** Clamp at first/last selectable item (no wrap). Simulator assumption — BMW wrap UNKNOWN. See `ui-state-model.md`.
 
 ## 1. Screen Tree (belegt / inferiert)
 

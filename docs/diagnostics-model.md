@@ -1,11 +1,11 @@
 # Diagnostics Model
 
-**Status:** Target model. Docs-only step — no new types added.  
-**Date:** 2026-11-19
+**Status:** Phase 2 — `DiagnosticEvent` + in-memory collector implemented  
+**Date:** 2026-11-19 (updated)
 
 ## 1. Zweck
 
-Ein zentraler Diagnostics-/Event-Stream aus dem HU-Core versorgt:
+Ein zentraler Diagnostics-/Event-Stream aus dem HU-Core versorgt später:
 
 - Debug WebUI (WebSocket)
 - `events.jsonl` Logging
@@ -15,132 +15,50 @@ Ein zentraler Diagnostics-/Event-Stream aus dem HU-Core versorgt:
 
 Frontend-`console.log` ist **kein** Diagnostics-Kanal.
 
-## 2. Bestehende Bausteine
+## 2. Implementiert (Phase 2)
 
-| Baustein | Pfad | Lücke |
-|----------|------|-------|
-| `DomainEvent` | `Core/Events/DomainEvent.cs` | Runtime/UI events; keine Severity/Evidence-Pflicht |
-| `HuStateTransition` | `Core/State/HuStateTransition.cs` | Gute Transition-Basis |
-| `TraceEvent` | `Core/Logging/TraceEvent.cs` | Direction + hex + Evidence |
-| `InMemoryTraceSink` | `Hosting/Tracing/` | In-process sink |
-| `DoctorFinding` / `DoctorReport` | `Core/Diagnostics/` | Host readiness, nicht Session-Live |
-| `EvidenceMetadata` | `Core/Evidence/` | Wiederverwenden |
+| Typ | Pfad |
+|-----|------|
+| `DiagnosticEvent` | `Core/Diagnostics/DiagnosticEvent.cs` |
+| `DiagnosticSeverity` | `Core/Diagnostics/DiagnosticSeverity.cs` |
+| `IDiagnosticEventSink` | `Core/Diagnostics/IDiagnosticEventSink.cs` |
+| `DiagnosticEventCollector` | `Core/Diagnostics/DiagnosticEventCollector.cs` |
 
-**Fehlt:** `DiagnosticEvent`, Projection-Layer, JSONL-Writer, WebSocket fan-out.
+`HuRuntime` publiziert u. a.:
 
-## 3. DiagnosticEvent (Ziel)
+- `controller-action`
+- `selection-changed` (StateBefore/After = item ids)
+- `selection-unchanged` (Clamp)
+- `item-activated` (Press — Detail UNKNOWN / NotImplemented)
+- `navigation-transition` (Back/Menu/Media)
 
-```json
-{
-  "id": "evt-…",
-  "eventType": "state-transition",
-  "timestamp": "2026-11-19T14:52:03.128Z",
-  "source": "bcl",
-  "sessionId": "S-20261119-145203",
-  "stateBefore": "SessionNegotiating",
-  "stateAfter": "BclReady",
-  "trigger": "BCL_CAPABILITIES",
-  "reason": "BCL session authenticated",
-  "payloadSummary": "HANDSHAKE ok; Active",
-  "severity": "info",
-  "evidence": {
-    "classification": "FIELD",
-    "source": "BCL session trace",
-    "confidence": 0.95,
-    "reference": "docs/… or fixture id",
-    "observedAt": "2026-11-19T14:52:03.128Z",
-    "notes": null
-  },
-  "implementationStatus": "IMPLEMENTED"
-}
-```
+**Noch nicht:** WebSocket, JSONL, Session Export, Replay Control, Projection von BCL `DomainEvent`/`TraceEvent`.
 
-Hinweis: Beispiel-Trigger `BCL_CAPABILITIES` im Gesamtprompt ist illustrativ; im aktuellen Code signalisiert `BclSessionReady` den Übergang nach erfolgreichem Handshake/Active — Exact-Trigger-Namen bei Implementierung an `BclSessionRunner`/`HuStateMachine` angleichen.
+## 3. DiagnosticEvent-Felder
 
-## 4. StateTransition
+Record: `Id`, `Timestamp`, `EventType`, `Source`, `Severity`, optional `SessionId`, `StateBefore`, `StateAfter`, `Trigger`, `Reason`, `PayloadSummary`, `Evidence`, `ImplementationStatus`.
 
-Align mit bestehendem Record + Evidence-Erweiterung:
+Wiederverwendet: `EvidenceMetadata`, `ImplementationStatus` aus `Core/Evidence`.
+
+## 4. EvidenceStatus.Field
+
+Additiv ergänzt in `EvidenceStatus` + `EvidenceMetadata.Field(...)`.  
+Foto-backed Fake-Quellen und der `media.sources`-Projector nutzen `Field` mit Source `Pictures/media-radio-quellen-fm-pidrive.jpg`.
+
+## 5. Sink-Semantik
+
+`DiagnosticEventCollector` ist **thread-sicher** (lock), speichert Events in Reihenfolge, `Snapshot()` / `Clear()` / `NextId()` für Tests.
+
+Kein paralleler zweiter Bus angelegt; `DoctorReport` bleibt Host-Readiness; `TraceEvent` bleibt Wire-Trace.
+
+## 6. Trennung Runtime vs Diagnostics
 
 ```
-Timestamp, From, To, Trigger, SessionId, Source, EvidenceContext, Error
-+ EvidenceMetadata?
-+ ImplementationStatus?
+ControllerAction / State mutation (HuRuntime)
+        ↓
+IDiagnosticEventSink.Publish(DiagnosticEvent)
+        ↓
+Collector (tests) → later WS / JSONL
 ```
 
-## 5. Evidence
-
-### Klassifikation (Docs + Ziel-Enum)
-
-| Docs | Code heute |
-|------|------------|
-| FACT | `Fact` |
-| MEASURED | `Measured` |
-| FIELD | **fehlt** — ergänzen empfohlen |
-| INFERENCE | `Inference` |
-| HYPOTHESIS | `Hypothesis` |
-| UNKNOWN | `Unknown` |
-
-Zusatzfelder (bereits weitgehend in `EvidenceMetadata`): Source, Confidence, ObservedAt, Notes; Reference optional ergänzen.
-
-### ImplementationStatus
-
-| Docs-Prompt | Code heute |
-|-------------|------------|
-| IMPLEMENTED | `Implemented` |
-| PARTIAL | `Partial` |
-| PLANNED | — (nahe: nutzen oder map) |
-| SIMULATED | — / `Stub` / `TestOnly` |
-| UNKNOWN | — |
-| NOT_IMPLEMENTED | `NotImplemented` |
-| — | `Stub`, `ReplayOnly`, `TestOnly` |
-
-**Empfehlung:** Bestehende Code-Enums erweitern statt paralleler String-Vokabeln. Docs behalten klare Labels; Mapping-Tabelle in API-Serialisierung.
-
-## 6. Evidence gilt für Protokollzustände
-
-| Zustand | Evidence | Implementation |
-|---------|----------|----------------|
-| BclReady nach Handshake | MEASURED/FIELD (Tests + Lab) | Implemented |
-| Watchdog echo | MEASURED | Implemented |
-| DEADBEEF knock silent | MEASURED | Implemented |
-| Etch SAS challenge/login | MEASURED lab stub | Stub |
-| RHMI getCapabilities void | MEASURED stub replies | Stub — **nicht** UI-IMPLEMENTED |
-| Home-Tile Navigation | FIELD (Fotos) | NotImplemented (UI) |
-| LongPress | UNKNOWN | NotImplemented |
-
-Die Simulator-UI darf durch ihre Existenz keine unbelegte Funktion zu FACT/IMPLEMENTED machen.
-
-## 7. Projection
-
-```
-Runtime Event
-     ↓
-Diagnostics Projection
-  - filter noise
-  - redact secrets
-  - payload → payloadSummary
-  - attach Evidence / ImplementationStatus
-     ↓
-DiagnosticEvent → consumers
-```
-
-## 8. JSONL / Replay-Grundlage
-
-Später (Phase 8):
-
-- Eine Zeile = ein DiagnosticEvent (oder kompakter Trace)
-- Session-Export bundelt JSONL + Session metadata + optional hex fixtures
-- `ReplayTransport` existiert bereits für Byte-Scripts — Event-Replay ist eine zusätzliche Schicht über Diagnostics, nicht Ersatz für Wire-Replay
-
-## 9. API-Skizze (Konzept, nicht implementiert)
-
-| Endpoint | Zweck |
-|----------|-------|
-| `GET /api/state` | HuRuntimeState / Snapshot |
-| `GET /api/screens/current` | ScreenModel |
-| `POST /api/commands` | ControllerAction / Reset / Disconnect |
-| `WS /ws/state` | Snapshot-Updates |
-| `WS /ws/diagnostics` | DiagnosticEvent stream |
-| Existing `GET /health`, `GET /doctor` | beibehalten |
-
-Konkrete Pfade bei Implementierungsfreigabe finalisieren.
+Phase 3+ kann BCL/`DomainEvent` über eine Projection in denselben Sink speisen — ohne Frontend-Logs.

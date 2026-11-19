@@ -1,148 +1,83 @@
 # UI State Model
 
-**Status:** Target model (analysis). **Not implemented** in this step.  
-**Date:** 2026-11-19
+**Status:** Phase 2 implemented (vertical slice `media.sources`)  
+**Date:** 2026-11-19 (updated)
 
 ## 1. Architekturprinzipien (verbindlich)
 
-1. **HuState ist zusammengesetzt**, kein monolithisches Bag-Objekt. Fachlich gibt es einen aggregierten Snapshot; intern klare Teilzustände (testbar).
-2. **ScreenModel ist keine Wahrheit.** Ableitung aus HuState (+ Provider-Daten):
+1. **Aggregat ist zusammengesetzt** (`HuRuntimeState` aus Teilzuständen), kein monolithisches Bag.
+2. **ScreenModel ist keine Wahrheit.** Ableitung aus `HuRuntimeState`:
 
    ```
-   Sources / Session / Navigation
+   Sources / Navigation
             ↓
-         HuState (aggregate snapshot)
+      HuRuntimeState
             ↓
-         ScreenModel
+        ScreenModel
             ↓
-           WebUI
+          WebUI (later)
    ```
 
-3. Bestehendes `enum HuState` in `src/iDriveSim.Core/State/HuState.cs` bleibt vorerst die **Session-/Grob-FSM**. Neuer UI-Aggregate sollte einen **anderen Typnamen** tragen (Vorschlag: `HuSnapshot` / `HuRuntimeState`), um Kollisionen zu vermeiden — oder das Enum wird später zu `SessionPhaseState` umbenannt (breaking, eigene Freigabe).
+3. Bestehendes `enum HuState` in `src/iDriveSim.Core/State/HuState.cs` bleibt die **Session-/Protokoll-Grob-FSM**. Aggregat-Typname: **`HuRuntimeState`** (nicht `HuSnapshot`).
 
-## 2. Bestehend im Repository
+## 2. Implementierte Typen (Phase 2)
 
 | Typ | Pfad | Rolle |
 |-----|------|--------|
-| `enum HuState` | `Core/State/HuState.cs` | Grobzustände inkl. Media/Phone |
-| `HuStateMachine` | `Core/State/HuStateMachine.cs` | Allowed transitions + History |
-| `HuStateTransition` | `Core/State/HuStateTransition.cs` | Transition record |
-| `DomainEvent` | `Core/Events/DomainEvent.cs` | UI/session events |
-| `SimulatorSession` | `Core/Session/` | Transport/peer/phase |
-| `EvidenceMetadata` | `Core/Evidence/` | Status + Implementation |
+| `ControllerAction` | `Core/Navigation/ControllerAction.cs` | Controller-Eingaben (ohne LongPress) |
+| `NavigationState` | `Core/Runtime/NavigationState.cs` | Screen, Selection, Stack, Area |
+| `MediaState` / `MediaSource` | `Core/Runtime/`, `Core/Media/` | Quellen + ActiveSourceId |
+| `FakeMediaSourceProvider` | `Core/Media/FakeMediaSourceProvider.cs` | FIELD-Labels aus Foto |
+| `HuRuntimeState` | `Core/Runtime/HuRuntimeState.cs` | Aggregate snapshot |
+| `HuRuntime` | `Core/Runtime/HuRuntime.cs` | Apply + project |
+| `ScreenModel` / `MenuItem` | `Core/Ui/` | Projektion |
+| `MediaSourcesScreenProjector` | `Core/Ui/MediaSourcesScreenProjector.cs` | `media.sources` |
 
-**Fehlt:** `ScreenModel`, `MenuItem`, `ControllerAction`, NavigationState, Media/Radio/BT domain models, `DiagnosticEvent`.
+Unverändert: `enum HuState`, `HuStateMachine`, BCL, Transport.
 
-## 3. Ziel: Teilzustände → Aggregate
-
-```
-HuRuntimeState (aggregate, serialisierbar für API)
-├── RuntimeState        mode, uptime, lastUpdate
-├── NavigationState     currentScreenId, selectedItemId, stack, activeArea
-├── ConnectionState     bluetoothStatus, peer, transport
-├── SessionState        sessionId, phase, bcl, etch, rhmi, watchdog
-├── MediaState          activeSource, artist, title, album, genre, artwork
-├── RadioState          currentStation, sources[], savedStations[]
-├── BluetoothState      devices[], activeDeviceId
-├── VehicleState        consumption, averageSpeed, profile, status
-└── MessagesState       count, items[]
-```
-
-Jeder Teilzustand trägt optional `EvidenceMetadata` (nicht nur UI — auch BCL=Implemented vs RHMI=Stub).
-
-## 4. Generische UI-Projektion
-
-### ScreenModel
+## 3. Teilzustände (Slice)
 
 ```
-ScreenModel
-├── id
-├── title
-├── subtitle
-├── layout            # tile-carousel | list | dialog | …
-├── parentScreenId
-├── items[]           # MenuItem
-├── selectedItemId
-├── status            # free-form status line fragments
-├── navigationHints   # showBack, showLeft, showRight, …
-└── evidence          # optional; Debug darf mehr zeigen als HU
+HuRuntimeState
+├── LastUpdate
+├── NavigationState     currentScreenId, selectedItemId, stack, activeArea, focusIndex
+└── MediaState          sources[], activeSourceId
 ```
 
-### MenuItem
+Später erweiterbar um Connection/Session/Vehicle/Messages ohne Enum-Kollision.
 
-```
-MenuItem
-├── id
-├── label
-├── secondaryLabel
-├── icon              # logical id, not bitmap path required
-├── type              # source | device | action | tile | …
-├── status            # e.g. active-source checkmark
-├── enabled
-├── selectable
-├── action            # Controller/command id
-├── childScreenId
-├── metadata          # provider-specific bag
-└── evidence
-```
+## 4. Aktive Quelle vs. Auswahl
 
-Neue Bluetooth-Geräte, Sender, Quellen, Mitteilungen → Provider aktualisieren State → ScreenModel neu ableiten. **Kein** Frontend-Hardcoding der Item-Listen.
+| Konzept | Feld | Darstellung |
+|---------|------|-------------|
+| Aktive Audio-Quelle | `MediaState.ActiveSourceId` | `MenuItem.Status = "active"` |
+| Controller-Auswahl | `NavigationState.SelectedItemId` | `ScreenModel.SelectedItemId` |
 
-## 5. Domain-Entitäten (dynamisch)
+Fake-Initialzustand: beide = FM. Nach `RotateClockwise`: Auswahl = AM, aktiv bleibt FM.
 
-| Typ | Beispiel aus Evidence | Quelle später |
-|-----|----------------------|---------------|
-| `BluetoothDevice` | OnePlus 12, iPhone, BT-Analyzer-Phone | BluetoothAdapter / Fake |
-| `MediaSource` | FM, AM, CD, hu-probe, PiDrive | MediaAdapter |
-| `RadioStation` | Gespeicherte Sender (Inhalt UNKNOWN) | RadioAdapter |
-| `VehicleStatus` | 5.8 l/100 km, 59.6 km/h | VehicleAdapter / Fake |
-| `Notification` | Empty: „Keine Mitteilungen.“ | MessageAdapter |
-| `NowPlaying` | Bruce Springsteen / Streets Of Philad… | MediaAdapter |
+## 5. Navigation-Randverhalten (Simulatorannahme)
 
-## 6. ControllerAction
+- **Clamp** am ersten/letzten auswählbaren Eintrag — **kein** Wrap.
+- Begründung: BMW Wrap-Semantik **UNKNOWN**; Clamp ist deterministisch und testbar.
+- Disabled / `Selectable=false` werden übersprungen.
+- Leere auswählbare Liste → `SelectedItemId = null`.
 
-```csharp
-// Conceptual — not added in this docs-only step
-public enum ControllerAction
-{
-    RotateClockwise,
-    RotateCounterClockwise,
-    Press,
-    Back,
-    Menu,
-    Media,
-    Com,
-    Option,
-    Left,
-    Right
-    // LongPress: UNKNOWN — omit until evidenced
-}
-```
+## 6. ScreenModel / MenuItem
 
-Runtime: `Apply(ControllerAction)` → mutates NavigationState (+ ggf. Commands an Adapter) → publishes Runtime Event → Diagnostics Projection.
+Siehe Records in `Core/Ui/`. Projector setzt für `media.sources`:
 
-## 7. SessionState vs Protocol
+- Layout `list`, Title `Media/Radio`
+- Stabile IDs: `source.fm`, `source.am`, … (nicht nur Label)
+- Reihenfolge aus `MediaState.Sources` (Provider), nicht aus dem Projector hardcodiert
 
-| Feld | Existing | Target |
-|------|----------|--------|
-| Session id / peer / transport | `SimulatorSession` | reuse / extend |
-| BCL phase | `BclSessionState` in Bcl | project into SessionState + Evidence IMPLEMENTED |
-| Etch | lab stub | ImplementationStatus Stub/Partial |
-| RHMI | Etch void/caps only | Stub; UI darf nicht „RHMI ready“ als FACT zeigen |
-| Watchdog | WD echo in BclSessionHandler | surface in Transport/Session diagnostics |
+## 7. Bewusste Nicht-Implementierungen
 
-## 8. Fake-/Testprovider (Phase 4 — später)
+- Detailplayer FM/AM/CD/USB/PiDrive
+- Home-Tile-Inhalte (Menu/Back setzen nur Screen-IDs)
+- LongPress, Option-Menüs
+- WebUI / API / WebSocket
+- DI-Registration von `HuRuntime` (noch nicht nötig)
 
-Deterministische Fixtures aus Foto-Labels:
+## 8. Tests
 
-- Sources: Gespeicherte Sender, FM(active), AM, CD, hu-probe, PiDrive
-- Devices: OnePlus 12, iPhone, BT-Analyzer-Phone
-- Vehicle: 5.8 / 59.6
-- Messages: count 0
-- NowPlaying: Springsteen / Streets Of Philadelphia (truncated)
-
-## 9. Explizit nicht in diesem Schritt
-
-- Keine neuen C#-Typen anlegen
-- Kein ScreenModel-Code
-- Keine Umbenennung von `enum HuState` ohne Freigabe
+`tests/iDriveSim.Core.Tests/HuRuntimeMediaSourcesTests.cs` — Initial, Rotate±, Clamp, Dynamic source, Diagnostics order, Active≠Selected, skip non-selectable.

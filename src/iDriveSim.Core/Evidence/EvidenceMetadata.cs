@@ -17,6 +17,9 @@ public sealed record EvidenceMetadata(
     public static EvidenceMetadata Measured(string source, double confidence, string? notes = null) =>
         new(EvidenceStatus.Measured, source, confidence, ObservedAt: null, Notes: notes);
 
+    public static EvidenceMetadata Field(string source, double confidence = 1.0, string? notes = null) =>
+        new(EvidenceStatus.Field, source, confidence, Notes: notes);
+
     public static EvidenceMetadata Fact(string source, string? notes = null) =>
         new(EvidenceStatus.Fact, source, 1.0, Notes: notes);
 
