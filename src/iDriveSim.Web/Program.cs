@@ -1,12 +1,13 @@
 using iDriveSim.Hosting;
 using iDriveSim.Web.Api;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIDriveSimCore();
 builder.Services.Configure<SimulatorOptions>(o =>
 {
     o.HttpPort = 38304;
-    o.EnableWebUi = false;
+    o.EnableWebUi = true;
 });
 
 var port = builder.Configuration.GetValue("urls", (string?)null)
@@ -15,16 +16,25 @@ var port = builder.Configuration.GetValue("urls", (string?)null)
 builder.WebHost.UseUrls(port.Contains("://") ? port : $"http://0.0.0.0:{port}");
 
 var app = builder.Build();
+var enableWebUi = app.Services.GetRequiredService<IOptions<SimulatorOptions>>().Value.EnableWebUi;
 
-app.MapGet("/", () => Results.Text(
-    "iDriveSim API — HU runtime projection on /api/state, /api/screens/current, /api/commands. Web UI still deferred. Port 38304.\n",
-    "text/plain"));
+if (enableWebUi)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+else
+{
+    app.MapGet("/", () => Results.Text(
+        "iDriveSim API — set SimulatorOptions.EnableWebUi=true for HU preview. Port 38304.\n",
+        "text/plain"));
+}
 
-app.MapGet("/health", () => Results.Json(new
+app.MapGet("/health", (IOptions<SimulatorOptions> options) => Results.Json(new
 {
     status = "ok",
     product = "iDriveSim",
-    ui = "deferred",
+    ui = options.Value.EnableWebUi ? "preview" : "deferred",
     runtimeApi = true,
     port = 38304
 }));

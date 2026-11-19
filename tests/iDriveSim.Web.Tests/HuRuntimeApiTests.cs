@@ -88,7 +88,7 @@ public class HuRuntimeApiTests
     }
 
     [Fact]
-    public async Task Health_reports_runtime_api()
+    public async Task Health_reports_runtime_api_and_preview_ui()
     {
         await using var factory = CreateFactory();
         var client = factory.CreateClient();
@@ -96,5 +96,18 @@ public class HuRuntimeApiTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         doc.RootElement.GetProperty("runtimeApi").GetBoolean().Should().BeTrue();
+        doc.RootElement.GetProperty("ui").GetString().Should().Be("preview");
+    }
+
+    [Fact]
+    public async Task Root_serves_hu_preview_html()
+    {
+        await using var factory = CreateFactory();
+        var client = factory.CreateClient();
+        var response = await client.GetAsync("/");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var html = await response.Content.ReadAsStringAsync();
+        html.Should().Contain("media.sources");
+        html.Should().Contain("preview.js");
     }
 }

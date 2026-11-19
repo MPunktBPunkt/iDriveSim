@@ -1,8 +1,8 @@
 # UI and port notes
 
 - **HTTP port (planned):** `38304` (BMW naming). Configured in `SimulatorOptions.HttpPort`, `launchSettings.json`, and API scaffold.
-- **Web UI SPA:** Still deferred (`EnableWebUi = false`). Reference photos in `Pictures/`; architecture in `docs/ui-*.md`.
-- **Runtime API (Phase 3):** Available without SPA:
+- **HU lab preview:** `EnableWebUi = true` serves static preview at `/` (`wwwroot/`) for `media.sources` against the Runtime API. Not a full SPA/framework yet.
+- **Runtime API (Phase 3):**
   - `GET /api/state`
   - `GET /api/screens/current`
   - `POST /api/commands` body `{ "action": "RotateClockwise" }` (`ControllerAction` names)
@@ -11,6 +11,7 @@
 
 ```bash
 dotnet run --project src/iDriveSim.Web -c Release
+# Browser: http://127.0.0.1:38304/
 curl -s http://127.0.0.1:38304/api/screens/current | head
 curl -s -X POST http://127.0.0.1:38304/api/commands -H 'content-type: application/json' -d '{"action":"RotateClockwise"}'
 ```

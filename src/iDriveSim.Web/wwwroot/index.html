@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iDriveSim — Media/Radio Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/preview.css" />
+</head>
+<body>
+  <div class="stage">
+    <header class="brand-bar">
+      <span class="brand">iDriveSim</span>
+      <span class="brand-sub">NBT Evo ID6 lab preview · media.sources</span>
+    </header>
+
+    <div class="hu" id="hu" aria-live="polite">
+      <div class="hu-chrome">
+        <div class="hu-header">
+          <h1 id="screen-title">Media/Radio</h1>
+          <div class="hu-status">
+            <span id="status-tag"></span>
+            <span id="clock">--:--</span>
+          </div>
+        </div>
+
+        <div class="hu-body">
+          <div class="back-chevron" id="back-hint" hidden aria-hidden="true">&lt;</div>
+          <ul class="source-list" id="source-list"></ul>
+          <p class="empty" id="empty-msg" hidden>Kein ScreenModel — API offline?</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="controller" aria-label="Controller">
+      <div class="ctrl-row">
+        <button type="button" data-action="Media">MEDIA</button>
+        <button type="button" data-action="Menu">MENU</button>
+        <button type="button" data-action="Com">COM</button>
+      </div>
+      <div class="ctrl-row dial-row">
+        <button type="button" data-action="Left" class="ghost" title="Left">&lt;</button>
+        <div class="dial">
+          <button type="button" data-action="RotateCounterClockwise" title="Rotate CCW">↺</button>
+          <button type="button" data-action="Press" class="press" title="Press">OK</button>
+          <button type="button" data-action="RotateClockwise" title="Rotate CW">↻</button>
+        </div>
+        <button type="button" data-action="Right" class="ghost" title="Right">&gt;</button>
+      </div>
+      <div class="ctrl-row">
+        <button type="button" data-action="Back">BACK</button>
+        <button type="button" data-action="Option">OPTION</button>
+      </div>
+      <p class="hint">Tastatur: ↑↓ drehen · Enter drücken · Esc zurück · M Media</p>
+    </section>
+
+    <p class="api-note" id="api-note">Verbinde…</p>
+  </div>
+  <script src="/preview.js" type="module"></script>
+</body>
+</html>

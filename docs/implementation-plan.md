@@ -45,8 +45,9 @@ NEEDED
 | **1** Analysis + docs | done | ✓ |
 | **2** Domain/runtime vertical slice `media.sources` | done | ✓ |
 | **3** DI + REST API projection | done | ✓ |
-| **4** Broader fake providers / next screens | **next** | |
-| **5–8** HU UI, Debug UI, live BCL, replay | later | |
+| **4a** Lab HTML preview for `media.sources` | done | ✓ |
+| **4b** Broader fake providers / next screens | **next** | |
+| **5–8** Full SPA / Debug UI / live BCL / replay | later | |
 
 ## 3. Phase-2 Entscheidungen
 
