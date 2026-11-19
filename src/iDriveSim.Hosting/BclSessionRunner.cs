@@ -124,7 +124,9 @@ public sealed class BclSessionRunner
                     T("etch", TraceDirection.Out,
                         $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={hu.LastTransportEvent} " +
                         $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
-                        $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} handles={etch?.HandlesCreated ?? 0}");
+                        $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
+                        $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
+                        $"cds={etch?.CdsEventsSent ?? 0}");
                 }
 
                 if (hu.SessionInitsSeen > initsBefore)

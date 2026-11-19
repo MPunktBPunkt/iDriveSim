@@ -3,27 +3,70 @@ namespace iDriveSim.Bcl.Etch;
 /// <summary>F20-verified Etch type/field hashes (sdbm seed 5381).</summary>
 public static class EtchHashes
 {
-    public static readonly uint SasCertificate = EtchSdbm.BmwRemoting("sas_certificate"); // 0x304ba8bb
-    public static readonly uint ResultSasCertificate = EtchSdbm.BmwRemoting("_result_sas_certificate"); // 0x9c6372b8
-    public static readonly uint SasLogin = EtchSdbm.BmwRemoting("sas_login"); // 0x7e002a4d
-    public static readonly uint ResultSasLogin = EtchSdbm.BmwRemoting("_result_sas_login"); // 0xa6b0ffca
-    public static readonly uint RhmiGetCapabilities = EtchSdbm.BmwRemoting("rhmi_getCapabilities"); // 0x06688121
-    public static readonly uint ResultRhmiGetCapabilities = EtchSdbm.BmwRemoting("_result_rhmi_getCapabilities"); // 0x19481364
+    public static readonly uint SasCertificate = EtchSdbm.BmwRemoting("sas_certificate");
+    public static readonly uint ResultSasCertificate = EtchSdbm.BmwRemoting("_result_sas_certificate");
+    public static readonly uint SasLogin = EtchSdbm.BmwRemoting("sas_login");
+    public static readonly uint ResultSasLogin = EtchSdbm.BmwRemoting("_result_sas_login");
+    public static readonly uint SasPermission = EtchSdbm.BmwRemoting("sas_permission");
+    public static readonly uint ResultSasPermission = EtchSdbm.BmwRemoting("_result_sas_permission");
 
-    public static readonly uint MessageId = EtchSdbm.Hash("_messageId"); // 0x6306b468
-    public static readonly uint InReplyTo = EtchSdbm.Hash("_inReplyTo"); // 0xeda8c9a6
-    public static readonly uint Result = EtchSdbm.Hash("result"); // 0x8104fdc2
-    public static readonly uint Data = EtchSdbm.Hash("data"); // 0x144a776f
-    public static readonly uint EtchMap = EtchSdbm.Hash("_Etch_Map"); // 0x7feae04b
-    public static readonly uint KeysAndValues = EtchSdbm.Hash("keysAndValues"); // 0xee9ff760
+    public static readonly uint RhmiGetCapabilities = EtchSdbm.BmwRemoting("rhmi_getCapabilities");
+    public static readonly uint ResultRhmiGetCapabilities = EtchSdbm.BmwRemoting("_result_rhmi_getCapabilities");
+    public static readonly uint RhmiCheckResource = EtchSdbm.BmwRemoting("rhmi_checkResource");
+    public static readonly uint ResultRhmiCheckResource = EtchSdbm.BmwRemoting("_result_rhmi_checkResource");
+    public static readonly uint RhmiSetResource = EtchSdbm.BmwRemoting("rhmi_setResource");
+    public static readonly uint ResultRhmiSetResource = EtchSdbm.BmwRemoting("_result_rhmi_setResource");
+    public static readonly uint RhmiSetData = EtchSdbm.BmwRemoting("rhmi_setData");
+    public static readonly uint ResultRhmiSetData = EtchSdbm.BmwRemoting("_result_rhmi_setData");
+    public static readonly uint RhmiSetProperty = EtchSdbm.BmwRemoting("rhmi_setProperty");
+    public static readonly uint ResultRhmiSetProperty = EtchSdbm.BmwRemoting("_result_rhmi_setProperty");
+    public static readonly uint RhmiInitialize = EtchSdbm.BmwRemoting("rhmi_initialize");
+    public static readonly uint ResultRhmiInitialize = EtchSdbm.BmwRemoting("_result_rhmi_initialize");
+    public static readonly uint RhmiGetState = EtchSdbm.BmwRemoting("rhmi_getState");
+    public static readonly uint ResultRhmiGetState = EtchSdbm.BmwRemoting("_result_rhmi_getState");
+    public static readonly uint RhmiCreateVersion = EtchSdbm.BmwRemoting("rhmi_create_version");
+    public static readonly uint ResultRhmiCreateVersion = EtchSdbm.BmwRemoting("_result_rhmi_create_version");
 
-    // Bootstrap creates used after AUTHENTICATED
+    public static readonly uint AmRegisterApp = EtchSdbm.BmwRemoting("am_registerApp");
+    public static readonly uint ResultAmRegisterApp = EtchSdbm.BmwRemoting("_result_am_registerApp");
+    public static readonly uint AmAddAppEventHandler = EtchSdbm.BmwRemoting("am_addAppEventHandler");
+    public static readonly uint ResultAmAddAppEventHandler = EtchSdbm.BmwRemoting("_result_am_addAppEventHandler");
+
+    public static readonly uint CdsGetPropertyAsync = EtchSdbm.BmwRemoting("cds_getPropertyAsync");
+    public static readonly uint ResultCdsGetPropertyAsync = EtchSdbm.BmwRemoting("_result_cds_getPropertyAsync");
+    public static readonly uint CdsAddPropertyChangedEventHandler =
+        EtchSdbm.BmwRemoting("cds_addPropertyChangedEventHandler");
+    public static readonly uint ResultCdsAddPropertyChangedEventHandler =
+        EtchSdbm.BmwRemoting("_result_cds_addPropertyChangedEventHandler");
+    public static readonly uint CdsOnPropertyChangedEvent =
+        EtchSdbm.BmwRemoting("cds_onPropertyChangedEvent");
+
+    public static readonly uint VerGetVersion = EtchSdbm.BmwRemoting("ver_getVersion");
+    public static readonly uint ResultVerGetVersion = EtchSdbm.BmwRemoting("_result_ver_getVersion");
+    public static readonly uint InfoGetSystemInfo = EtchSdbm.BmwRemoting("info_getSystemInfo");
+    public static readonly uint ResultInfoGetSystemInfo = EtchSdbm.BmwRemoting("_result_info_getSystemInfo");
+    public static readonly uint AvRequestConnection = EtchSdbm.BmwRemoting("av_requestConnection");
+    public static readonly uint ResultAvRequestConnection = EtchSdbm.BmwRemoting("_result_av_requestConnection");
+
+    public static readonly uint MessageId = EtchSdbm.Hash("_messageId");
+    public static readonly uint InReplyTo = EtchSdbm.Hash("_inReplyTo");
+    public static readonly uint Result = EtchSdbm.Hash("result");
+    public static readonly uint Data = EtchSdbm.Hash("data");
+    public static readonly uint PropertyName = EtchSdbm.Hash("propertyName");
+    public static readonly uint PropertyValue = EtchSdbm.Hash("propertyValue");
+    public static readonly uint Handle = EtchSdbm.Hash("handle");
+    public static readonly uint Ident = EtchSdbm.Hash("ident");
+    public static readonly uint EtchMap = EtchSdbm.Hash("_Etch_Map");
+    public static readonly uint KeysAndValues = EtchSdbm.Hash("keysAndValues");
+
     public static readonly uint CdsCreate = EtchSdbm.BmwRemoting("cds_create");
     public static readonly uint AmCreate = EtchSdbm.BmwRemoting("am_create");
     public static readonly uint RhmiCreate = EtchSdbm.BmwRemoting("rhmi_create");
     public static readonly uint AvCreate = EtchSdbm.BmwRemoting("av_create");
+    public static readonly uint MapCreate = EtchSdbm.BmwRemoting("map_create");
     public static readonly uint ResultCdsCreate = EtchSdbm.BmwRemoting("_result_cds_create");
     public static readonly uint ResultAmCreate = EtchSdbm.BmwRemoting("_result_am_create");
     public static readonly uint ResultRhmiCreate = EtchSdbm.BmwRemoting("_result_rhmi_create");
     public static readonly uint ResultAvCreate = EtchSdbm.BmwRemoting("_result_av_create");
+    public static readonly uint ResultMapCreate = EtchSdbm.BmwRemoting("_result_map_create");
 }

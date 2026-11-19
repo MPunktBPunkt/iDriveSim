@@ -33,9 +33,14 @@ H_SAS_CERT = 0x304BA8BB
 H_SAS_LOGIN = 0x7E002A4D
 H_RHMI_CAPS = 0x06688121
 H_MSG_ID = 0x6306B468
+H_HANDLE = 0xA29699ED
+H_PROP_NAME = 0x0E3999E5
+H_CDS_GET = 0xBAA6A200
 H_RESULT_SAS_CERT = 0x9C6372B8
 H_RESULT_SAS_LOGIN = 0xA6B0FFCA
 H_RESULT_CAPS = 0x19481364
+H_RESULT_CDS_GET = 0xCD863443
+H_CDS_EVENT = 0xAE0D3D69
 
 
 def log(event: str, **fields) -> None:
@@ -63,6 +68,34 @@ def etch_minimal_request(type_hash: int, msg_id: int) -> bytes:
         + struct.pack(">I", H_MSG_ID)
         + b"\x87"
         + struct.pack(">q", msg_id)
+        + b"\x81"
+    )
+    return etch_wrap(body)
+
+
+def etch_encode_string(s: str) -> bytes:
+    b = s.encode("utf-8")
+    if len(b) <= 31:
+        return bytes([0x93, len(b)]) + b
+    return bytes([0x93, 0x86]) + struct.pack(">I", len(b)) + b
+
+
+def etch_cds_get_property(property_name: str, handle: int, msg_id: int) -> bytes:
+    pname = etch_encode_string(property_name)
+    body = (
+        b"\x03\x86"
+        + struct.pack(">I", H_CDS_GET)
+        + b"\x03"  # 3 fields
+        + b"\x86"
+        + struct.pack(">I", H_MSG_ID)
+        + b"\x87"
+        + struct.pack(">q", msg_id)
+        + b"\x86"
+        + struct.pack(">I", H_HANDLE)
+        + (bytes([handle]) if 0 <= handle <= 31 else b"\x86" + struct.pack(">i", handle))
+        + b"\x86"
+        + struct.pack(">I", H_PROP_NAME)
+        + pname
         + b"\x81"
     )
     return etch_wrap(body)
@@ -203,6 +236,16 @@ def exchange_etch(sock: socket.socket, timeout: float) -> int:
     if H_RESULT_CAPS not in (hashes or []):
         log("missing_caps", ok=False)
         return 7
+
+    cds = etch_cds_get_property("vehicle.VIN", handle=10, msg_id=4)
+    sock.sendall(bcl(CMD_DATA, src, DEST_ETCH, cds))
+    log("sent_cds_getPropertyAsync", property="vehicle.VIN")
+    after_cds = drain(sock, 1.5)
+    hashes = [etch_type_hash(p) for c, s, d, p in parse_frames(after_cds) if c == CMD_DATA and d == DEST_ETCH]
+    log("rx_after_cds", n=len(after_cds), etch_hashes=[f"0x{h:08x}" for h in hashes if h is not None])
+    if H_RESULT_CDS_GET not in (hashes or []) or H_CDS_EVENT not in (hashes or []):
+        log("missing_cds_vin", ok=False, hashes=[f"0x{h:08x}" for h in hashes if h is not None])
+        return 8
 
     # Confirm WD echo still works after Etch
     sock.sendall(bcl(CMD_DATA, src, DEST_WD, WD_PING))

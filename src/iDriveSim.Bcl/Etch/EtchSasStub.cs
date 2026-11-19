@@ -1,12 +1,12 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace iDriveSim.Bcl.Etch;
 
 /// <summary>
-/// Lab HU Etch/SAS responder — port of bt-analyzer <c>bcl_etch_stub.EtchSasCdsStub</c>
-/// stage <c>f20_full</c>: silent on OPEN; challenge/login/caps/create on DATA.
-/// No crypto verification.
+/// Lab HU Etch/SAS/CDS responder — port of bt-analyzer <c>bcl_etch_stub.EtchSasCdsStub</c>
+/// stage <c>f20_full</c>. No crypto verification.
 /// </summary>
 public sealed class EtchSasStub
 {
@@ -15,7 +15,7 @@ public sealed class EtchSasStub
     private int _msgSeq = 200;
     private int _nextHandle = 10;
 
-    public EtchSasStub(byte[]? challenge = null)
+    public EtchSasStub(byte[]? challenge = null, string? vin = null)
     {
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
@@ -27,7 +27,20 @@ public sealed class EtchSasStub
         {
             throw new ArgumentException("SAS challenge must be non-zero (phone ignores zeros)", nameof(challenge));
         }
+
+        Vin = vin ?? "WBA1S51080V838304";
+        CdsValues = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["vehicle.VIN"] = JsonSerializer.Serialize(new { VIN = Vin }),
+            ["vehicle.language"] = """{"language":1}""",
+            ["vehicle.country"] = """{"country":4}""",
+            ["vehicle.type"] = """{"type":15}""",
+            ["hmi.iDrive"] = """{"iDrive":5}""",
+        };
     }
+
+    public string Vin { get; }
+    public IDictionary<string, string> CdsValues { get; }
 
     public bool Enabled { get; set; } = true;
     public int OpensSeen { get; private set; }
@@ -36,6 +49,8 @@ public sealed class EtchSasStub
     public int LoginsSeen { get; private set; }
     public int CapsSent { get; private set; }
     public int HandlesCreated { get; private set; }
+    public int VoidAcksSent { get; private set; }
+    public int CdsEventsSent { get; private set; }
     public string LastEvent { get; private set; } = "idle";
 
     public static readonly IReadOnlyDictionary<string, string> LabCapabilities =
@@ -55,7 +70,6 @@ public sealed class EtchSasStub
             ["navi"] = "true",
         };
 
-    /// <summary>Real F20: only outer DATAACK on OPEN — stub returns no Etch body.</summary>
     public IReadOnlyList<byte[]> OnEtchOpen(ushort phoneSrc)
     {
         if (!Enabled)
@@ -97,14 +111,13 @@ public sealed class EtchSasStub
             throw new ArgumentException("challenge must be 16 bytes");
         }
 
-        // Wire-exact F20 _result_sas_certificate (59 B Etch / 67 B wrapped).
         var body = new List<byte> { EtchCodec.Version, EtchCodec.TcInt };
         AppendU32(body, EtchHashes.ResultSasCertificate);
-        body.Add(0x03); // nfields
+        body.Add(0x03);
         body.Add(EtchCodec.TcInt);
         AppendU32(body, EtchHashes.Result);
         body.Add(EtchCodec.TcBytes);
-        body.Add(0x10); // tiny length 16
+        body.Add(0x10);
         body.AddRange(challenge.ToArray());
         body.Add(EtchCodec.TcInt);
         AppendU32(body, EtchHashes.InReplyTo);
@@ -118,23 +131,43 @@ public sealed class EtchSasStub
         return EtchCodec.Wrap(body.ToArray());
     }
 
-    public static byte[] BuildSasLoginOkPayload(long inReplyTo, long msgId)
-    {
-        // Wire-exact F20 _result_sas_login VOID (36 B Etch / 44 B wrapped).
-        var body = new List<byte> { EtchCodec.Version, EtchCodec.TcInt };
-        AppendU32(body, EtchHashes.ResultSasLogin);
-        body.Add(0x02);
-        body.Add(EtchCodec.TcInt);
-        AppendU32(body, EtchHashes.InReplyTo);
-        body.Add(EtchCodec.TcLong);
-        AppendI64(body, inReplyTo);
-        body.Add(EtchCodec.TcInt);
-        AppendU32(body, EtchHashes.MessageId);
-        body.Add(EtchCodec.TcLong);
-        AppendI64(body, msgId);
-        body.Add(EtchCodec.TcNone);
-        return EtchCodec.Wrap(body.ToArray());
-    }
+    public static byte[] BuildSasLoginOkPayload(long inReplyTo, long msgId) =>
+        BuildVoidResult(EtchHashes.ResultSasLogin, inReplyTo, msgId);
+
+    public static byte[] BuildVoidResult(uint resultTypeHash, long inReplyTo, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+            ]);
+
+    public static byte[] BuildBoolResult(uint resultTypeHash, bool value, long inReplyTo, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Result, EtchCodec.EncodeBool(value)),
+            ]);
+
+    public static byte[] BuildIntResult(uint resultTypeHash, int value, long inReplyTo, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Result, EtchCodec.EncodeIntValue(value)),
+            ]);
+
+    public static byte[] BuildStringResult(uint resultTypeHash, string value, long inReplyTo, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Result, EtchCodec.EncodeString(value)),
+            ]);
 
     public static byte[] BuildRhmiCapabilitiesPayload(
         IReadOnlyDictionary<string, string> caps,
@@ -149,18 +182,33 @@ public sealed class EtchSasStub
             ]);
 
     public static byte[] BuildCreateHandlePayload(uint resultTypeHash, int handle, long inReplyTo, long msgId) =>
+        BuildIntResult(resultTypeHash, handle, inReplyTo, msgId);
+
+    public static byte[] BuildCdsPropertyEvent(
+        int handle,
+        string propertyName,
+        string valueJson,
+        string ident,
+        long msgId) =>
         EtchCodec.EncodeTopStruct(
-            resultTypeHash,
+            EtchHashes.CdsOnPropertyChangedEvent,
             [
-                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
                 (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
-                (EtchHashes.Result, EtchCodec.EncodeIntValue(handle)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+                (EtchHashes.Ident, EtchCodec.EncodeString(ident)),
+                (EtchHashes.PropertyName, EtchCodec.EncodeString(propertyName)),
+                (EtchHashes.PropertyValue, EtchCodec.EncodeString(valueJson)),
             ]);
 
     private IEnumerable<byte[]> HandleMessage(byte[] msg)
     {
         var typeHash = EtchCodec.TryExtractTypeHash(msg);
         var replyTo = EtchCodec.TryExtractMessageId(msg) ?? 1;
+        if (typeHash is null)
+        {
+            LastEvent = "etch_no_type";
+            yield break;
+        }
 
         if (typeHash == EtchHashes.SasCertificate)
         {
@@ -179,6 +227,14 @@ public sealed class EtchSasStub
             yield break;
         }
 
+        if (typeHash == EtchHashes.SasPermission)
+        {
+            VoidAcksSent++;
+            LastEvent = "sas_permission_ok";
+            yield return BuildStringResult(EtchHashes.ResultSasPermission, "true", replyTo, NextMsgId());
+            yield break;
+        }
+
         if (typeHash == EtchHashes.RhmiGetCapabilities)
         {
             CapsSent++;
@@ -187,16 +243,104 @@ public sealed class EtchSasStub
             yield break;
         }
 
-        if (TryMapCreate(typeHash, out var resultHash))
+        if (TryMapCreate(typeHash, out var createResult))
         {
             var handle = _nextHandle++;
             HandlesCreated++;
             LastEvent = $"handle_created {handle}";
-            yield return BuildCreateHandlePayload(resultHash, handle, replyTo, NextMsgId());
+            yield return BuildCreateHandlePayload(createResult, handle, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.RhmiCheckResource)
+        {
+            LastEvent = "rhmi_check_resource_false";
+            yield return BuildBoolResult(EtchHashes.ResultRhmiCheckResource, false, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.RhmiSetResource)
+        {
+            // Accept any upload; remember digest if present as hex/ascii in payload (best-effort).
+            VoidAcksSent++;
+            LastEvent = "rhmi_set_resource_ok";
+            yield return BuildVoidResult(EtchHashes.ResultRhmiSetResource, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.CdsGetPropertyAsync
+            || typeHash == EtchHashes.CdsAddPropertyChangedEventHandler)
+        {
+            foreach (var pkt in HandleCds(msg, typeHash.Value, replyTo))
+            {
+                yield return pkt;
+            }
+
+            yield break;
+        }
+
+        if (TryMapVoid(typeHash, out var voidResult, out var voidName))
+        {
+            VoidAcksSent++;
+            LastEvent = $"{voidName}_void_ok";
+            yield return BuildVoidResult(voidResult, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.RhmiGetState)
+        {
+            LastEvent = "rhmi_get_state";
+            yield return BuildIntResult(EtchHashes.ResultRhmiGetState, 0, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.VerGetVersion)
+        {
+            // Minimal: int major as result stand-in (full VersionInfo struct later).
+            LastEvent = "ver_getVersion";
+            yield return BuildIntResult(EtchHashes.ResultVerGetVersion, 4, replyTo, NextMsgId());
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.InfoGetSystemInfo)
+        {
+            LastEvent = "info_getSystemInfo";
+            yield return BuildStringResult(
+                EtchHashes.ResultInfoGetSystemInfo,
+                "F20_LabSim",
+                replyTo,
+                NextMsgId());
             yield break;
         }
 
         LastEvent = $"etch_unhandled 0x{typeHash:X8}";
+    }
+
+    private IEnumerable<byte[]> HandleCds(byte[] msg, uint typeHash, long replyTo)
+    {
+        var resultHash = typeHash == EtchHashes.CdsGetPropertyAsync
+            ? EtchHashes.ResultCdsGetPropertyAsync
+            : EtchHashes.ResultCdsAddPropertyChangedEventHandler;
+        VoidAcksSent++;
+        yield return BuildVoidResult(resultHash, replyTo, NextMsgId());
+
+        var prop = EtchCodec.TryExtractStringField(msg, EtchHashes.PropertyName);
+        if (string.IsNullOrEmpty(prop))
+        {
+            LastEvent = "cds_void_no_property";
+            yield break;
+        }
+
+        if (!CdsValues.TryGetValue(prop, out var valueJson))
+        {
+            var leaf = prop.Contains('.') ? prop[(prop.LastIndexOf('.') + 1)..] : prop;
+            valueJson = JsonSerializer.Serialize(new Dictionary<string, int> { [leaf] = 0 });
+        }
+
+        var handle = (int)(EtchCodec.TryExtractHandle(msg) ?? 10);
+        CdsEventsSent++;
+        LastEvent = $"cds_property_tx {prop}";
+        yield return BuildCdsPropertyEvent(handle, prop, valueJson, "0", NextMsgId());
     }
 
     private static bool TryMapCreate(uint? typeHash, out uint resultHash)
@@ -207,30 +351,30 @@ public sealed class EtchSasStub
             return false;
         }
 
-        if (typeHash == EtchHashes.CdsCreate)
+        if (typeHash == EtchHashes.CdsCreate) { resultHash = EtchHashes.ResultCdsCreate; return true; }
+        if (typeHash == EtchHashes.AmCreate) { resultHash = EtchHashes.ResultAmCreate; return true; }
+        if (typeHash == EtchHashes.RhmiCreate) { resultHash = EtchHashes.ResultRhmiCreate; return true; }
+        if (typeHash == EtchHashes.AvCreate) { resultHash = EtchHashes.ResultAvCreate; return true; }
+        if (typeHash == EtchHashes.MapCreate) { resultHash = EtchHashes.ResultMapCreate; return true; }
+        if (typeHash == EtchHashes.RhmiCreateVersion) { resultHash = EtchHashes.ResultRhmiCreateVersion; return true; }
+        return false;
+    }
+
+    private static bool TryMapVoid(uint? typeHash, out uint resultHash, out string name)
+    {
+        resultHash = 0;
+        name = "";
+        if (typeHash is null)
         {
-            resultHash = EtchHashes.ResultCdsCreate;
-            return true;
+            return false;
         }
 
-        if (typeHash == EtchHashes.AmCreate)
-        {
-            resultHash = EtchHashes.ResultAmCreate;
-            return true;
-        }
-
-        if (typeHash == EtchHashes.RhmiCreate)
-        {
-            resultHash = EtchHashes.ResultRhmiCreate;
-            return true;
-        }
-
-        if (typeHash == EtchHashes.AvCreate)
-        {
-            resultHash = EtchHashes.ResultAvCreate;
-            return true;
-        }
-
+        if (typeHash == EtchHashes.RhmiSetData) { resultHash = EtchHashes.ResultRhmiSetData; name = "rhmi_setData"; return true; }
+        if (typeHash == EtchHashes.RhmiSetProperty) { resultHash = EtchHashes.ResultRhmiSetProperty; name = "rhmi_setProperty"; return true; }
+        if (typeHash == EtchHashes.RhmiInitialize) { resultHash = EtchHashes.ResultRhmiInitialize; name = "rhmi_initialize"; return true; }
+        if (typeHash == EtchHashes.AmRegisterApp) { resultHash = EtchHashes.ResultAmRegisterApp; name = "am_registerApp"; return true; }
+        if (typeHash == EtchHashes.AmAddAppEventHandler) { resultHash = EtchHashes.ResultAmAddAppEventHandler; name = "am_addAppEventHandler"; return true; }
+        if (typeHash == EtchHashes.AvRequestConnection) { resultHash = EtchHashes.ResultAvRequestConnection; name = "av_requestConnection"; return true; }
         return false;
     }
 

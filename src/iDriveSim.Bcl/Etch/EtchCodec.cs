@@ -13,6 +13,8 @@ public static class EtchCodec
 
     public const byte Version = 0x03;
     public const byte TcNone = 0x81;
+    public const byte TcBoolFalse = 0x82;
+    public const byte TcBoolTrue = 0x83;
     public const byte TcByte = 0x84;
     public const byte TcShort = 0x85;
     public const byte TcInt = 0x86;
@@ -74,17 +76,69 @@ public static class EtchCodec
             return null;
         }
 
+        return TryExtractIntField(body, EtchHashes.MessageId);
+    }
+
+    public static long? TryExtractHandle(ReadOnlySpan<byte> msg)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return null;
+        }
+
+        return TryExtractIntField(body, EtchHashes.Handle);
+    }
+
+    public static string? TryExtractStringField(ReadOnlySpan<byte> msg, uint fieldHash)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return null;
+        }
+
         var needle = new byte[5];
         needle[0] = TcInt;
-        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), EtchHashes.MessageId);
-        var idx = LastIndexOf(body, needle);
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        var idx = IndexOf(body, needle);
         if (idx < 0 || idx + 5 >= body.Length)
         {
             return null;
         }
 
-        return TryReadIntValue(body[(idx + 5)..]);
+        var span = body[(idx + 5)..];
+        if (span.Length == 0)
+        {
+            return null;
+        }
+
+        if (span[0] == TcEmptyString)
+        {
+            return string.Empty;
+        }
+
+        if (span[0] != TcString || span.Length < 2)
+        {
+            return null;
+        }
+
+        var len = TryReadIntValue(span[1..]);
+        if (len is null or < 0)
+        {
+            return null;
+        }
+
+        // skip tag + int encoding of length
+        var afterTag = span[1..];
+        var consumed = IntValueByteCount(afterTag);
+        if (consumed is null || afterTag.Length < consumed.Value + len.Value)
+        {
+            return null;
+        }
+
+        return Encoding.UTF8.GetString(afterTag.Slice(consumed.Value, (int)len.Value));
     }
+
+    public static byte[] EncodeBool(bool value) => [value ? TcBoolTrue : TcBoolFalse];
 
     public static byte[] EncodeIntValue(long n, bool forceI64 = false)
     {
@@ -197,6 +251,20 @@ public static class EtchCodec
         return Wrap(body.ToArray());
     }
 
+    private static long? TryExtractIntField(ReadOnlySpan<byte> body, uint fieldHash)
+    {
+        var needle = new byte[5];
+        needle[0] = TcInt;
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        var idx = LastIndexOf(body, needle);
+        if (idx < 0 || idx + 5 >= body.Length)
+        {
+            return null;
+        }
+
+        return TryReadIntValue(body[(idx + 5)..]);
+    }
+
     private static long? TryReadIntValue(ReadOnlySpan<byte> span)
     {
         if (span.Length == 0)
@@ -223,6 +291,42 @@ public static class EtchCodec
             TcLong when span.Length >= 9 => BinaryPrimitives.ReadInt64BigEndian(span[1..]),
             _ => null
         };
+    }
+
+    private static int? IntValueByteCount(ReadOnlySpan<byte> span)
+    {
+        if (span.Length == 0)
+        {
+            return null;
+        }
+
+        var tag = span[0];
+        if (tag <= 0x1F || tag >= 0xE0)
+        {
+            return 1;
+        }
+
+        return tag switch
+        {
+            TcByte => 2,
+            TcShort => 3,
+            TcInt => 5,
+            TcLong => 9,
+            _ => null
+        };
+    }
+
+    private static int IndexOf(ReadOnlySpan<byte> haystack, ReadOnlySpan<byte> needle)
+    {
+        for (var i = 0; i <= haystack.Length - needle.Length; i++)
+        {
+            if (haystack.Slice(i, needle.Length).SequenceEqual(needle))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static int LastIndexOf(ReadOnlySpan<byte> haystack, ReadOnlySpan<byte> needle)

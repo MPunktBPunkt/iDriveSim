@@ -19,13 +19,13 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 ## P2 — Etch / SAS / RHMI (stub landed)
 
 **Lab smoke 2026-11-19:** `PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh` → OK
-(`0x9c6372b8` challenge → `0xa6b0ffca` login → `0x19481364` caps + WD echo).
+(`0x9c6372b8` → `0xa6b0ffca` → `0x19481364` → CDS `0xcd863443`+`0xae0d3d69` + WD echo).
 
 7. **Etch visibility** — Capture OPEN 4004 + first DATA; expect `DATAACK(8)` only on OPEN, then `sas_certificate` → 16-B challenge reply on `(phone_src, 4004)`. ✅ TCP smoke
 8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke
-9. **CDS VIN** — Optional: push/stub `vehicle.VIN` after create handles; document cache vs live.
-10. **RHMI smoke** — `rhmi_getCapabilities` → stub map (not 5306-B field body); `*_create` returns int handles. ✅ caps hash in TCP smoke
-11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` beyond TCP fake phone.
+9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests
+10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests
+11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP fake phone.
 
 ## Out of scope until field auth
 

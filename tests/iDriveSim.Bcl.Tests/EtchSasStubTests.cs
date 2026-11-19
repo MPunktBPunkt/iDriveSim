@@ -127,6 +127,39 @@ public class EtchSasStubTests
         stub.ChallengesSent.Should().Be(1);
     }
 
+    [Fact]
+    public void Cds_getProperty_VIN_returns_void_and_event()
+    {
+        var stub = new EtchSasStub(FixedChallenge, vin: "WBA1S51080V838304");
+        var req = CdsGetPropertyRequest("vehicle.VIN", handle: 10, msgId: 20);
+        var replies = stub.OnEtchData(12, req);
+        replies.Should().HaveCount(2);
+        EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultCdsGetPropertyAsync);
+        EtchCodec.TryExtractTypeHash(replies[1]).Should().Be(EtchHashes.CdsOnPropertyChangedEvent);
+        EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyName).Should().Be("vehicle.VIN");
+        EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyValue).Should().Contain("WBA1S51080V838304");
+        stub.CdsEventsSent.Should().Be(1);
+    }
+
+    [Fact]
+    public void Rhmi_setData_gets_void_ack()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiSetData, msgId: 5));
+        replies.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultRhmiSetData);
+        stub.VoidAcksSent.Should().Be(1);
+    }
+
+    [Fact]
+    public void CheckResource_unknown_is_false()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiCheckResource, msgId: 6));
+        replies.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultRhmiCheckResource);
+    }
+
     private static byte[] MinimalRequest(uint typeHash, long msgId)
     {
         // 03 86 <type> 01 86 <_messageId> 87 <i64> 81
@@ -146,4 +179,13 @@ public class EtchSasStubTests
         body.Add(0x81);
         return EtchCodec.Wrap(body.ToArray());
     }
+
+    private static byte[] CdsGetPropertyRequest(string propertyName, int handle, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            EtchHashes.CdsGetPropertyAsync,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+                (EtchHashes.PropertyName, EtchCodec.EncodeString(propertyName)),
+            ]);
 }
