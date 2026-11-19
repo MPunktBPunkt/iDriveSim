@@ -1,6 +1,8 @@
-# Next tests (after DEADBEEF eligibility fix)
+# Next tests (after DEADBEEF eligibility + Etch/SAS stub)
 
-Ordered for the current MVP (BCL Active + WD; Etch/CDS/RHMI still thin).
+Ordered for the current MVP (BCL Active + WD + Etch/SAS lab stub).
+
+Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS-STUB.md`](ETCH-SAS-STUB.md).
 
 ## P0 — Regression (every lab session)
 
@@ -14,13 +16,19 @@ Ordered for the current MVP (BCL Active + WD; Etch/CDS/RHMI still thin).
 5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / `.87`) so SDP/bond cannot target the wrong `BMW 38304`.
 6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only.
 
-## P2 — Protocol beyond green
+## P2 — Etch / SAS / RHMI (stub landed)
 
-7. **Etch visibility** — Capture OPEN 4004 + first DATA; note what iDriveSim ACKs vs ignores (MVP stub).
-8. **CDS VIN** — Either document „cache only“ or port `vehicle.VIN` stub from bt-analyzer `bcl_etch_stub.py` and verify AAIdrive Car Info updates live.
-9. **RHMI smoke** — When Etch stub exists: `checkResource` / caps length vs field (~5306 B) — expect lab stub, not field auth.
+**Lab smoke 2026-11-19:** `PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh` → OK
+(`0x9c6372b8` challenge → `0xa6b0ffca` login → `0x19481364` caps + WD echo).
 
-## Out of scope until Etch/SAS
+7. **Etch visibility** — Capture OPEN 4004 + first DATA; expect `DATAACK(8)` only on OPEN, then `sas_certificate` → 16-B challenge reply on `(phone_src, 4004)`. ✅ TCP smoke
+8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke
+9. **CDS VIN** — Optional: push/stub `vehicle.VIN` after create handles; document cache vs live.
+10. **RHMI smoke** — `rhmi_getCapabilities` → stub map (not 5306-B field body); `*_create` returns int handles. ✅ caps hash in TCP smoke
+11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` beyond TCP fake phone.
 
-- Field cert / real F20 SAS login
+## Out of scope until field auth
+
+- Real F20 APP_AUTH / PKCS7 accept (bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md`)
+- Full 5306-B capabilities body / resource upload plan
 - Replacing phone AAIdrive with full phone-sim against real HU

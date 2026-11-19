@@ -37,6 +37,9 @@ public static class BclConstants
     /// <summary>Desk practical limit (BclCarLink). Field PDUs may exceed — see MaxPayloadStrict.</summary>
     public const int MaxPayloadDesk = 4000;
 
+    /// <summary>F20 HS bufferSize 0x4000 — HU→Phone Etch can be plen 5306 (C-BT36).</summary>
+    public const int MaxPayloadField = 0x4000;
+
     /// <summary>INIT magic hex4 — FACT desk / MEASURED field. NOT ASCII "12345678".</summary>
     public static readonly byte[] InitMagic = [0x12, 0x34, 0x56, 0x78];
 

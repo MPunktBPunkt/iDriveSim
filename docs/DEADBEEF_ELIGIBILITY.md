@@ -66,6 +66,9 @@ or future iDriveSim Etch).
 
 ## Related
 
+- `docs/BT-PARAMETERS.md` — full F20 BT / BCL / SAS parameter table
+- `docs/ETCH-SAS-STUB.md` — what happens after INIT (Etch MVP)
 - `docs/bluez-host-bridge.md` — host bridge / ports
 - bt-analyzer `docs/evidence/LAB_HOME_PREP_20261117.md` — same eligibility set
 - bt-analyzer `LAB_HOME_SESSION_REPORT_20261117.md` — alias-flip root cause
+- pidrive `HU-Technical-Facts.md` C-L10/C-L13/C-L14 — CoD ↔ INIT vs DEADBEEF

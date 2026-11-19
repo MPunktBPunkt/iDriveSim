@@ -1,0 +1,149 @@
+using FluentAssertions;
+using iDriveSim.Bcl;
+using iDriveSim.Bcl.Etch;
+
+namespace iDriveSim.Bcl.Tests;
+
+public class EtchSasStubTests
+{
+    private static readonly byte[] FixedChallenge =
+        [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F];
+
+    [Fact]
+    public void Sdbm_hashes_match_field_verified_constants()
+    {
+        EtchHashes.SasCertificate.Should().Be(0x304ba8bb);
+        EtchHashes.ResultSasCertificate.Should().Be(0x9c6372b8);
+        EtchHashes.SasLogin.Should().Be(0x7e002a4d);
+        EtchHashes.ResultSasLogin.Should().Be(0xa6b0ffca);
+        EtchHashes.RhmiGetCapabilities.Should().Be(0x06688121);
+        EtchHashes.ResultRhmiGetCapabilities.Should().Be(0x19481364);
+        EtchHashes.MessageId.Should().Be(0x6306b468);
+        EtchHashes.InReplyTo.Should().Be(0xeda8c9a6);
+        EtchHashes.Result.Should().Be(0x8104fdc2);
+    }
+
+    [Fact]
+    public void Challenge_payload_is_wire_exact_67_bytes()
+    {
+        var expected = Convert.FromHexString(
+            "deadbeef0000003b03869c6372b803868104fdc28b10000102030405060708090a0b0c0d0e0f86eda8c9a6870000000000000001866306b46887000000000000000181");
+        var actual = EtchSasStub.BuildSasChallengePayload(FixedChallenge, inReplyTo: 1, msgId: 1);
+        actual.Should().Equal(expected);
+    }
+
+    [Fact]
+    public void Login_ok_payload_is_wire_exact_44_bytes()
+    {
+        var expected = Convert.FromHexString(
+            "deadbeef000000240386a6b0ffca0286eda8c9a6870000000000000002866306b46887000000000000000381");
+        var actual = EtchSasStub.BuildSasLoginOkPayload(inReplyTo: 2, msgId: 3);
+        actual.Should().Equal(expected);
+    }
+
+    [Fact]
+    public void Open_etch_is_silent_f20_full()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        stub.OnEtchOpen(10).Should().BeEmpty();
+        stub.OpensSeen.Should().Be(1);
+    }
+
+    [Fact]
+    public void Cert_then_login_then_caps_session()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var certReq = MinimalRequest(EtchHashes.SasCertificate, msgId: 10);
+        var loginReq = MinimalRequest(EtchHashes.SasLogin, msgId: 11);
+        var capsReq = MinimalRequest(EtchHashes.RhmiGetCapabilities, msgId: 12);
+
+        var r1 = stub.OnEtchData(10, certReq);
+        r1.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(r1[0]).Should().Be(EtchHashes.ResultSasCertificate);
+        stub.ChallengesSent.Should().Be(1);
+
+        var r2 = stub.OnEtchData(10, loginReq);
+        r2.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(r2[0]).Should().Be(EtchHashes.ResultSasLogin);
+        stub.LoginsSeen.Should().Be(1);
+
+        var r3 = stub.OnEtchData(10, capsReq);
+        r3.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(r3[0]).Should().Be(EtchHashes.ResultRhmiGetCapabilities);
+        stub.CapsSent.Should().Be(1);
+    }
+
+    [Fact]
+    public void Session_handler_etch_replies_use_phone_src_4004()
+    {
+        var hu = new BclSessionHandler(etchStub: new EtchSasStub(FixedChallenge));
+        hu.Ingest(BclConstants.InitMagic);
+        hu.DrainOutbound();
+
+        var enc = new BclEncoder(BclConstants.MaxPayloadField);
+        var open = enc.Encode(BclCommand.Open, 10, BclDestinations.Etch, ReadOnlySpan<byte>.Empty);
+        hu.Ingest(open);
+        var afterOpen = hu.DrainOutbound();
+        afterOpen.Should().ContainSingle(); // DATAACK only
+        new BclDecoder(BclConstants.MaxPayloadField).Feed(afterOpen[0]).Single().Command
+            .Should().Be(BclCommand.DataAck);
+
+        var certReq = MinimalRequest(EtchHashes.SasCertificate, msgId: 1);
+        var data = enc.Encode(BclCommand.Data, 10, BclDestinations.Etch, certReq);
+        hu.Ingest(data);
+        var chunks = hu.DrainOutbound();
+        chunks.Should().HaveCount(2); // DATAACK + Etch DATA
+        var frames = new BclDecoder(BclConstants.MaxPayloadField)
+            .Feed(chunks[0].Concat(chunks[1]).ToArray());
+        var etch = frames.Single(f => f.Command == BclCommand.Data);
+        etch.Src.Should().Be(10);
+        etch.Dest.Should().Be(BclDestinations.Etch);
+        EtchCodec.TryExtractTypeHash(etch.Payload).Should().Be(EtchHashes.ResultSasCertificate);
+        hu.EtchRepliesSent.Should().Be(1);
+    }
+
+    [Fact]
+    public void Knock_cmd_gets_no_dataack()
+    {
+        var hu = new BclSessionHandler();
+        hu.Ingest(BclConstants.InitMagic);
+        hu.DrainOutbound();
+        var knock = new BclEncoder().Encode(BclCommand.Knock, 0, 0, new byte[4]);
+        hu.Ingest(knock);
+        hu.DrainOutbound().Should().BeEmpty();
+        hu.LastTransportEvent.Should().Be("knock_rx");
+    }
+
+    [Fact]
+    public void Fragmented_cert_is_reassembled()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var full = MinimalRequest(EtchHashes.SasCertificate, msgId: 7);
+        var a = full.AsSpan(0, 20).ToArray();
+        var b = full.AsSpan(20).ToArray();
+        stub.OnEtchData(12, a).Should().BeEmpty();
+        var replies = stub.OnEtchData(12, b);
+        replies.Should().HaveCount(1);
+        stub.ChallengesSent.Should().Be(1);
+    }
+
+    private static byte[] MinimalRequest(uint typeHash, long msgId)
+    {
+        // 03 86 <type> 01 86 <_messageId> 87 <i64> 81
+        var body = new List<byte> { 0x03, 0x86 };
+        var th = new byte[4];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(th, typeHash);
+        body.AddRange(th);
+        body.Add(0x01);
+        body.Add(0x86);
+        var fh = new byte[4];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(fh, EtchHashes.MessageId);
+        body.AddRange(fh);
+        body.Add(0x87);
+        var mid = new byte[8];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(mid, msgId);
+        body.AddRange(mid);
+        body.Add(0x81);
+        return EtchCodec.Wrap(body.ToArray());
+    }
+}

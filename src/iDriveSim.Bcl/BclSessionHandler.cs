@@ -1,3 +1,4 @@
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Evidence;
 
 namespace iDriveSim.Bcl;
@@ -11,29 +12,33 @@ public enum BclSessionState
 }
 
 /// <summary>
-/// HU-side BCL transport (DummyHuSession f20 subset):
-/// INIT → HANDSHAKE; DATAACK; watchdog DATA echo dest=5001.
-/// Silent-HU knock envelope is consumed/logged only — never triggers HS
-/// (LAB_SILENT_HU_INIT_KNOCK / DummyHuSession._note_knock_envelope).
-/// Etch/SAS beyond stubs are NOT implemented.
+/// HU-side BCL transport (DummyHuSession f20_sim subset):
+/// INIT → HANDSHAKE; DATAACK; watchdog DATA echo dest=5001;
+/// Etch/SAS stub on dest=4004 (f20_full: silent OPEN → challenge → login → caps).
+/// Silent-HU knock envelope is consumed/logged only — never triggers HS.
+/// Field F20: KNOCK gets no DATAACK(56) (C-BT31 / M48).
 /// </summary>
 public sealed class BclSessionHandler
 {
-    private readonly BclDecoder _decoder = new();
-    private readonly BclEncoder _encoder = new();
+    private readonly BclDecoder _decoder = new(maxPayload: BclConstants.MaxPayloadField, strictMaxPayload: true);
+    private readonly BclEncoder _encoder = new(maxPayload: BclConstants.MaxPayloadField);
     private readonly BclHandshakePayload _huProfile;
     private readonly List<byte[]> _outbound = new();
     private readonly bool _echoWatchdog;
     private readonly bool _sendDataAck;
+    private readonly EtchSasStub? _etch;
 
     public BclSessionHandler(
         BclHandshakePayload? huProfile = null,
         bool echoWatchdog = true,
-        bool sendDataAck = true)
+        bool sendDataAck = true,
+        bool enableEtchStub = true,
+        EtchSasStub? etchStub = null)
     {
         _huProfile = huProfile ?? BclHandshakePayload.F20Measured();
         _echoWatchdog = echoWatchdog;
         _sendDataAck = sendDataAck;
+        _etch = enableEtchStub ? (etchStub ?? new EtchSasStub()) : null;
         State = BclSessionState.WaitInit;
         Evidence = _huProfile.Evidence;
     }
@@ -41,11 +46,13 @@ public sealed class BclSessionHandler
     public BclSessionState State { get; private set; }
     public EvidenceMetadata Evidence { get; }
     public BclHandshakePayload? PeerHandshake { get; private set; }
+    public EtchSasStub? Etch => _etch;
     public IReadOnlyList<byte[]> Outbound => _outbound;
     public int FramesReceived { get; private set; }
     public int KnockEnvelopesSeen { get; private set; }
     public int SessionInitsSeen { get; private set; }
     public int WatchdogEchoes { get; private set; }
+    public int EtchRepliesSent { get; private set; }
     public string LastTransportEvent { get; private set; } = "rfcomm_waiting";
 
     public IReadOnlyList<BclFrame> Ingest(ReadOnlySpan<byte> data)
@@ -123,7 +130,7 @@ public sealed class BclSessionHandler
             case BclCommand.Knock:
                 State = BclSessionState.Active;
                 LastTransportEvent = "knock_rx";
-                MaybeDataAck(frame);
+                // Field F20 (C-BT31): KNOCK has no DATAACK(56).
                 break;
             case BclCommand.Open:
                 State = BclSessionState.Active;
@@ -133,6 +140,11 @@ public sealed class BclSessionHandler
                         ? "open_etch_rx"
                         : "open_rx";
                 MaybeDataAck(frame);
+                if (_etch is not null && frame.Dest == BclDestinations.Etch)
+                {
+                    // f20_full: silent — only outer DATAACK already queued.
+                    _ = _etch.OnEtchOpen(frame.Src);
+                }
                 break;
             case BclCommand.Data:
                 if (State != BclSessionState.Faulted)
@@ -151,6 +163,24 @@ public sealed class BclSessionHandler
                         frame.Payload));
                     WatchdogEchoes++;
                     LastTransportEvent = "watchdog_echo";
+                }
+                else if (_etch is not null && frame.Dest == BclDestinations.Etch)
+                {
+                    var replies = _etch.OnEtchData(frame.Src, frame.Payload);
+                    foreach (var etchBody in replies)
+                    {
+                        // Pair(src,dest) = (phone_src, 4004) — F20 wire / BclMultiplexer.
+                        _outbound.Add(_encoder.Encode(
+                            BclCommand.Data,
+                            frame.Src,
+                            BclDestinations.Etch,
+                            etchBody));
+                        EtchRepliesSent++;
+                    }
+
+                    LastTransportEvent = replies.Count > 0
+                        ? (_etch.LastEvent ?? "etch_reply")
+                        : "etch_data_rx";
                 }
                 else
                 {
@@ -172,7 +202,7 @@ public sealed class BclSessionHandler
 
     private void MaybeDataAck(BclFrame frame)
     {
-        if (!_sendDataAck || frame.Command == BclCommand.DataAck)
+        if (!_sendDataAck || frame.Command == BclCommand.DataAck || frame.Command == BclCommand.Knock)
         {
             return;
         }

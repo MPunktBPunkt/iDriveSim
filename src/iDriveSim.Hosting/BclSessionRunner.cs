@@ -110,11 +110,21 @@ public sealed class BclSessionRunner
 
                 var knockBefore = hu.KnockEnvelopesSeen;
                 var initsBefore = hu.SessionInitsSeen;
+                var etchBefore = hu.EtchRepliesSent;
                 var frames = hu.Ingest(slice);
                 if (hu.KnockEnvelopesSeen > knockBefore)
                 {
                     T("transport", TraceDirection.Internal,
                         $"knock_envelope_rx n={hu.KnockEnvelopesSeen - knockBefore} (no HS — Dummy semantics)");
+                }
+
+                if (hu.EtchRepliesSent > etchBefore)
+                {
+                    var etch = hu.Etch;
+                    T("etch", TraceDirection.Out,
+                        $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={hu.LastTransportEvent} " +
+                        $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
+                        $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} handles={etch?.HandlesCreated ?? 0}");
                 }
 
                 if (hu.SessionInitsSeen > initsBefore)
