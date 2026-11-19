@@ -9,7 +9,7 @@ Evidence-driven experimental iDrive / BMW HU simulator (Linux/BlueZ MVP). **Not*
 - Phone DEADBEEF-without-INIT („!“): **eligibility gate** — see `docs/DEADBEEF_ELIGIBILITY.md`
 - Etch/SAS lab stub (`f20_full`): OPEN silent → challenge → login → caps/create — `docs/ETCH-SAS-STUB.md`
 - BT parameter mirror from pidrive: `docs/BT-PARAMETERS.md`
-- Web UI: **deferred** (operator HU photos pending); planned HTTP port **38304**
+- Web UI: **architecture baseline documented** (`docs/ui-*.md`, `docs/diagnostics-model.md`, …); photos in `Pictures/`; SPA still deferred; planned HTTP port **38304**
 
 ## Bluetooth
 
@@ -40,5 +40,6 @@ dotnet test iDriveSim.sln -c Release
 Primary runtime today: Debian LXC `DebianCursor` at `192.168.178.187` (no dedicated Proxmox VM created — host API unavailable).
 
 See `docs/` for inventory, protocol analysis, license decision, UI/port notes,
+UI architecture baseline (`ui-concept.md`, `implementation-plan.md`, …),
 DEADBEEF eligibility (`DEADBEEF_ELIGIBILITY.md`), BT parameters (`BT-PARAMETERS.md`),
 Etch/SAS stub (`ETCH-SAS-STUB.md`), and `NEXT_TESTS.md`.
