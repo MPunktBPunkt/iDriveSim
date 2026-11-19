@@ -1,4 +1,5 @@
 using iDriveSim.Hosting;
+using iDriveSim.Web.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIDriveSimCore();
@@ -16,7 +17,7 @@ builder.WebHost.UseUrls(port.Contains("://") ? port : $"http://0.0.0.0:{port}");
 var app = builder.Build();
 
 app.MapGet("/", () => Results.Text(
-    "iDriveSim API — Web UI deferred. Planned port 38304. Try /health and /doctor.\n",
+    "iDriveSim API — HU runtime projection on /api/state, /api/screens/current, /api/commands. Web UI still deferred. Port 38304.\n",
     "text/plain"));
 
 app.MapGet("/health", () => Results.Json(new
@@ -24,6 +25,7 @@ app.MapGet("/health", () => Results.Json(new
     status = "ok",
     product = "iDriveSim",
     ui = "deferred",
+    runtimeApi = true,
     port = 38304
 }));
 
@@ -32,6 +34,8 @@ app.MapGet("/doctor", async (EnvironmentDoctor doctor, CancellationToken ct) =>
     var report = await doctor.RunAsync(ct);
     return Results.Json(report);
 });
+
+app.MapHuRuntimeApi();
 
 app.Run();
 

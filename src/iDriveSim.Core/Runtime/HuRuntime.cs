@@ -51,6 +51,21 @@ public sealed class HuRuntime
         }
     }
 
+    /// <summary>
+    /// Projects the current screen when a projector exists; otherwise null (UNKNOWN/unimplemented screens).
+    /// </summary>
+    public ScreenModel? ProjectCurrentScreen()
+    {
+        lock (_gate)
+        {
+            return _state.Navigation.CurrentScreenId switch
+            {
+                ScreenIds.MediaSources => MediaSourcesScreenProjector.Project(_state),
+                _ => null
+            };
+        }
+    }
+
     public void Apply(ControllerAction action)
     {
         lock (_gate)

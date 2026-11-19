@@ -9,7 +9,8 @@ Evidence-driven experimental iDrive / BMW HU simulator (Linux/BlueZ MVP). **Not*
 - Phone DEADBEEF-without-INIT („!“): **eligibility gate** — see `docs/DEADBEEF_ELIGIBILITY.md`
 - Etch/SAS lab stub (`f20_full`): OPEN silent → challenge → login → caps/create — `docs/ETCH-SAS-STUB.md`
 - BT parameter mirror from pidrive: `docs/BT-PARAMETERS.md`
-- Web UI: **architecture baseline documented** (`docs/ui-*.md`, `docs/diagnostics-model.md`, …); photos in `Pictures/`; SPA still deferred; planned HTTP port **38304**
+- Web UI SPA: deferred; photos in `Pictures/`; docs in `docs/ui-*.md`
+- Runtime API (port **38304**): `/api/state`, `/api/screens/current`, `/api/commands`, `/api/diagnostics`
 
 ## Bluetooth
 
