@@ -30,9 +30,26 @@ dotnet run --project src/iDriveSim.Cli -c Release -- doctor
 ## Safety
 
 - Do **not** take over `C0:B8:83:34:F4:62` (bt-analyzer phone adapter).
-- Prefer the dedicated second `BMW 38304` adapter for iDriveSim.
+- Prefer the dedicated second `BMW 38304` adapter for iDriveSim (`.87` / `C8:C9:A3:CB:37:96`).
 - Bridge binds `127.0.0.1:38306` (HU) and `127.0.0.1:38307` (lab phone) on the host only.
 - Smoke: `scripts/smoke_rfcomm_bcl.sh` (phone-TCP). Real phones still use RFCOMM ch 6.
+- **RFCOMM ch6 xor:** `idrivesim-rfcomm-bridge` **or** bt-analyzer `bcl_dummy_hu_agent … f20_sim` — never both.
+- Only **one** powered adapter may use alias `BMW 38304`. Do not enable `idrivesim-csr.conf` for phone tests (second BMW).
+- Avoid `pkill -f PATTERN` over SSH when `PATTERN` appears in the remote command line — it kills the session. Prefer PID kill helpers in `scripts/lab_host_lib.sh`.
+
+## Lab scripts (solo / cross-repo)
+
+```bash
+bash scripts/lab_switch_to_idrivesim.sh          # roles + bridge on .87
+bash scripts/lab_eligibility_hold.sh             # 60s alias/CoD hold
+PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh    # TCP fake phone
+bash scripts/lab_btaz_phone_rfcomm.sh            # bt-analyzer phone @ PhoneUSB → HU ch6
+bash scripts/lab_solo_regression.sh              # unit + switch + TCP + eligibility + RFCOMM
+```
+
+**Evidence 2026-11-20:** bt-analyzer `phone --full-client --mybmw-sim` from PhoneUSB → iDriveSim HU
+reached `AUTHENTICATED` / `RUNTIME_ACTIVE` / WD echoes; HU `BclReady`/`Active`. Session id
+`LAB_IDRIVESIM_PHONE_20261120`. Sibling switch notes: `bt-analyzer/docs/analysis/LAB_IDRIVESIM_SWITCH_20261119.md`.
 
 ## Phone / AAIdrive (DEADBEEF-only)
 

@@ -6,26 +6,29 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 
 ## P0 — Regression (every lab session)
 
-1. **Eligibility hold (60 s)** — Alias/`btmgmt` name stay `BMW 38304`, CoD `0x340408`, zero flips; only one BMW alias on host adapters.
-2. **Green path** — OnePlus A2DP → force-stop MyBMW+AAIdrive → restart → expect INIT→HS→WD within ~15 s; UI green. Log: `/tmp/idrivesim-listen-home.log`.
-3. **Knock isolation** — Confirm knock-only flaps (no INIT) when eligibility is intentionally broken (wrong alias or CoD), then restore → green again.
+1. **Eligibility hold (60 s)** — Alias/`btmgmt` name stay `BMW 38304`, CoD `0x340408`, zero flips; only one BMW alias on host adapters. ✅ solo 2026-11-20 (`scripts/lab_eligibility_hold.sh`)
+2. **Green path** — OnePlus A2DP → force-stop MyBMW+AAIdrive → restart → expect INIT→HS→WD within ~15 s; UI green. Log: `/tmp/idrivesim-listen-home.log`. *(needs operator + phone)*
+3. **Knock isolation** — Break HU alias/CoD → no BMW eligibility → restore → green again. ✅ solo 2026-11-20 (identity break + restore + btaz RFCOMM green). Real-phone knock-only flaps still need OnePlus.
+
+**Solo runner:** `bash scripts/lab_solo_regression.sh` (unit + switch + TCP etch + eligibility + btaz RFCOMM).
 
 ## P1 — Stability
 
-4. **Soak 10–15 min** — `wd_echo` monotonic, no unexpected `pipe_closed`; ESP `.131` `bootGen`/drops flat.
-5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / `.87`) so SDP/bond cannot target the wrong `BMW 38304`.
-6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only.
+4. **Soak 10–15 min** — `wd_echo` monotonic, no unexpected `pipe_closed`; ESP `.131` `bootGen`/drops flat. ✅ solo 2026-11-20 btaz RFCOMM 600 s: `wd_echo=119`, `wd_misses=0`, `AUTHENTICATED` (`LAB_SOAK_20261120`)
+5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / PhoneUSB) so SDP/bond cannot target the wrong `BMW 38304`. ✅ iDriveSim mode: BMW only on `.87`; `.131`/USB = Phone (`lab_switch_to_idrivesim.sh`).
+6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only. *(needs operator + phone; keep CSR off in solo mode)*
 
 ## P2 — Etch / SAS / RHMI (stub landed)
 
 **Lab smoke 2026-11-19:** `PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh` → OK
 (`0x9c6372b8` → `0xa6b0ffca` → `0x19481364` → CDS `0xcd863443`+`0xae0d3d69` + WD echo).
 
-7. **Etch visibility** — Capture OPEN 4004 + first DATA; expect `DATAACK(8)` only on OPEN, then `sas_certificate` → 16-B challenge reply on `(phone_src, 4004)`. ✅ TCP smoke
-8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke
-9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests
-10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests
-11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP fake phone.
+7. **Etch visibility** — Capture OPEN 4004 + first DATA; expect `DATAACK(8)` only on OPEN, then `sas_certificate` → 16-B challenge reply on `(phone_src, 4004)`. ✅ TCP smoke · ✅ btaz RFCOMM 2026-11-20
+8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke · ✅ btaz RFCOMM (`AUTHENTICATED`)
+9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests · ✅ btaz RFCOMM CDS events
+10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests · ✅ btaz `RUNTIME_ACTIVE`
+11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP / btaz phone. *(needs operator)*
+11b. **bt-analyzer phone → iDriveSim HU** — `scripts/lab_btaz_phone_rfcomm.sh` (PhoneUSB → `.87` ch6). ✅ 2026-11-20 `LAB_IDRIVESIM_PHONE_20261120`
 
 ## P2b — Observe / Verify (ported 2026-11-20)
 
