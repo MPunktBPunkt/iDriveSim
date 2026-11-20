@@ -1,22 +1,41 @@
 # Etch / SAS / CDS stub (lab)
 
 Port of bt-analyzer `tools/bcl_etch_stub.py` stage **`f20_full`** into
-`iDriveSim.Bcl.Etch.EtchSasStub`. Lab only — **no** RSA / PKCS7 verification
-(accepts any cert; VOID login OK).
+`iDriveSim.Bcl.Etch.EtchSasStub`. Lab default = **AcceptAny** (any cert; VOID login OK).
 
 **Upstream crypto (2026-11-20, bt-analyzer):** real MyBMW wire formula is
 `pad=MD5(0x02000000)` → XOR challenge → MD5 → RSA-4096 PKCS#1 v1.5 DigestInfo-MD5;
-RSA-VERIFY 8/8 against TouchCommand APP_AUTH leaf. This stub does **not**
-implement that — it only exercises the Etch/RHMI/CDS state machine for lab phones.
-Field Gate B = F20 acceptance of authorized credentials (not this stub).
-Canonical: `esp32.bt-analyzer` `docs/analysis/SAS_STATUS_CRYPTO_CLOSED_20261120.md`.
+RSA-VERIFY 8/8 against TouchCommand APP_AUTH leaf. Canonical:
+`esp32.bt-analyzer` `docs/analysis/SAS_STATUS_CRYPTO_CLOSED_20261120.md`.
+
+## Layers (reuse from bt-analyzer — not 1:1 merge)
+
+| Layer | idrivesim | Mode |
+|-------|-----------|------|
+| Etch/RHMI/CDS state machine | `EtchSasStub` | Lab HU ✅ |
+| Pad formula | `SasPad` | pure observe ✅ |
+| RSA-VERIFY | `SasVerify` | Observe / Strict ✅ |
+| AuthState FSM | `SasAuthState` on stub | HU mirror ✅ |
+| B3 evidence fields | `EvidenceSnapshot()` + listen log | challenge / sig_len / verify / auth |
+| Sign / PKCS#12 unwrap | — | **STOP** (Gate B / OPEN) |
+
+### Verify modes (`SasVerifyMode`)
+
+| Mode | Behaviour |
+|------|-----------|
+| `AcceptAny` (default) | f20_full: accept any login → `AUTHENTICATED` |
+| `Observe` | same accept, plus RSA-VERIFY logged (`LastVerify`) |
+| `Strict` | VOID login OK only when verdict `VALID`; else `LOGIN_REJECTED` (no OK) |
+
+HU needs the formula only to **check** foreign signatures. Client/standalone
+signing is a separate product question and is not derived from the stub.
 
 ## Behaviour
 
 ```
 Phone OPEN(src=N, dest=4004)     → DATAACK(8) only
 Phone DATA sas_certificate       → _result_sas_certificate {result[16]}
-Phone DATA sas_login             → _result_sas_login VOID
+Phone DATA sas_login             → _result_sas_login VOID  (or silent reject in Strict)
 Phone sas_permission             → _result_sas_permission "true"
 Phone rhmi_getCapabilities       → small ID5/F20 capability map
 Phone *_create                   → int handle (10, 11, …)
@@ -28,6 +47,14 @@ Phone rhmi_checkResource         → false (until digests tracked)
 Phone av_requestConnection       → VOID
 ```
 
+### AuthState (HU mirror of bt-analyzer)
+
+`AUTH_IDLE` → `CertificateReceived` → `ChallengeSent` → `LoginReceived` →
+`Authenticated` | `LoginRejected`
+
+Phone-side names `CERTIFICATE_SENT` / `CHALLENGE_RECEIVED` / `LOGIN_SENT` map to
+the HU receive/send counterparts above for evidence correlation.
+
 Default CDS VIN: **`WBA1S51080V838304`** as JSON `{"VIN":"…"}` on `vehicle.VIN`.
 Also stubbed: `vehicle.language` / `country` / `type`, `hmi.iDrive`.
 
@@ -35,26 +62,32 @@ Reply ports always **`(phone_src, 4004)`** — never `(4004, phone_src)`.
 Challenge is non-zero (zeros ignored by phone). Type hashes must be **reply**
 hashes (`0x9c6372b8` / `0xa6b0ffca` / `0xcd863443` / `0xae0d3d69`), not request hashes.
 
-## Wire fixtures
+## Wire fixtures / pad FACT
 
-| Frame | Wrapped length |
-|-------|----------------|
-| Challenge (16 B result) | 67 B |
-| Login OK void | 44 B |
-| Field caps | BCL plen 5306 (stub uses smaller map) |
+| Frame / field | Value |
+|---------------|-------|
+| Challenge (16 B result) wrapped | 67 B |
+| Login OK void wrapped | 44 B |
+| Pad u32 (APP_AUTH) | `0x02000000` (**not** X509 serial `0x0AA9`) |
+| Pad16 | `f2dd0dedb2c260419ece4a9e03b2e828` |
+| Lab challenge | `fc20723f7b6760d4ea97d4b2f4ad71ee` |
+| Lab digest | `06fae79665b94ec3ccf5fa3fabd0e85e` |
 
 ## Smoke
 
 ```bash
 PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh   # TCP: cert→login→caps→CDS VIN→WD
+dotnet test tests/iDriveSim.Bcl.Tests            # includes SasPad / SasVerify / AuthState
 ```
 
-Counters in listen log: `void=` / `cds=` on `etch_tx` lines.
+Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `verify=` on `etch_tx`.
 
 ## Still out of scope
 
-- Field APP_AUTH / real cert chain
+- Field APP_AUTH / F20 credential accept (**Gate B**)
 - Full 5306-B capabilities body / RHMI resource digest store
 - Desk mode `(4004 → phone)`
+- Standalone signer / PKCS#12 unwrap (**REJECTED** as next step)
 
-Related: `BT-PARAMETERS.md` · bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md`.
+Related: `BT-PARAMETERS.md` · `NEXT_TESTS.md` · bt-analyzer
+`SAS_STATUS_CRYPTO_CLOSED_20261120.md` · `GATE_APP_AUTH_ACCEPTANCE_20261118.md`.

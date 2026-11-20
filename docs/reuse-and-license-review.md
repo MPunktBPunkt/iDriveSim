@@ -28,6 +28,7 @@
 | SPP UUID 0x1101 + SCN 6 | field / audit | n/a | SDP/profile config | **adaptieren** | MEASURED; mark CONFIGURABLE |
 | Dummy SDP service name strings | lab | MIT | Profile `sdp.serviceName` | **adaptieren** | HYPOTHESIS/EXPERIMENTAL if not required by phone |
 | Etch codec | bt-analyzer `etch_codec.py` | MIT | Stub interface only in MVP | **nur dokumentarisch referenzieren** | Full port = later ADR |
+| SAS pad + RSA-VERIFY | bt-analyzer `sas_pad_crosscheck.py` / wire FACT | MIT | C# `SasPad` / `SasVerify` (observe-only) | **adaptieren** (rewrite) | No private keys / no PKCS#12 unwrap |
 | RHMI XML fixtures | bt-analyzer tools/fixtures | MIT | Optional later fixture | **nicht verwenden** (MVP) | Post-MVP |
 | Field bcl.jsonl / btsnoop | bt-analyzer evidence | MIT repo | Sanitized hex excerpts only | **als Fixture exportieren** | Redact BDADDR/PII |
 | hu-probe sessions | hu-probe | UNKNOWN | Do not import raw | **nicht verwenden** | Privacy + license |

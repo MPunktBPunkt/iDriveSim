@@ -67,4 +67,5 @@ Envelope: `DEADBEEF \| u32BE(len) \| Etch body`. Lab stub accepts any cert/login
 | Eligibility ops | `DEADBEEF_ELIGIBILITY.md` + BlueZ bridge |
 | BCL Active + WD | `BclSessionHandler` |
 | Etch/SAS MVP stub | `EtchSasStub` (`f20_full`: silent OPEN → challenge → login → caps) |
+| SAS pad / RSA-VERIFY | `SasPad` + `SasVerify` (Observe/Strict; AcceptAny default) |
 | Full RHMI/CDS/resources | not yet — see `NEXT_TESTS.md` P2 |

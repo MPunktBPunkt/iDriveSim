@@ -138,6 +138,55 @@ public static class EtchCodec
         return Encoding.UTF8.GetString(afterTag.Slice(consumed.Value, (int)len.Value));
     }
 
+    /// <summary>Extract a TC_BYTES field (e.g. sas_certificate / sas_login <c>data</c>).</summary>
+    public static byte[]? TryExtractBytesField(ReadOnlySpan<byte> msg, uint fieldHash)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return null;
+        }
+
+        var needle = new byte[5];
+        needle[0] = TcInt;
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        var idx = IndexOf(body, needle);
+        if (idx < 0 || idx + 5 >= body.Length)
+        {
+            return null;
+        }
+
+        var span = body[(idx + 5)..];
+        if (span.Length < 2 || span[0] != TcBytes)
+        {
+            return null;
+        }
+
+        var len = TryReadIntValue(span[1..]);
+        if (len is null or < 0)
+        {
+            return null;
+        }
+
+        var afterTag = span[1..];
+        var consumed = IntValueByteCount(afterTag);
+        if (consumed is null || afterTag.Length < consumed.Value + len.Value)
+        {
+            return null;
+        }
+
+        return afterTag.Slice(consumed.Value, (int)len.Value).ToArray();
+    }
+
+    public static byte[] EncodeBytes(ReadOnlySpan<byte> data)
+    {
+        var len = EncodeIntValue(data.Length);
+        var buf = new byte[1 + len.Length + data.Length];
+        buf[0] = TcBytes;
+        len.CopyTo(buf.AsSpan(1));
+        data.CopyTo(buf.AsSpan(1 + len.Length));
+        return buf;
+    }
+
     public static byte[] EncodeBool(bool value) => [value ? TcBoolTrue : TcBoolFalse];
 
     public static byte[] EncodeIntValue(long n, bool forceI64 = false)

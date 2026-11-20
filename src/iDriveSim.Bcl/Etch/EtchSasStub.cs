@@ -6,16 +6,23 @@ namespace iDriveSim.Bcl.Etch;
 
 /// <summary>
 /// Lab HU Etch/SAS/CDS responder — port of bt-analyzer <c>bcl_etch_stub.EtchSasCdsStub</c>
-/// stage <c>f20_full</c>. No crypto verification.
+/// stage <c>f20_full</c>. Default <see cref="SasVerifyMode.AcceptAny"/> (no crypto).
+/// Optional Observe/Strict modes run RSA-VERIFY against the wire cert (no private key).
 /// </summary>
 public sealed class EtchSasStub
 {
     private readonly Dictionary<int, EtchChannelReassembler> _channels = new();
     private readonly byte[] _challenge;
+    private byte[]? _lastCertBlob;
+    private byte[]? _lastLoginSig;
     private int _msgSeq = 200;
     private int _nextHandle = 10;
 
-    public EtchSasStub(byte[]? challenge = null, string? vin = null)
+    public EtchSasStub(
+        byte[]? challenge = null,
+        string? vin = null,
+        SasVerifyMode verifyMode = SasVerifyMode.AcceptAny,
+        uint padU32 = SasPad.AppAuthPadU32)
     {
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
@@ -28,6 +35,8 @@ public sealed class EtchSasStub
             throw new ArgumentException("SAS challenge must be non-zero (phone ignores zeros)", nameof(challenge));
         }
 
+        VerifyMode = verifyMode;
+        PadU32 = padU32;
         Vin = vin ?? "WBA1S51080V838304";
         CdsValues = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -41,6 +50,9 @@ public sealed class EtchSasStub
 
     public string Vin { get; }
     public IDictionary<string, string> CdsValues { get; }
+    public SasVerifyMode VerifyMode { get; }
+    public uint PadU32 { get; }
+    public SasAuthState AuthState { get; private set; } = SasAuthState.AuthIdle;
 
     public bool Enabled { get; set; } = true;
     public int OpensSeen { get; private set; }
@@ -52,6 +64,31 @@ public sealed class EtchSasStub
     public int VoidAcksSent { get; private set; }
     public int CdsEventsSent { get; private set; }
     public string LastEvent { get; private set; } = "idle";
+
+    /// <summary>Last RSA-VERIFY outcome (Observe/Strict); null in AcceptAny until login.</summary>
+    public SasVerifyResult? LastVerify { get; private set; }
+
+    public string ChallengeHex => Convert.ToHexString(_challenge).ToLowerInvariant();
+    public string? LoginSigHex =>
+        _lastLoginSig is null ? null : Convert.ToHexString(_lastLoginSig).ToLowerInvariant();
+    public int? LoginSigLen => _lastLoginSig?.Length;
+
+    public SasEvidenceSnapshot EvidenceSnapshot() =>
+        new(
+            AuthState: AuthState,
+            ChallengeHex: ChallengesSent > 0 ? ChallengeHex : null,
+            LoginSigHex: LoginSigHex,
+            LoginSigLen: LoginSigLen,
+            EffectiveSerialU32: PadU32,
+            PadU32Source: PadU32 == SasPad.AppAuthPadU32 ? "APP_AUTH_CertificateType" : "custom",
+            DigestMd5Hex: LastVerify?.Transform.DigestMd5Hex
+                ?? (ChallengesSent > 0
+                    ? SasPad.ChallengeTransform(_challenge, PadU32).DigestMd5Hex
+                    : null),
+            VerifyVerdict: LastVerify?.Verdict,
+            RsaVerifyOk: LastVerify?.RsaVerifyOk,
+            SignerSubject: LastVerify?.SignerSubject,
+            LastEvent: LastEvent);
 
     public static readonly IReadOnlyDictionary<string, string> LabCapabilities =
         new Dictionary<string, string>
@@ -213,7 +250,10 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.SasCertificate)
         {
             CertsSeen++;
+            AuthState = SasAuthState.CertificateReceived;
+            _lastCertBlob = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
             ChallengesSent++;
+            AuthState = SasAuthState.ChallengeSent;
             LastEvent = "sas_challenge_tx";
             yield return BuildSasChallengePayload(_challenge, replyTo, NextMsgId());
             yield break;
@@ -222,6 +262,17 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.SasLogin)
         {
             LoginsSeen++;
+            AuthState = SasAuthState.LoginReceived;
+            _lastLoginSig = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
+            var accept = TryVerifyLogin();
+            if (!accept)
+            {
+                AuthState = SasAuthState.LoginRejected;
+                LastEvent = "sas_login_rejected";
+                yield break;
+            }
+
+            AuthState = SasAuthState.Authenticated;
             LastEvent = "sas_login_ok_tx";
             yield return BuildSasLoginOkPayload(replyTo, NextMsgId());
             yield break;
@@ -379,6 +430,38 @@ public sealed class EtchSasStub
     }
 
     private int NextMsgId() => ++_msgSeq;
+
+    /// <summary>
+    /// AcceptAny → true. Observe → always true (logs verify). Strict → true only if VALID.
+    /// </summary>
+    private bool TryVerifyLogin()
+    {
+        if (VerifyMode == SasVerifyMode.AcceptAny)
+        {
+            LastVerify = null;
+            return true;
+        }
+
+        if (_lastCertBlob is null || _lastLoginSig is null)
+        {
+            LastVerify = null;
+            if (VerifyMode == SasVerifyMode.Strict)
+            {
+                LastEvent = "sas_login_missing_cert_or_sig";
+                return false;
+            }
+
+            return true;
+        }
+
+        LastVerify = SasVerify.VerifySession(_lastCertBlob, _challenge, _lastLoginSig, PadU32);
+        if (VerifyMode == SasVerifyMode.Observe)
+        {
+            return true;
+        }
+
+        return LastVerify.RsaVerifyOk && LastVerify.Verdict == "VALID";
+    }
 
     private static byte[] FreshChallenge()
     {

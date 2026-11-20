@@ -33,6 +33,7 @@ iDriveSim.Hosting  (BclSessionRunner, Scenarios, DI, Doctor)
 | InMemory / Replay / BlueZ transports | Transport.* | Implemented / bridge | Transport + Integration |
 | `BlueZHostBridgeController` + scripts | BlueZ + `scripts/` | Implemented (host) | Probe smoke |
 | `EtchSasStub` + codec/hashes | `Bcl/Etch/` | Lab Stub | `EtchSasStubTests` |
+| `SasPad` / `SasVerify` / `SasAuthState` | `Bcl/Etch/` | Observe/Verify (Strict optional) | `SasPadTests` / `SasVerifyTests` / `SasAuthStateTests` |
 | `HuStateMachine` + DomainEvents | Core | Experimental UI/session FSM | `HuStateMachineTests` |
 | Evidence vocabulary | Core/Evidence | Implemented | used by features |
 | CLI doctor/scenario/listen/bluez | Cli | Implemented | manual + CI |
@@ -68,7 +69,7 @@ iDriveSim.Hosting  (BclSessionRunner, Scenarios, DI, Doctor)
 |-------|---------------|------------------|----------------|
 | BCL session | Implemented, tested | (implizit) | IMPLEMENTED |
 | Mux/OPEN | Partial tracking | Partial | PARTIAL |
-| Etch/SAS | Lab stub, no crypto | Stub, Enabled=false | STUB |
+| Etch/SAS | Lab stub + optional SasPad/Verify | Stub, Enabled=false | STUB (Strict=observe path) |
 | RHMI wire acks | Partial via EtchSasStub | **NotImplemented (stale)** | STUB — sync registry later |
 | AM/CDS | Stub replies / VIN event | — | STUB |
 | RHMI screen graph / resources | Absent | NotImplemented | NOT_IMPLEMENTED / UNKNOWN |

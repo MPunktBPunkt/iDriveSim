@@ -27,6 +27,18 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests
 11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP fake phone.
 
+## P2b — Observe / Verify (ported 2026-11-20)
+
+Landed in BCL (unit-tested; lab default remains AcceptAny):
+
+- `SasPad` — MD5(0x02000000) → XOR → MD5 (lab MyBMW vectors)
+- `SasVerify` — PKCS#1 v1.5 DigestInfo-MD5 RSA-VERIFY (no private key)
+- `SasAuthState` + `EvidenceSnapshot` (B3: challenge / sig / serial / auth / verify)
+- Stub modes: `AcceptAny` | `Observe` | `Strict`
+
+12. **Strict self-check** — unit: self-signed cert + SignHash → Strict AUTHENTICATED; bad sig → LOGIN_REJECTED. ✅
+13. **Observe on real phone** — optional: construct stub with `SasVerifyMode.Observe`, capture `verify=` in listen log (Gate B still OPEN).
+
 ## Out of scope until field auth (Gate B)
 
 - Real F20 APP_AUTH / PKCS7 accept — bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md` /
@@ -37,8 +49,7 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 
 ## Cross-repo note
 
-idrivesim benefits from bt-analyzer SAS knowledge for **correct reply hashes /
-ports / challenge length** and for knowing what a real login *would* look like.
-It does **not** need the private key for lab green-path. hu-probe/pidrive use the
-same Control Plane as a **CDS oracle** for MSC GATE-01 (USB↔CDS U1) — separate
-from this stub.
+idrivesim reuses bt-analyzer SAS knowledge as **C# Observe/Verify** (pad + RSA-VERIFY +
+AuthState), not as a submodule merge. Lab green-path still needs **no** private key.
+hu-probe/pidrive use the same Control Plane as a **CDS oracle** for MSC GATE-01
+(USB↔CDS U1) — separate from this stub.

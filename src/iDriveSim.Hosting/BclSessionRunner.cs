@@ -121,12 +121,16 @@ public sealed class BclSessionRunner
                 if (hu.EtchRepliesSent > etchBefore)
                 {
                     var etch = hu.Etch;
+                    var sas = etch is null ? "" :
+                        $" auth={etch.AuthState} chal={etch.ChallengeHex}" +
+                        (etch.LoginSigLen is int sigLen ? $" sig_len={sigLen}" : "") +
+                        (etch.LastVerify is { } verify ? $" verify={verify.Verdict}" : "");
                     T("etch", TraceDirection.Out,
                         $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={hu.LastTransportEvent} " +
                         $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
                         $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
                         $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
-                        $"cds={etch?.CdsEventsSent ?? 0}");
+                        $"cds={etch?.CdsEventsSent ?? 0}{sas}");
                 }
 
                 if (hu.SessionInitsSeen > initsBefore)
