@@ -1,3 +1,5 @@
+using iDriveSim.Core.Communication;
+
 namespace iDriveSim.Core.Runtime;
 
 /// <summary>
@@ -6,4 +8,6 @@ namespace iDriveSim.Core.Runtime;
 public sealed record HuRuntimeState(
     DateTimeOffset LastUpdate,
     NavigationState Navigation,
-    MediaState Media);
+    MediaState Media,
+    CommunicationState Communication,
+    HomeState Home);

@@ -149,6 +149,18 @@ public class EtchSasStubTests
         replies.Should().HaveCount(1);
         EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultRhmiSetData);
         stub.VoidAcksSent.Should().Be(1);
+        stub.RhmiSetDataSeen.Should().Be(1);
+    }
+
+    [Fact]
+    public void Am_registerApp_void_ack_increments_counter()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.AmRegisterApp, msgId: 7));
+        replies.Should().HaveCount(1);
+        EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultAmRegisterApp);
+        stub.AmRegisterAppSeen.Should().Be(1);
+        stub.LastEvent.Should().StartWith("am_registerApp_void_ok");
     }
 
     [Fact]

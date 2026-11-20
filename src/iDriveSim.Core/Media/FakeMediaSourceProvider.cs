@@ -3,8 +3,8 @@ using iDriveSim.Core.Evidence;
 namespace iDriveSim.Core.Media;
 
 /// <summary>
-/// Deterministic FIELD-backed media source catalog for Phase-2 tests and fake runtime.
-/// Labels from Pictures/media-radio-quellen-fm-pidrive.jpg.
+/// Deterministic FIELD-backed Media/Radio catalogs for lab runtime / tests.
+/// Default = current idrivesim lab peers (Operator 2026-11-20).
 /// </summary>
 public static class FakeMediaSourceProvider
 {
@@ -14,18 +14,82 @@ public static class FakeMediaSourceProvider
     public const string CdId = "source.cd";
     public const string HuProbeId = "source.hu-probe";
     public const string PiDriveId = "source.pidrive";
+    public const string BtAnalyzerPhoneId = "source.bt-analyzer-phone";
+    public const string OnePlus12Id = "source.oneplus-12";
+    public const string ScreenMirroringId = "source.screen-mirroring";
+    public const string BluetoothId = "source.bluetooth";
+    public const string SpotifyId = "source.spotify";
+    public const string YoutubeId = "source.youtube";
+    public const string SoundId = "menu.sound";
+    public const string ManageDevicesId = "menu.manage-devices";
+    public const string CustomizeMenuId = "menu.customize";
 
-    private static readonly EvidenceMetadata PhotoEvidence = EvidenceMetadata.Field(
+    private static readonly EvidenceMetadata PhotoQuellenEvidence = EvidenceMetadata.Field(
         "Pictures/media-radio-quellen-fm-pidrive.jpg",
-        notes: "Media/Radio source list labels observed on HU");
+        notes: "Photo baseline Quellenliste; hu-probe = USB");
 
+    private static readonly EvidenceMetadata LabListEvidence = EvidenceMetadata.Field(
+        "Pictures/media-radio-geraete-und-menu.jpg",
+        notes: "Lab Media/Radio: FM/AM/CD + BT peers + Klang / Geräte / Menü anpassen (Operator 2026-11-20)");
+
+    private static readonly EvidenceMetadata AaidriveEvidence = EvidenceMetadata.Field(
+        "Pictures/media-radio-screen-mirroring-auswahl.jpg",
+        notes: "AAIdrive-connected entries: Screen Mirroring, Bluetooth, Spotify, YouTube");
+
+    private static readonly EvidenceMetadata DevicesEvidence = EvidenceMetadata.Field(
+        "Pictures/media-radio-quellen-gespeicherte-sender.jpg",
+        notes: "BT audio peers in Quellenliste");
+
+    /// <summary>
+    /// Current idrivesim lab Media/Radio list (Operator):
+    /// FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, then Klang / Mobile Geräte verwalten / Menü anpassen.
+    /// </summary>
     public static IReadOnlyList<MediaSource> CreateDefaultSources() =>
     [
-        new(SavedStationsId, "Gespeicherte Sender", "star", "source", Evidence: PhotoEvidence),
-        new(FmId, "FM", "radio", "source", Evidence: PhotoEvidence),
-        new(AmId, "AM", "radio", "source", Evidence: PhotoEvidence),
-        new(CdId, "CD", "disc", "source", Evidence: PhotoEvidence),
-        new(HuProbeId, "hu-probe", "usb", "source", Evidence: PhotoEvidence),
-        new(PiDriveId, "PiDrive", "bluetooth-music", "source", Evidence: PhotoEvidence)
+        new(FmId, "FM", "radio", "source", Evidence: LabListEvidence),
+        new(AmId, "AM", "radio", "source", Evidence: LabListEvidence),
+        new(CdId, "CD", "disc", "source", Evidence: LabListEvidence),
+        new(BtAnalyzerPhoneId, "BT-Analyzer-Phone", "bluetooth-music", "source", Evidence: LabListEvidence),
+        new(OnePlus12Id, "OnePlus 12", "bluetooth-music", "source", Evidence: LabListEvidence),
+        new(SoundId, "Klang", "sound", "menu", Evidence: LabListEvidence),
+        new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
+        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence)
+    ];
+
+    /// <summary>Photo-faithful Quellenliste (USB hu-probe + PiDrive), no footer menus.</summary>
+    public static IReadOnlyList<MediaSource> CreatePhotoBaselineSources() =>
+    [
+        new(SavedStationsId, "Gespeicherte Sender", "star", "source", Evidence: PhotoQuellenEvidence),
+        new(FmId, "FM", "radio", "source", Evidence: PhotoQuellenEvidence),
+        new(AmId, "AM", "radio", "source", Evidence: PhotoQuellenEvidence),
+        new(CdId, "CD", "disc", "source", Evidence: PhotoQuellenEvidence),
+        new(HuProbeId, "hu-probe", "usb", "source", Evidence: PhotoQuellenEvidence),
+        new(PiDriveId, "PiDrive", "bluetooth-music", "source", Evidence: PhotoQuellenEvidence)
+    ];
+
+    /// <summary>
+    /// Media/Radio on real HU when AAIdrive is connected.
+    /// FIELD scroll frame <c>media-radio-screen-mirroring-auswahl.jpg</c>:
+    /// CD → OnePlus 12 → Screen Mirroring → Bluetooth → Spotify → YouTube
+    /// (FM/AM above; lab footer menus below).
+    /// </summary>
+    public static IReadOnlyList<MediaSource> CreateAaidriveConnectedSources() =>
+    [
+        new(FmId, "FM", "radio", "source", Evidence: LabListEvidence),
+        new(AmId, "AM", "radio", "source", Evidence: LabListEvidence),
+        new(CdId, "CD", "disc", "source", Evidence: AaidriveEvidence),
+        new(OnePlus12Id, "OnePlus 12", "bluetooth-music", "source", Evidence: AaidriveEvidence),
+        new(ScreenMirroringId, "Screen Mirroring", "screen-mirroring", "source", Evidence: AaidriveEvidence),
+        new(BluetoothId, "Bluetooth", "bluetooth", "source", Evidence: AaidriveEvidence),
+        new(SpotifyId, "Spotify", "spotify", "source", Evidence: AaidriveEvidence),
+        new(YoutubeId, "YouTube", "youtube", "source", Evidence: AaidriveEvidence),
+        ..CreateLabMenuFooter()
+    ];
+
+    public static IReadOnlyList<MediaSource> CreateLabMenuFooter() =>
+    [
+        new(SoundId, "Klang", "sound", "menu", Evidence: LabListEvidence),
+        new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
+        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence)
     ];
 }

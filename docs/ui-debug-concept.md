@@ -1,7 +1,8 @@
 # UI Debug / Diagnostics Concept
 
-**Status:** Concept only. Controls specified, not implemented.  
-**Date:** 2026-11-19
+**Status:** Concept + first lab draft (2026-11-20).  
+**Draft:** `wwwroot/` tabs HU | Debug — STATE from `/api/state`, EVENTS from `/api/diagnostics` (1.5 s poll). TRANSPORT/SESSION placeholders. Pause/Clear view only affect the UI buffer.  
+**Date:** 2026-11-19 (draft updated 2026-11-20)
 
 ## 1. Rolle
 

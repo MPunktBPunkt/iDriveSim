@@ -7,16 +7,21 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 ## P0 — Regression (every lab session)
 
 1. **Eligibility hold (60 s)** — Alias/`btmgmt` name stay `BMW 38304`, CoD `0x340408`, zero flips; only one BMW alias on host adapters. ✅ solo 2026-11-20 (`scripts/lab_eligibility_hold.sh`)
-2. **Green path** — OnePlus A2DP → force-stop MyBMW+AAIdrive → restart → expect INIT→HS→WD within ~15 s; UI green. Log: `/tmp/idrivesim-listen-home.log`. *(needs operator + phone)*
+2. **Green path** — OnePlus A2DP → force-stop MyBMW+AAIdrive → restart → expect INIT→HS→WD within ~15 s; UI green. Log: `/tmp/idrivesim-listen-home.log`. *(needs operator + phone)*  
+   ✅ **CSR real phone 2026-11-20** — HU `00:1A:7D:DA:71:02` / `BMW 38304` / CoD `0x340408`; OnePlus SPP→INIT→HS→**BCL Active**→`auth=Authenticated`; AAIdrive UI green. Log: `/tmp/idrivesim-listen-csr7102.log`.
 3. **Knock isolation** — Break HU alias/CoD → no BMW eligibility → restore → green again. ✅ solo 2026-11-20 (identity break + restore + btaz RFCOMM green). Real-phone knock-only flaps still need OnePlus.
 
 **Solo runner:** `bash scripts/lab_solo_regression.sh` (unit + switch + TCP etch + eligibility + btaz RFCOMM).
 
 ## P1 — Stability
 
-4. **Soak 10–15 min** — `wd_echo` monotonic, no unexpected `pipe_closed`; ESP `.131` `bootGen`/drops flat. ✅ solo 2026-11-20 btaz RFCOMM 600 s: `wd_echo=119`, `wd_misses=0`, `AUTHENTICATED` (`LAB_SOAK_20261120`)
-5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / PhoneUSB) so SDP/bond cannot target the wrong `BMW 38304`. ✅ iDriveSim mode: BMW only on `.87`; `.131`/USB = Phone (`lab_switch_to_idrivesim.sh`).
-6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only. *(needs operator + phone; keep CSR off in solo mode)*
+4. **Soak 10–15 min** — `wd_echo` monotonic, no unexpected `pipe_closed`; ESP `.131` `bootGen`/drops flat. ✅ solo 2026-11-20 btaz RFCOMM 600 s: `wd_echo=119`, `wd_misses=0`, `AUTHENTICATED` (`LAB_SOAK_20261120`)  
+   ✅ **CSR OnePlus 3 min 2026-11-20** — `wd_echo` 77→149 (Δ72), `eof=0`, still `Authenticated` (`/tmp/idrivesim-csr7102-soak3m.json`). Full 10–15 min still open.
+5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / PhoneUSB) so SDP/bond cannot target the wrong `BMW 38304`. ✅ iDriveSim mode: BMW only on `.87`; `.131`/USB = Phone (`lab_switch_to_idrivesim.sh`).  
+   ✅ CSR session: sole BMW on `00:1A:7D:DA:71:02`; `.37:96` = `Lab-3796` (eligibility hold 60 s OK).
+6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only. *(needs operator + phone; keep CSR off in solo mode)*  
+   ✅ CSR side green (this session). ESP/`7B:0A` A/B still open.
+
 
 ## P2 — Etch / SAS / RHMI (stub landed)
 
@@ -27,8 +32,13 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke · ✅ btaz RFCOMM (`AUTHENTICATED`)
 9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests · ✅ btaz RFCOMM CDS events
 10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests · ✅ btaz `RUNTIME_ACTIVE`
-11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP / btaz phone. *(needs operator)*
+11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP / btaz phone. *(needs operator)*  
+   ✅ **2026-11-20 CSR** — `void`/`cds`/`sas_login`/`rhmi_capabilities`/`handle_created` seen; WD live. Observe/`verify=` capture still open (P2b §14).
 11b. **bt-analyzer phone → iDriveSim HU** — `scripts/lab_btaz_phone_rfcomm.sh` (PhoneUSB → `.87` ch6). ✅ 2026-11-20 `LAB_IDRIVESIM_PHONE_20261120`
+11c. **AAIdrive media-app list → HU Media/Radio** — Phone list (Screen Mirroring/Spotify/YouTube/…) via `am_registerApp` / `rhmi_setData` → parse → `HuRuntime` catalog.  
+   **Analysis 2026-11-20 CSR OnePlus (AAIdrive green):** RX type-hash classification showed **0×** `am_registerApp` / `rhmi_setData` in logged frames; traffic dominated by SAS re-login, `rhmi_getCapabilities`, CDS get/addProperty, `cds_create` handles. Hex preview too short for payload forensics. Stub previously void-acked without counters.  
+   **Now:** `AmRegisterAppSeen` / `RhmiSetDataSeen` + `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay until wire→UI mapping lands.  
+   **Eval write-up:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) (dotnet 78/78, CSR soak, `am_reg=0`).
 
 ## P2b — Observe / Verify (ported 2026-11-20)
 

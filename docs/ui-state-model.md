@@ -41,7 +41,7 @@ Unverändert: `enum HuState`, `HuStateMachine`, BCL, Transport.
 HuRuntimeState
 ├── LastUpdate
 ├── NavigationState     currentScreenId, selectedItemId, stack, activeArea, focusIndex
-└── MediaState          sources[], activeSourceId
+└── MediaState          sources[], activeSourceId, nowPlaying?
 ```
 
 Später erweiterbar um Connection/Session/Vehicle/Messages ohne Enum-Kollision.
@@ -70,13 +70,20 @@ Siehe Records in `Core/Ui/`. Projector setzt für `media.sources`:
 - Stabile IDs: `source.fm`, `source.am`, … (nicht nur Label)
 - Reihenfolge aus `MediaState.Sources` (Provider), nicht aus dem Projector hardcodiert
 
-## 7. Bewusste Nicht-Implementierungen
+## 7. Press → now-playing (Partial, 2026-11-20)
 
-- Detailplayer FM/AM/CD/USB/PiDrive
-- Home-Tile-Inhalte (Menu/Back setzen nur Screen-IDs)
-- LongPress, Option-Menüs
-- WebUI / API / WebSocket
-- DI-Registration von `HuRuntime` (noch nicht nötig)
+- `Press` auf Quelle (`kind=source`) → `ActiveSourceId` + `media.now-playing`
+- Header = Quellenlabel / **BT-Gerätename**; FM-Stub aus FIELD-Foto
+- BT: Diagnostic `bt-connect-requested` (HU initiiert Connect/Pair — Lab-Stub, kein echter BlueZ-Call)
+- `Press` auf `kind=menu` → noch NotImplemented
+- `Back` → `media.sources`
+
+## 8. Bewusste Nicht-Implementierungen
+
+- Echter BT-Pairing-/A2DP-Stack aus der Web-Runtime
+- AVRCP-Live-Metadaten; Connecting-Dialog-Zwischenzustand
+- Home-Tile-Inhalte (Menu setzt nur Screen-ID)
+- LongPress, Option-Menüs, Klang-Innenseiten
 
 ## 8. Tests
 

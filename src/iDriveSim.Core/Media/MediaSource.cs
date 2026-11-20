@@ -12,4 +12,6 @@ public sealed record MediaSource(
     string Kind,
     bool Enabled = true,
     bool Selectable = true,
+    /// <summary>Lab: peer in range for HU auto-pair. When false, pairing fails → back one menu step.</summary>
+    bool Nearby = true,
     EvidenceMetadata? Evidence = null);

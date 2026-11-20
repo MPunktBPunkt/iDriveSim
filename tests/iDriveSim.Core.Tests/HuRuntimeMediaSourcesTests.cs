@@ -1,6 +1,8 @@
 using FluentAssertions;
+using iDriveSim.Core.Communication;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Core.Evidence;
+using iDriveSim.Core.Home;
 using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Runtime;
@@ -19,7 +21,7 @@ public class HuRuntimeMediaSourcesTests
     }
 
     [Fact]
-    public void Initial_state_projects_six_sources_with_fm_active_and_selected()
+    public void Initial_state_projects_lab_media_list_with_fm_active_and_selected()
     {
         var (runtime, _, _) = CreateSut();
         var state = runtime.State;
@@ -30,13 +32,15 @@ public class HuRuntimeMediaSourcesTests
         state.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
 
         state.Media.Sources.Select(s => s.Label).Should().Equal(
-            "Gespeicherte Sender", "FM", "AM", "CD", "hu-probe", "PiDrive");
+            "FM", "AM", "CD", "BT-Analyzer-Phone", "OnePlus 12",
+            "Klang", "Mobile Geräte verwalten", "Menü anpassen");
 
         screen.Id.Should().Be(ScreenIds.MediaSources);
-        screen.Items.Should().HaveCount(6);
+        screen.Items.Should().HaveCount(8);
         screen.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
         screen.Items.Single(i => i.Id == FakeMediaSourceProvider.FmId).Status.Should().Be("active");
         screen.Items.Where(i => i.Status == "active").Should().ContainSingle();
+        screen.Items.Count(i => i.Type == "menu").Should().Be(3);
     }
 
     [Fact]
@@ -66,12 +70,9 @@ public class HuRuntimeMediaSourcesTests
     public void RotateCounterClockwise_from_fm_clamps_at_first_selectable()
     {
         var (runtime, diagnostics, _) = CreateSut();
-        // FM is index 1; counter-clockwise goes to Gespeicherte Sender, then clamps.
+        // FM is first; counter-clockwise clamps.
         runtime.Apply(ControllerAction.RotateCounterClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.SavedStationsId);
-
-        runtime.Apply(ControllerAction.RotateCounterClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.SavedStationsId);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
         runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.FmId);
 
         diagnostics.Snapshot().Should().Contain(e =>
@@ -79,19 +80,20 @@ public class HuRuntimeMediaSourcesTests
     }
 
     [Fact]
-    public void RotateClockwise_sequence_reaches_pidrive_then_clamps()
+    public void RotateClockwise_sequence_reaches_customize_menu_then_clamps()
     {
         var (runtime, _, _) = CreateSut();
 
-        // FM → AM → CD → hu-probe → PiDrive → clamp
-        runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.PiDriveId);
+        // FM → AM → CD → BT-Analyzer-Phone → OnePlus 12 → Klang → Geräte → Menü anpassen → clamp
+        for (var i = 0; i < 7; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
 
         runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.PiDriveId);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
         runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.FmId);
     }
 
@@ -108,8 +110,8 @@ public class HuRuntimeMediaSourcesTests
 
         runtime.AddMediaSource(extra);
 
-        // Move selection to end: FM→AM→CD→hu-probe→PiDrive→Test Extra
-        for (var i = 0; i < 5; i++)
+        // Move selection to appended end (lab list length 8 → index 8)
+        for (var i = 0; i < 8; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
         }
@@ -118,7 +120,7 @@ public class HuRuntimeMediaSourcesTests
         var screen = runtime.ProjectMediaSources();
         screen.Items.Should().Contain(i => i.Id == "source.test-extra" && i.Label == "Test Extra");
         screen.SelectedItemId.Should().Be("source.test-extra");
-        screen.Items.Should().HaveCount(7);
+        screen.Items.Should().HaveCount(9);
     }
 
     [Fact]
@@ -180,7 +182,9 @@ public class HuRuntimeMediaSourcesTests
         var initial = new HuRuntimeState(
             clock.UtcNow,
             NavigationState.ForMediaSources("source.a", 0),
-            new MediaState(sources, ActiveSourceId: "source.a"));
+            new MediaState(sources, ActiveSourceId: "source.a"),
+            new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+            new HomeState(FakeHomeTileProvider.CreateDefaultTiles()));
         var runtime = new HuRuntime(clock, diagnostics, () => diagnostics.NextId(), initial);
 
         runtime.Apply(ControllerAction.RotateClockwise);
@@ -194,5 +198,302 @@ public class HuRuntimeMediaSourcesTests
         var sources = FakeMediaSourceProvider.CreateDefaultSources();
         sources.Should().OnlyContain(s => s.Evidence != null);
         sources.Select(s => s.Evidence!.Status).Should().OnlyContain(s => s == EvidenceStatus.Field);
+    }
+
+    [Fact]
+    public void Aaidrive_connected_catalog_matches_field_photo_scroll_and_lab_footer()
+    {
+        var sources = FakeMediaSourceProvider.CreateAaidriveConnectedSources();
+        // FIELD frame: CD → OnePlus 12 → Screen Mirroring → Bluetooth → Spotify → YouTube
+        var fromCd = sources.SkipWhile(s => s.Id != FakeMediaSourceProvider.CdId).Take(6)
+            .Select(s => s.Label).ToList();
+        fromCd.Should().Equal(
+            "CD", "OnePlus 12", "Screen Mirroring", "Bluetooth", "Spotify", "YouTube");
+        sources.Select(s => s.Id).Should().Contain(FakeMediaSourceProvider.CustomizeMenuId);
+        sources.Should().OnlyContain(s => s.Evidence!.Status == EvidenceStatus.Field);
+    }
+
+    [Fact]
+    public void AaidriveConnected_action_swaps_media_catalog_to_field_overlay()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        runtime.Apply(ControllerAction.AaidriveConnected);
+
+        runtime.State.Media.AaidriveConnected.Should().BeTrue();
+        runtime.State.Media.Sources.Select(s => s.Label).Should().Contain(
+            "Screen Mirroring", "Bluetooth", "Spotify", "YouTube");
+        diagnostics.Snapshot().Should().Contain(e => e.EventType == "aaidrive-catalog");
+
+        runtime.Apply(ControllerAction.Media);
+        // Scroll to Screen Mirroring (FM AM CD OnePlus = 4 steps)
+        for (var i = 0; i < 4; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.ScreenMirroringId);
+        runtime.ProjectCurrentScreen()!.Items.Should().Contain(i => i.Label == "Spotify");
+
+        runtime.Apply(ControllerAction.AaidriveDisconnected);
+        runtime.State.Media.AaidriveConnected.Should().BeFalse();
+        runtime.State.Media.Sources.Select(s => s.Label).Should().NotContain("Spotify");
+    }
+
+    [Fact]
+    public void Photo_baseline_catalog_keeps_usb_hu_probe()
+    {
+        var sources = FakeMediaSourceProvider.CreatePhotoBaselineSources();
+        sources.Select(s => s.Label).Should().Equal(
+            "Gespeicherte Sender", "FM", "AM", "CD", "hu-probe", "PiDrive");
+        sources.Single(s => s.Id == FakeMediaSourceProvider.HuProbeId).Icon.Should().Be("usb");
+    }
+
+    [Fact]
+    public void Press_bt_analyzer_phone_starts_automatic_pairing_dialog()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        // FM → AM → CD → BT-Analyzer-Phone
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.BtAnalyzerPhoneId);
+
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+        runtime.State.Media.PairingPeerId.Should().Be(FakeMediaSourceProvider.BtAnalyzerPhoneId);
+        runtime.State.Media.PairingPeerLabel.Should().Be("BT-Analyzer-Phone");
+
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Layout.Should().Be("dialog");
+        screen.Title.Should().Be("Verbindung über Bluetooth");
+        screen.Items.Should().Contain(i => i.Label == "Verbindung wird aufgebaut...");
+        screen.Items.Should().Contain(i => i.Label == "Abbrechen");
+
+        diagnostics.Snapshot().Should().Contain(e => e.EventType == "bt-pairing-started");
+    }
+
+    [Fact]
+    public void Bluetooth_pairing_continue_opens_metadata_with_device_header()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.Press);
+        runtime.Apply(ControllerAction.BluetoothPairingContinue);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaNowPlaying);
+        runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.BtAnalyzerPhoneId);
+        runtime.State.Media.PairingPeerId.Should().BeNull();
+        runtime.State.Media.NowPlaying!.HeaderTitle.Should().Be("BT-Analyzer-Phone");
+
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Layout.Should().Be("now-playing");
+        screen.Title.Should().Be("BT-Analyzer-Phone");
+
+        diagnostics.Snapshot().Should().Contain(e => e.EventType == "bt-paired");
+    }
+
+    [Fact]
+    public void Nearby_peer_auto_completes_pairing_after_settle_on_tick()
+    {
+        var (runtime, diagnostics, clock) = CreateSut();
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+
+        clock.Advance(HuRuntime.BluetoothPairingSettle);
+        var screen = runtime.ProjectCurrentScreen();
+
+        screen!.Id.Should().Be(ScreenIds.MediaNowPlaying);
+        screen.Title.Should().Be("BT-Analyzer-Phone");
+        diagnostics.Snapshot().Should().Contain(e => e.EventType == "bt-paired");
+    }
+
+    [Fact]
+    public void Unavailable_peer_auto_returns_one_menu_step_after_settle()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2026, 11, 20, 19, 0, 0, TimeSpan.Zero));
+        var diagnostics = new DiagnosticEventCollector();
+        var sources = new List<MediaSource>
+        {
+            new(FakeMediaSourceProvider.FmId, "FM", "radio", "source"),
+            new(
+                FakeMediaSourceProvider.BtAnalyzerPhoneId,
+                "BT-Analyzer-Phone",
+                "bluetooth-music",
+                "source",
+                Nearby: false)
+        };
+        var initial = new HuRuntimeState(
+            clock.UtcNow,
+            NavigationState.ForMediaSources(FakeMediaSourceProvider.BtAnalyzerPhoneId, 1),
+            new MediaState(sources, ActiveSourceId: FakeMediaSourceProvider.FmId),
+            new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+            new HomeState(FakeHomeTileProvider.CreateDefaultTiles()));
+        var runtime = new HuRuntime(clock, diagnostics, () => diagnostics.NextId(), initial);
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+
+        clock.Advance(HuRuntime.BluetoothPairingSettle);
+        runtime.Tick();
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaSources);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.BtAnalyzerPhoneId);
+        runtime.State.Media.PairingPeerId.Should().BeNull();
+        diagnostics.Snapshot().Should().Contain(e => e.EventType == "bt-pairing-failed");
+    }
+
+    [Fact]
+    public void Press_fm_opens_station_list_with_artist_song_and_stations()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaFmStations);
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Title.Should().Be("FM");
+        screen.Layout.Should().Be("list");
+        screen.Items.Select(i => (i.Type, i.Label)).Should().Equal(
+            ("meta-artist", "Deep Blue Something"),
+            ("meta-track", "Breakfast At Tiffany's"),
+            ("station", "ANTENNE"),
+            ("station", "ANTENNEV"),
+            ("station", "Bayern 2"),
+            ("station", "BAYERN 1"));
+        screen.SelectedItemId.Should().Be(FakeFmStationProvider.AntenneId);
+        screen.Items.Single(i => i.Id == FakeFmStationProvider.AntenneId).Status.Should().Be("active");
+    }
+
+    [Fact]
+    public void Back_from_fm_stations_returns_to_media_list()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaFmStations);
+
+        runtime.Apply(ControllerAction.Back);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaSources);
+        runtime.ProjectCurrentScreen()!.Title.Should().Be("Media/Radio");
+    }
+
+    [Fact]
+    public void Menu_opens_home_tiles_focused_on_media_radio()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.Apply(ControllerAction.Menu);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.HomeTiles);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeHomeTileProvider.MediaRadioId);
+        runtime.State.Navigation.FocusIndex.Should().Be(0);
+
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Layout.Should().Be("tiles");
+        screen.Items.Select(i => i.Label).Should().Equal(
+            "Media/Radio",
+            "Kommunikation",
+            "ConnectedDrive",
+            "Mein Fahrzeug",
+            "Mitteilungen");
+        screen.SelectedItemId.Should().Be(FakeHomeTileProvider.MediaRadioId);
+        screen.NavigationHints!.ShowRight.Should().BeTrue();
+        screen.NavigationHints.ShowLeft.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Home_right_then_press_opens_kommunikation()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.Apply(ControllerAction.Menu);
+        runtime.Apply(ControllerAction.Right);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeHomeTileProvider.CommunicationId);
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.Communication);
+    }
+
+    [Fact]
+    public void Com_opens_kommunikation_list_with_kontakte_selected()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        runtime.Apply(ControllerAction.Com);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.Communication);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeCommunicationProvider.ContactsId);
+        runtime.State.Navigation.ActiveArea.Should().Be("com");
+
+        var screen = runtime.ProjectCurrentScreen();
+        screen.Should().NotBeNull();
+        screen!.Title.Should().Be("Kommunikation");
+        screen.Layout.Should().Be("list");
+        screen.Items.Select(i => i.Label).Should().Equal(
+            "Kontakte",
+            "Letzte Anrufe",
+            "Nummer wählen",
+            "Mobile Geräte verwalten",
+            "BMW Assistance",
+            "BMW Nachrichten");
+        screen.SelectedItemId.Should().Be(FakeCommunicationProvider.ContactsId);
+
+        diagnostics.Snapshot().Should().Contain(e =>
+            e.EventType == "navigation-transition" && e.StateAfter == ScreenIds.Communication);
+    }
+
+    [Fact]
+    public void Press_manage_devices_opens_mobile_geraete_with_new_connected_known()
+    {
+        var (runtime, _, _) = CreateSut();
+        // FM → … → Mobile Geräte verwalten (index 6)
+        for (var i = 0; i < 6; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.ManageDevicesId);
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaDevices);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeManageDevicesProvider.NewDeviceId);
+
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Title.Should().Be("Mobile Geräte");
+        screen.Items.Select(i => (i.Type, i.Label)).Should().Equal(
+            ("action", "Neues Gerät verbinden"),
+            ("connected", "OnePlus 12"),
+            ("section", "Bekannte Geräte"),
+            ("known", "BT-Analyzer-Phone"),
+            ("known", "PiDrive"),
+            ("known", "iPhone"));
+        screen.Items.Single(i => i.Id == FakeManageDevicesProvider.OnePlus12Id)
+            .Metadata.Should().ContainKeys("capPhone", "capMusic", "capScreen");
+    }
+
+    [Fact]
+    public void Press_new_device_shows_disconnect_hint_ok_returns()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        for (var i = 0; i < 6; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothNewDeviceHint);
+        var hint = runtime.ProjectCurrentScreen();
+        hint!.Title.Should().Be("Neues Gerät verbinden");
+        hint.Items.Should().Contain(i =>
+            i.Label.Contains("vorübergehend alle Geräte getrennt", StringComparison.Ordinal));
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaDevices);
+        diagnostics.Snapshot().Should().Contain(e =>
+            e.EventType == "navigation-transition" && e.StateAfter == ScreenIds.BluetoothNewDeviceHint);
     }
 }

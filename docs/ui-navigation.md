@@ -8,27 +8,36 @@
 ## 1. Screen Tree (belegt / inferiert)
 
 ```
-home.tiles                          [FIELD — Teilausschnitte]
+home.tiles                          [FIELD — MENU; Reihenfolge L→R Operator]
+│   Media/Radio → Kommunikation → ConnectedDrive → Mein Fahrzeug → Mitteilungen
 ├── media.radio                     [FIELD — Tile + Listen]
-│   ├── media.sources               [FIELD — Quellenliste]
-│   │   ├── media.fm                [INFERENCE — Eintrag FM, Detail UNKNOWN]
-│   │   ├── media.am                [INFERENCE]
-│   │   ├── media.cd                [INFERENCE]
-│   │   ├── media.usb (hu-probe)    [FIELD label; Detail UNKNOWN]
-│   │   ├── media.pidrive           [FIELD label; Detail UNKNOWN]
-│   │   └── media.saved-stations    [FIELD label; Detail UNKNOWN]
-│   ├── media.devices               [FIELD — OnePlus 12 / iPhone / …]
-│   │   └── bluetooth.connecting    [FIELD — Dialog]
+│   ├── media.sources / media list  [FIELD — eine Media/Radio-Liste]
+│   │   Lab (idrivesim): FM, AM, CD, BT-Analyzer-Phone, OnePlus 12
+│   │       └── footer: Klang, Mobile Geräte verwalten, Menü anpassen
+│   │   Foto-Baseline: Gespeicherte Sender… hu-probe (USB)… PiDrive
+│   │   + AAIdrive: Screen Mirroring, Bluetooth, Spotify → spotify.*, YouTube
+│   ├── media.fm.stations           [FIELD — Press FM]
+│   │     Artist / Song Zeilen, dann Senderliste
+│   ├── media.now-playing           [FIELD — Metadatenansicht]
+│   │     Press BT-Peer → HU connect/pair wenn nah; Header = Gerätename
+│   ├── media.devices               [FIELD — Mobile Geräte verwalten]
+│   │   ├── Neues Gerät verbinden → bluetooth.new-device-hint
+│   │   ├── connected peer (Foto: OnePlus 12 + Caps)
+│   │   └── Bekannte Geräte → peers; Press → bluetooth.connecting
 │   ├── media.sound (Klang)         [FIELD label; Detail UNKNOWN]
-│   ├── media.manage-devices        [FIELD label; Detail UNKNOWN]
 │   └── media.customize-menu        [FIELD label; Detail UNKNOWN]
-├── communication                   [FIELD — Tile; Innenseiten UNKNOWN]
+├── communication.root              [FIELD — Kontakte / Letzte Anrufe / …]
 ├── connecteddrive                  [FIELD — Tile; Innenseiten UNKNOWN]
 ├── vehicle (Mein Fahrzeug)         [FIELD — Tile Metrics; Detail UNKNOWN]
 └── messages (Mitteilungen)         [FIELD — Empty State; Non-empty UNKNOWN]
+
+spotify.root / spotify.now-playing  [FIELD]
+  linke Leiste: Apps, Durchsuchen, Aktuelle Wiedergabe, Aktionen,
+                Zufallswiedergabe…, Zurück  (+ icon-rail Variante)
 ```
 
-Parent/Child: Listen und Dialoge haben sichtbaren Back-Chevron → Stack-basiert (**INFERENCE**, UI-üblich).
+Parent/Child: Listen und Dialoge haben sichtbaren Back-Chevron → Stack-basiert (**INFERENCE**, UI-üblich).  
+**MENU** → Stack clear → `home.tiles` (Operator FIELD).
 
 ## 2. Navigation Stack (Zielmodell)
 
@@ -70,9 +79,9 @@ Abgeleitet aus `Pictures/idrive-controller.jpg` (FIELD) und vorhandener Domain-E
 | Rotate± | Nächstes/vorheriges **sichtbares** auswählbares Item (Liste) bzw. nächste Kachel (Home) |
 | Press | Ausgewähltes Item öffnen / Aktion ausführen |
 | Back | Stack pop; auf Home ggf. nichts / Idle |
-| Menu | Stack clear → `home.tiles` |
-| Media | → Media/Radio-Bereich (welcher Subscreen: overview vs sources — **UNKNOWN**/INFERENCE) |
-| Com | → Kommunikationsbereich (**INFERENCE**) |
+| Menu | → `home.tiles`, Fokus **Media/Radio** (links); Reihenfolge L→R FIELD |
+| Media | → Media/Radio-Bereich (Subscreen sources vs devices — **INFERENCE**) |
+| Com | → `communication.root` / Kommunikation-Liste (**FIELD** Foto + Operator) |
 | Option | Kontextmenü des aktuellen Screens (**UNKNOWN**) |
 | Left/Right | Home: Kachel wechseln; Listen: ggf. Back/Forward (**INFERENCE**) |
 

@@ -14,4 +14,12 @@ public sealed record NavigationState(
             Stack: [ScreenIds.HomeTiles],
             ActiveArea: "media",
             FocusIndex: focusIndex);
+
+    public static NavigationState ForCommunication(string selectedItemId, int focusIndex) =>
+        new(
+            ScreenIds.Communication,
+            selectedItemId,
+            Stack: [ScreenIds.HomeTiles],
+            ActiveArea: "com",
+            FocusIndex: focusIndex);
 }

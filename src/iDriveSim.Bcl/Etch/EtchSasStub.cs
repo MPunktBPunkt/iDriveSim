@@ -63,6 +63,15 @@ public sealed class EtchSasStub
     public int HandlesCreated { get; private set; }
     public int VoidAcksSent { get; private set; }
     public int CdsEventsSent { get; private set; }
+    /// <summary>Phone <c>am_registerApp</c> void-acks (media apps list carrier — parse Partial).</summary>
+    public int AmRegisterAppSeen { get; private set; }
+    /// <summary>Phone <c>rhmi_setData</c> void-acks (RHMI model updates — parse Partial).</summary>
+    public int RhmiSetDataSeen { get; private set; }
+    public int RhmiSetPropertySeen { get; private set; }
+    public int RhmiInitializeSeen { get; private set; }
+    public int AmAddAppEventHandlerSeen { get; private set; }
+    /// <summary>Best-effort ASCII tokens from last registerApp/setData payloads.</summary>
+    public IReadOnlyList<string> LastAppHintStrings { get; private set; } = Array.Empty<string>();
     public string LastEvent { get; private set; } = "idle";
 
     /// <summary>Last RSA-VERIFY outcome (Observe/Strict); null in AcceptAny until login.</summary>
@@ -338,7 +347,7 @@ public sealed class EtchSasStub
         if (TryMapVoid(typeHash, out var voidResult, out var voidName))
         {
             VoidAcksSent++;
-            LastEvent = $"{voidName}_void_ok";
+            NoteVoidMethod(voidName, msg);
             yield return BuildVoidResult(voidResult, replyTo, NextMsgId());
             yield break;
         }
@@ -414,6 +423,79 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.MapCreate) { resultHash = EtchHashes.ResultMapCreate; return true; }
         if (typeHash == EtchHashes.RhmiCreateVersion) { resultHash = EtchHashes.ResultRhmiCreateVersion; return true; }
         return false;
+    }
+
+    private void NoteVoidMethod(string voidName, byte[] msg)
+    {
+        switch (voidName)
+        {
+            case "am_registerApp":
+                AmRegisterAppSeen++;
+                break;
+            case "rhmi_setData":
+                RhmiSetDataSeen++;
+                break;
+            case "rhmi_setProperty":
+                RhmiSetPropertySeen++;
+                break;
+            case "rhmi_initialize":
+                RhmiInitializeSeen++;
+                break;
+            case "am_addAppEventHandler":
+                AmAddAppEventHandlerSeen++;
+                break;
+        }
+
+        // Best-effort: surface printable tokens so lab logs show whether AAIdrive
+        // media-app names ride these voids (full Etch struct parse still Partial).
+        if (voidName is "am_registerApp" or "rhmi_setData" or "rhmi_setProperty")
+        {
+            var hints = ExtractPrintableTokens(msg, minLen: 4, maxKeep: 12);
+            if (hints.Count > 0)
+            {
+                LastAppHintStrings = hints;
+            }
+
+            LastEvent = hints.Count > 0
+                ? $"{voidName}_void_ok hints={string.Join(',', hints)}"
+                : $"{voidName}_void_ok";
+        }
+        else
+        {
+            LastEvent = $"{voidName}_void_ok";
+        }
+    }
+
+    private static List<string> ExtractPrintableTokens(byte[] msg, int minLen, int maxKeep)
+    {
+        var tokens = new List<string>();
+        var cur = new System.Text.StringBuilder();
+        foreach (var b in msg)
+        {
+            if (b is >= 32 and < 127)
+            {
+                cur.Append((char)b);
+                continue;
+            }
+
+            if (cur.Length >= minLen)
+            {
+                tokens.Add(cur.ToString());
+                if (tokens.Count >= maxKeep)
+                {
+                    return tokens;
+                }
+            }
+
+            cur.Clear();
+        }
+
+        if (cur.Length >= minLen && tokens.Count < maxKeep)
+        {
+            tokens.Add(cur.ToString());
+        }
+
+        return tokens;
     }
 
     private static bool TryMapVoid(uint? typeHash, out uint resultHash, out string name)

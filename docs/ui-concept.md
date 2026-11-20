@@ -58,26 +58,39 @@ Nur Screens, die durch Fotos oder Code belegt sind. Unbelegtes bleibt UNKNOWN un
 | Screen-ID (Vorschlag) | Layout | Evidence |
 |-----------------------|--------|----------|
 | `home.tiles` | Horizontale Kachel-Carousel | `media-radio-kommunikation.jpg`, `connecteddrive-mein-fahrzeug.jpg`, `mitteilungen-keine.jpg` |
-| `media.overview` / Geräte-Liste | Vertikale Liste unter Media/Radio | `media-radio-geraete-und-menu.jpg` |
-| `media.sources` | Vertikale Quellenliste | `media-radio-quellen-fm-pidrive.jpg` |
+| `media.devices` | Vertikale Geräte-/Optionsliste | `media-radio-geraete-und-menu.jpg` |
+| `media.sources` | Vertikale Quellenliste | `media-radio-quellen-fm-pidrive.jpg`, `media-radio-quellen-gespeicherte-sender.jpg`, `media-radio-screen-mirroring-auswahl.jpg` |
+| `media.now-playing` | Metadatenansicht (Header = Quelle/Gerätename) | `fm-antenne-fergie-…jpg`; BT: Operator (Header = z. B. BT-Analyzer-Phone) |
+| `media.fm` / Senderliste | FM Now-Playing + Senderliste | `fm-antenne-fergie-…jpg`, `fm-senderliste-…jpg` |
+| `communication.root` | Kommunikation Liste | `kommunikation-kontakte-menue.jpg` |
+| `spotify.root` / `spotify.now-playing` | Spotify mit **linker** App-Leiste | `spotify-apps-menue.jpg`, `spotify-suche-ausgewaehlt.jpg`, `spotify-now-playing-…jpg` |
 | `bluetooth.connecting` | Dialog „Verbindung wird aufgebaut…“ | `bluetooth-verbindung-wird-aufgbaut.jpg` |
-| `connecteddrive.tile` | Home-Kachel ConnectedDrive | `connecteddrive-mein-fahrzeug.jpg` |
-| `vehicle.tile` | Home-Kachel Mein Fahrzeug | `connecteddrive-mein-fahrzeug.jpg` |
-| `messages.tile` | Home-Kachel Mitteilungen (0) | `mitteilungen-keine.jpg` |
+| Pairing / Geräte | „Neues Gerät…“ Hinweise | `mobile-geraete-neues-geraet-verbinden.jpg`, `neues-geraet-hinweis-alle-trennen.jpg` |
 | Controller (Hardware) | MEDIA/MENU/COM/BACK/OPTION + Dreh/Druck/Left/Right | `idrive-controller.jpg` |
+
+### 3.1b Navigation / Katalog-Fakten (Operator + Fotos, 2026-11-20)
+
+| Fakt | Klassifikation |
+|------|----------------|
+| **MENU** (Start) → `home.tiles` Kachelansicht | FIELD (Operator) |
+| Kachel-Reihenfolge **links→rechts:** Media/Radio → Kommunikation → ConnectedDrive → Mein Fahrzeug → Mitteilungen | FIELD (Operator; Fotos decken Ausschnitte ab) |
+| `hu-probe` = verbundenes **USB**-Gerät; Icon = USB-Symbol (Foto-Baseline) | FIELD (`quellen-fm-pidrive` + Operator) |
+| **idrivesim Lab-Liste (aktuell):** FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, danach Menü: Klang, Mobile Geräte verwalten, Menü anpassen | FIELD (Operator 2026-11-20; Footer auch in `geraete-und-menu.jpg`) |
+| Foto-Baseline Quellen: Gespeicherte Sender, FM, AM, CD, hu-probe, PiDrive | FIELD |
+| **Mit AAIdrive verbunden:** Media/Radio wie echte HU — CD → OnePlus → Screen Mirroring → Bluetooth → Spotify → YouTube | FIELD (`media-radio-screen-mirroring-auswahl.jpg`); Lab: `AaidriveConnected` |
+| Spotify hat **eigenes Menü links** (Apps / Durchsuchen / Aktuelle Wiedergabe / …) über Now-Playing | FIELD (`spotify-*.jpg`) |
 
 ### 3.2 Teilweise / Enum-Namen ohne Screen-Evidence
 
-Bestehendes `HuState`-Enum (`src/iDriveSim.Core/State/HuState.cs`) enthält u. a. `ConnectedApps`, `Phone`, `Navigation`.  
-**Keine** Fotos für vollständige Phone-, Navigation- oder ConnectedApps-Detail-Screens → in der HU-UI als UNKNOWN/HYPOTHESIS kennzeichnen, nicht als implementierte Screens rendern.
+Bestehendes `HuState`-Enum enthält u. a. `ConnectedApps`, `Phone`, `Navigation`.  
+ConnectedDrive- / Fahrzeug-Innenseiten und volle Navigation-Map: noch UNKNOWN → nicht als fertige Screens verkaufen.
 
 ### 3.3 Später / unbekannt
 
-- Home-Hauptmenü vollständige Kachel-Reihenfolge (nur Ausschnitte fotographiert)
-- FM/AM/CD-Player-Detailansichten (nur Einträge in Quellenliste belegt)
-- „Mobile Geräte verwalten“, „Klang“, „Menü anpassen“ (sichtbar als Listeneinträge, Inhalt unbekannt)
-- Option-Menü-Inhalte
-- Long-Press-Verhalten
+- FM/AM/CD Detailplayer-Verhalten über die Senderliste hinaus
+- „Klang“, „Menü anpassen“ Innenseiten (Mobile Geräte: Partial via `media.devices`)
+- Option-Menü-Inhalte / Long-Press
+- YouTube-Innenseite (nur Listeneintrag belegt)
 
 Details: `ui-evidence.md`, `ui-navigation.md`.
 

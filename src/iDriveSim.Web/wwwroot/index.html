@@ -3,61 +3,107 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>iDriveSim — Media/Radio Preview</title>
+  <title>iDriveSim — Lab Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/preview.css" />
+  <link rel="stylesheet" href="/preview.css?v=20261120-aaidrive" />
 </head>
 <body>
   <div class="stage">
     <header class="brand-bar">
       <span class="brand">iDriveSim</span>
-      <span class="brand-sub">NBT Evo ID6 lab preview · media.sources</span>
+      <span class="brand-sub">NBT Evo ID6 lab · Phase-4 draft</span>
+      <nav class="tabs" role="tablist" aria-label="Ansicht">
+        <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="hu">HU</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="debug">Debug</button>
+      </nav>
     </header>
 
-    <div class="hu" id="hu" aria-live="polite">
-      <div class="hu-chrome">
-        <div class="hu-header">
-          <h1 id="screen-title">Media/Radio</h1>
-          <div class="hu-status">
-            <span id="status-tag"></span>
-            <span id="clock">--:--</span>
+    <div id="panel-hu" class="panel is-active" role="tabpanel">
+      <div class="hu" id="hu" aria-live="polite">
+        <div class="hu-chrome">
+          <div class="hu-header">
+            <h1 id="screen-title">Media/Radio</h1>
+            <div class="hu-status">
+              <span id="status-tag"></span>
+              <span id="clock">--:--</span>
+            </div>
+          </div>
+
+          <div class="hu-body">
+            <div class="back-chevron" id="back-hint" hidden aria-hidden="true">&lt;</div>
+            <ul class="source-list" id="source-list"></ul>
+            <p class="empty" id="empty-msg" hidden>Kein ScreenModel — API offline?</p>
           </div>
         </div>
-
-        <div class="hu-body">
-          <div class="back-chevron" id="back-hint" hidden aria-hidden="true">&lt;</div>
-          <ul class="source-list" id="source-list"></ul>
-          <p class="empty" id="empty-msg" hidden>Kein ScreenModel — API offline?</p>
-        </div>
       </div>
+
+      <section class="controller" aria-label="Controller">
+        <div class="ctrl-row">
+          <button type="button" data-action="Media">MEDIA</button>
+          <button type="button" data-action="Menu">MENU</button>
+          <button type="button" data-action="Com">COM</button>
+        </div>
+        <div class="ctrl-row dial-row">
+          <button type="button" data-action="Left" class="ghost" title="Left">&lt;</button>
+          <div class="dial">
+            <button type="button" data-action="RotateCounterClockwise" title="Rotate CCW">↺</button>
+            <button type="button" data-action="Press" class="press" title="Press">OK</button>
+            <button type="button" data-action="RotateClockwise" title="Rotate CW">↻</button>
+          </div>
+          <button type="button" data-action="Right" class="ghost" title="Right">&gt;</button>
+        </div>
+        <div class="ctrl-row">
+          <button type="button" data-action="Back">BACK</button>
+          <button type="button" data-action="Option">OPTION</button>
+        </div>
+        <p class="hint">Tastatur: ↑↓ drehen · Enter drücken · Esc zurück · M Media</p>
+      </section>
+
+      <p class="api-note" id="api-note">Verbinde…</p>
     </div>
 
-    <section class="controller" aria-label="Controller">
-      <div class="ctrl-row">
-        <button type="button" data-action="Media">MEDIA</button>
-        <button type="button" data-action="Menu">MENU</button>
-        <button type="button" data-action="Com">COM</button>
-      </div>
-      <div class="ctrl-row dial-row">
-        <button type="button" data-action="Left" class="ghost" title="Left">&lt;</button>
-        <div class="dial">
-          <button type="button" data-action="RotateCounterClockwise" title="Rotate CCW">↺</button>
-          <button type="button" data-action="Press" class="press" title="Press">OK</button>
-          <button type="button" data-action="RotateClockwise" title="Rotate CW">↻</button>
+    <div id="panel-debug" class="panel" role="tabpanel" hidden>
+      <section class="debug" aria-label="Debug">
+        <div class="debug-toolbar">
+          <span class="debug-live" id="debug-live">● live</span>
+          <button type="button" id="debug-pause" class="debug-btn">Pause</button>
+          <button type="button" id="debug-clear" class="debug-btn">Clear view</button>
+          <button type="button" id="debug-refresh" class="debug-btn">Refresh</button>
+          <button type="button" id="debug-aaidrive-on" class="debug-btn" title="FIELD: Media/Radio mit Screen Mirroring…YouTube">AAIdrive ON</button>
+          <button type="button" id="debug-aaidrive-off" class="debug-btn">AAIdrive OFF</button>
         </div>
-        <button type="button" data-action="Right" class="ghost" title="Right">&gt;</button>
-      </div>
-      <div class="ctrl-row">
-        <button type="button" data-action="Back">BACK</button>
-        <button type="button" data-action="Option">OPTION</button>
-      </div>
-      <p class="hint">Tastatur: ↑↓ drehen · Enter drücken · Esc zurück · M Media</p>
-    </section>
 
-    <p class="api-note" id="api-note">Verbinde…</p>
+        <div class="debug-grid">
+          <article class="debug-card">
+            <h2>STATE</h2>
+            <dl class="kv" id="debug-state">
+              <dt>Lade…</dt><dd></dd>
+            </dl>
+          </article>
+
+          <article class="debug-card debug-card-wide">
+            <h2>EVENTS <span class="muted" id="debug-event-count"></span></h2>
+            <div class="event-list" id="debug-events" aria-live="polite"></div>
+          </article>
+
+          <article class="debug-card">
+            <h2>TRANSPORT</h2>
+            <p class="muted stub">Noch nicht verdrahtet — RFCOMM/BCL Counters kommen später aus Session/Bridge.</p>
+          </article>
+
+          <article class="debug-card">
+            <h2>SESSION</h2>
+            <p class="muted stub">Listen-Pfad: <code>--log-dir</code> → JSONL (<code>sas/bcl/etch/…</code>). Web: DiagnosticEvent in-memory.</p>
+          </article>
+        </div>
+
+        <p class="api-note" id="debug-note">Verbinde…</p>
+      </section>
+    </div>
   </div>
-  <script src="/preview.js" type="module"></script>
+  <script src="/preview.js?v=20261120-aaidrive" type="module"></script>
+  <script src="/debug.js?v=20261120-aaidrive" type="module"></script>
 </body>
 </html>

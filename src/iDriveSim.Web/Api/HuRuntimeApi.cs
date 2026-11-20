@@ -19,7 +19,10 @@ public static class HuRuntimeApi
         var api = app.MapGroup("/api");
 
         api.MapGet("/state", (HuRuntime runtime) =>
-            Results.Json(runtime.State, JsonOptions));
+        {
+            runtime.Tick();
+            return Results.Json(runtime.State, JsonOptions);
+        });
 
         api.MapGet("/screens/current", (HuRuntime runtime) =>
         {

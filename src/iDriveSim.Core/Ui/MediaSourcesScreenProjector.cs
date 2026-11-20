@@ -40,7 +40,7 @@ public static class MediaSourcesScreenProjector
             SelectedItemId: state.Navigation.SelectedItemId,
             NavigationHints: new ScreenNavigationHints(ShowBack: parent is not null),
             Evidence: EvidenceMetadata.Field(
-                "Pictures/media-radio-quellen-fm-pidrive.jpg",
-                notes: "Projected media.sources list"));
+                "Pictures/media-radio-geraete-und-menu.jpg",
+                notes: "Projected lab Media/Radio list (sources + menu footer)"));
     }
 }

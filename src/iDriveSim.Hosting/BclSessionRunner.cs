@@ -181,12 +181,16 @@ public sealed class BclSessionRunner
                         $" auth={etch.AuthState} chal={etch.ChallengeHex}" +
                         (etch.LoginSigLen is int sigLen ? $" sig_len={sigLen}" : "") +
                         (etch.LastVerify is { } verify ? $" verify={verify.Verdict}" : "");
+                    var appHints = etch?.LastAppHintStrings is { Count: > 0 } hints
+                        ? $" app_hints={string.Join(',', hints)}"
+                        : "";
                     T("etch", TraceDirection.Out,
                         $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={hu.LastTransportEvent} " +
                         $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
                         $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
                         $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
-                        $"cds={etch?.CdsEventsSent ?? 0}{sas}");
+                        $"am_reg={etch?.AmRegisterAppSeen ?? 0} setData={etch?.RhmiSetDataSeen ?? 0} " +
+                        $"cds={etch?.CdsEventsSent ?? 0}{sas}{appHints}");
                     eventLog?.Emit("etch", hu.LastTransportEvent, new Dictionary<string, object?>
                     {
                         ["session"] = session.Id,
@@ -197,6 +201,11 @@ public sealed class BclSessionRunner
                         ["caps"] = etch?.CapsSent ?? 0,
                         ["handles"] = etch?.HandlesCreated ?? 0,
                         ["void"] = etch?.VoidAcksSent ?? 0,
+                        ["am_registerApp"] = etch?.AmRegisterAppSeen ?? 0,
+                        ["rhmi_setData"] = etch?.RhmiSetDataSeen ?? 0,
+                        ["app_hints"] = etch?.LastAppHintStrings is { Count: > 0 } h
+                            ? string.Join(',', h)
+                            : null,
                         ["cds"] = etch?.CdsEventsSent ?? 0,
                         ["auth"] = etch?.AuthState.ToString(),
                         ["chal"] = etch?.ChallengeHex,

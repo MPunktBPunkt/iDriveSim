@@ -7,4 +7,19 @@ namespace iDriveSim.Core.Runtime;
 /// </summary>
 public sealed record MediaState(
     IReadOnlyList<MediaSource> Sources,
-    string? ActiveSourceId);
+    string? ActiveSourceId,
+    NowPlayingInfo? NowPlaying = null,
+    IReadOnlyList<RadioStation>? FmStations = null,
+    string? ActiveStationId = null,
+    /// <summary>
+    /// FIELD: when true, Media/Radio shows AAIdrive apps
+    /// (Screen Mirroring, Bluetooth, Spotify, YouTube) —
+    /// <c>Pictures/media-radio-screen-mirroring-auswahl.jpg</c>.
+    /// </summary>
+    bool AaidriveConnected = false,
+    /// <summary>Mobile Geräte list (Neues Gerät / connected / Bekannte Geräte).</summary>
+    IReadOnlyList<MobileDevice>? Devices = null,
+    /// <summary>BT peer id while HU auto-pairs (connecting dialog).</summary>
+    string? PairingPeerId = null,
+    string? PairingPeerLabel = null,
+    DateTimeOffset? PairingStartedAt = null);

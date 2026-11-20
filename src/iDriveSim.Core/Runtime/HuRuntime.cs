@@ -1,5 +1,7 @@
+using iDriveSim.Core.Communication;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Core.Evidence;
+using iDriveSim.Core.Home;
 using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Time;
@@ -43,11 +45,25 @@ public sealed class HuRuntime
         }
     }
 
+    /// <summary>Settle time for HU automatic BT coupling (lab).</summary>
+    public static readonly TimeSpan BluetoothPairingSettle = TimeSpan.FromMilliseconds(1200);
+
     public ScreenModel ProjectMediaSources()
     {
         lock (_gate)
         {
             return MediaSourcesScreenProjector.Project(_state);
+        }
+    }
+
+    /// <summary>
+    /// Advances time-based lab transitions (BT auto-pair success/fail). Safe to call on every poll.
+    /// </summary>
+    public void Tick()
+    {
+        lock (_gate)
+        {
+            AdvanceBluetoothPairingIfDue();
         }
     }
 
@@ -58,9 +74,18 @@ public sealed class HuRuntime
     {
         lock (_gate)
         {
+            AdvanceBluetoothPairingIfDue();
             return _state.Navigation.CurrentScreenId switch
             {
+                ScreenIds.HomeTiles => HomeTilesScreenProjector.Project(_state),
                 ScreenIds.MediaSources => MediaSourcesScreenProjector.Project(_state),
+                ScreenIds.MediaFmStations => FmStationListScreenProjector.Project(_state),
+                ScreenIds.MediaNowPlaying when _state.Media.NowPlaying is not null =>
+                    MediaNowPlayingScreenProjector.Project(_state),
+                ScreenIds.BluetoothConnecting => BluetoothConnectingScreenProjector.Project(_state),
+                ScreenIds.BluetoothNewDeviceHint => NewDeviceDisconnectHintScreenProjector.Project(_state),
+                ScreenIds.MediaDevices => ManageDevicesScreenProjector.Project(_state),
+                ScreenIds.Communication => CommunicationScreenProjector.Project(_state),
                 _ => null
             };
         }
@@ -89,16 +114,7 @@ public sealed class HuRuntime
                     MoveSelection(-1, action);
                     break;
                 case ControllerAction.Press:
-                    Publish(
-                        "item-activated",
-                        "runtime",
-                        DiagnosticSeverity.Info,
-                        stateBefore: _state.Navigation.SelectedItemId,
-                        stateAfter: _state.Navigation.SelectedItemId,
-                        trigger: action.ToString(),
-                        reason: "Detail screens not implemented (UNKNOWN)",
-                        payloadSummary: _state.Navigation.SelectedItemId,
-                        implementation: ImplementationStatus.NotImplemented);
+                    ActivateSelected(action);
                     break;
                 case ControllerAction.Back:
                     NavigateBack(action);
@@ -110,15 +126,33 @@ public sealed class HuRuntime
                     EnsureMediaSources(action);
                     break;
                 case ControllerAction.Com:
-                case ControllerAction.Option:
+                    EnsureCommunication(action);
+                    break;
                 case ControllerAction.Left:
+                    MoveSelection(-1, action);
+                    break;
                 case ControllerAction.Right:
+                    MoveSelection(+1, action);
+                    break;
+                case ControllerAction.BluetoothPairingContinue:
+                    CompleteBluetoothPairing(action);
+                    break;
+                case ControllerAction.BluetoothPairingFailed:
+                    FailBluetoothPairing(action, "Pairing failed / peer not available");
+                    break;
+                case ControllerAction.AaidriveConnected:
+                    SetAaidriveConnected(true, action);
+                    break;
+                case ControllerAction.AaidriveDisconnected:
+                    SetAaidriveConnected(false, action);
+                    break;
+                case ControllerAction.Option:
                     Publish(
                         "controller-action-ignored",
                         "runtime",
                         DiagnosticSeverity.Debug,
                         trigger: action.ToString(),
-                        reason: "No Phase-2 navigation binding for this action on media.sources",
+                        reason: "No navigation binding for this action yet",
                         implementation: ImplementationStatus.NotImplemented);
                     break;
                 default:
@@ -176,24 +210,41 @@ public sealed class HuRuntime
         return new HuRuntimeState(
             LastUpdate: now,
             Navigation: NavigationState.ForMediaSources(FakeMediaSourceProvider.FmId, fmIndex),
-            Media: new MediaState(sources, ActiveSourceId: FakeMediaSourceProvider.FmId));
+            Media: new MediaState(
+                sources,
+                ActiveSourceId: FakeMediaSourceProvider.FmId,
+                NowPlaying: FakeFmStationProvider.CreateDefaultNowPlaying(),
+                FmStations: FakeFmStationProvider.CreateDefaultStations(),
+                ActiveStationId: FakeFmStationProvider.AntenneId,
+                Devices: FakeManageDevicesProvider.CreateDevices()),
+            Communication: new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+            Home: new HomeState(FakeHomeTileProvider.CreateDefaultTiles()));
     }
 
     private void MoveSelection(int delta, ControllerAction action)
     {
-        if (_state.Navigation.CurrentScreenId != ScreenIds.MediaSources)
+        var entries = CurrentListEntries();
+        if (entries is null)
         {
             Publish(
                 "selection-unchanged",
                 "runtime",
                 DiagnosticSeverity.Debug,
                 trigger: action.ToString(),
-                reason: $"Rotate ignored outside {ScreenIds.MediaSources}",
+                reason: $"Rotate ignored on {_state.Navigation.CurrentScreenId}",
                 implementation: ImplementationStatus.Implemented);
             return;
         }
 
-        var selectable = SelectableIndexes(_state.Media.Sources);
+        var selectable = new List<int>();
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].Selectable && entries[i].Enabled)
+            {
+                selectable.Add(i);
+            }
+        }
+
         if (selectable.Count == 0)
         {
             var cleared = _state.Navigation with { SelectedItemId = null, FocusIndex = 0 };
@@ -208,7 +259,7 @@ public sealed class HuRuntime
 
         var currentId = _state.Navigation.SelectedItemId;
         var currentPos = selectable.FindIndex(i =>
-            string.Equals(_state.Media.Sources[i].Id, currentId, StringComparison.Ordinal));
+            string.Equals(entries[i].Id, currentId, StringComparison.Ordinal));
 
         if (currentPos < 0)
         {
@@ -221,7 +272,7 @@ public sealed class HuRuntime
         }
 
         var focusIndex = selectable[currentPos];
-        var nextId = _state.Media.Sources[focusIndex].Id;
+        var nextId = entries[focusIndex].Id;
         if (string.Equals(nextId, currentId, StringComparison.Ordinal))
         {
             Publish(
@@ -247,6 +298,626 @@ public sealed class HuRuntime
         };
     }
 
+    private IReadOnlyList<(string Id, bool Enabled, bool Selectable)>? CurrentListEntries() =>
+        _state.Navigation.CurrentScreenId switch
+        {
+            ScreenIds.MediaSources => _state.Media.Sources
+                .Select(s => (s.Id, s.Enabled, s.Selectable))
+                .ToList(),
+            ScreenIds.MediaFmStations => (_state.Media.FmStations ?? Array.Empty<RadioStation>())
+                .Select(s => (s.Id, true, true))
+                .ToList(),
+            ScreenIds.MediaDevices => (_state.Media.Devices ?? Array.Empty<MobileDevice>())
+                .Select(d => (d.Id, d.Enabled, d.Selectable))
+                .ToList(),
+            ScreenIds.BluetoothNewDeviceHint =>
+            [
+                (NewDeviceDisconnectHintScreenProjector.OkId, true, true)
+            ],
+            ScreenIds.Communication => _state.Communication.Items
+                .Select(s => (s.Id, s.Enabled, s.Selectable))
+                .ToList(),
+            ScreenIds.HomeTiles => _state.Home.Tiles
+                .Select(t => (t.Id, true, true))
+                .ToList(),
+            _ => null
+        };
+
+    private void ActivateSelected(ControllerAction action)
+    {
+        if (_state.Navigation.CurrentScreenId == ScreenIds.HomeTiles)
+        {
+            ActivateHomeTile(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.MediaFmStations)
+        {
+            ActivateFmStation(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothConnecting)
+        {
+            // FIELD: Abbrechen → back one menu step (peer stays focused).
+            NavigateBack(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothNewDeviceHint)
+        {
+            // FIELD: OK acknowledges disconnect warning; discovery flow still Partial.
+            NavigateBack(action);
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                trigger: action.ToString(),
+                reason: "OK on new-device disconnect hint (discovery UNKNOWN)",
+                implementation: ImplementationStatus.Partial);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.MediaDevices)
+        {
+            ActivateManageDevicesItem(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId != ScreenIds.MediaSources)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                stateBefore: _state.Navigation.SelectedItemId,
+                trigger: action.ToString(),
+                reason: $"Press not bound on {_state.Navigation.CurrentScreenId}",
+                implementation: ImplementationStatus.NotImplemented);
+            return;
+        }
+
+        var selectedId = _state.Navigation.SelectedItemId;
+        var source = _state.Media.Sources.FirstOrDefault(s =>
+            string.Equals(s.Id, selectedId, StringComparison.Ordinal));
+        if (source is null)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No selected media item",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        if (string.Equals(source.Id, FakeMediaSourceProvider.ManageDevicesId, StringComparison.Ordinal))
+        {
+            OpenManageDevices(action);
+            return;
+        }
+
+        if (string.Equals(source.Kind, "menu", StringComparison.Ordinal))
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                stateBefore: source.Id,
+                trigger: action.ToString(),
+                reason: "Menu entry detail UNKNOWN",
+                payloadSummary: source.Label,
+                implementation: ImplementationStatus.NotImplemented);
+            return;
+        }
+
+        if (string.Equals(source.Id, FakeMediaSourceProvider.FmId, StringComparison.Ordinal))
+        {
+            OpenFmStationList(action, source);
+            return;
+        }
+
+        // Operator: Press BT device → HU starts automatic pairing/coupling.
+        if (FakeNowPlayingProvider.IsBluetoothAudio(source))
+        {
+            BeginBluetoothPairing(action, source);
+            return;
+        }
+
+        OpenNowPlaying(action, source);
+    }
+
+    private void BeginBluetoothPairing(ControllerAction action, MediaSource source)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack.Append(before).ToList();
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                PairingPeerId = source.Id,
+                PairingPeerLabel = source.Label,
+                PairingStartedAt = _clock.UtcNow
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.BluetoothConnecting,
+                Stack = stack,
+                SelectedItemId = "bt.cancel",
+                ActiveArea = "media"
+            }
+        };
+
+        Publish(
+            "bt-pairing-started",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: source.Id,
+            trigger: action.ToString(),
+            reason: source.Nearby
+                ? "HU automatic Bluetooth coupling when peer nearby"
+                : "HU attempts coupling; peer not in range (lab)",
+            payloadSummary: source.Label,
+            implementation: ImplementationStatus.Partial);
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.BluetoothConnecting,
+            trigger: action.ToString(),
+            reason: "Verbindung über Bluetooth…",
+            payloadSummary: source.Label,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    /// <summary>
+    /// After settle: nearby → now-playing; not available → back one menu step (Media/Radio list).
+    /// Must run under <see cref="_gate"/>.
+    /// </summary>
+    private void AdvanceBluetoothPairingIfDue()
+    {
+        if (_state.Navigation.CurrentScreenId != ScreenIds.BluetoothConnecting
+            || _state.Media.PairingPeerId is null
+            || _state.Media.PairingStartedAt is null)
+        {
+            return;
+        }
+
+        if (_clock.UtcNow - _state.Media.PairingStartedAt.Value < BluetoothPairingSettle)
+        {
+            return;
+        }
+
+        var peerId = _state.Media.PairingPeerId;
+        var source = _state.Media.Sources.FirstOrDefault(s =>
+            string.Equals(s.Id, peerId, StringComparison.Ordinal));
+        if (source is null)
+        {
+            FailBluetoothPairing(ControllerAction.BluetoothPairingFailed, "Pairing peer missing from catalog");
+            return;
+        }
+
+        if (source.Nearby)
+        {
+            CompleteBluetoothPairing(ControllerAction.BluetoothPairingContinue);
+        }
+        else
+        {
+            FailBluetoothPairing(
+                ControllerAction.BluetoothPairingFailed,
+                "Peer not available / pairing failed → back one menu step");
+        }
+    }
+
+    private void CompleteBluetoothPairing(ControllerAction action)
+    {
+        var peerId = _state.Media.PairingPeerId;
+        if (_state.Navigation.CurrentScreenId != ScreenIds.BluetoothConnecting
+            || string.IsNullOrWhiteSpace(peerId))
+        {
+            Publish(
+                "bt-pairing-ignored",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No pending BT pairing",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        var source = _state.Media.Sources.FirstOrDefault(s =>
+            string.Equals(s.Id, peerId, StringComparison.Ordinal));
+        if (source is null)
+        {
+            FailBluetoothPairing(action, "Pairing peer missing from catalog");
+            return;
+        }
+
+        Publish(
+            "bt-paired",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: peerId,
+            stateAfter: source.Id,
+            trigger: action.ToString(),
+            reason: "Automatic pairing completed (lab stub)",
+            payloadSummary: source.Label,
+            implementation: ImplementationStatus.Partial);
+
+        var nowPlaying = FakeNowPlayingProvider.ForSource(source);
+        // Stay above MediaSources on stack (already pushed when pairing began).
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = source.Id,
+                NowPlaying = nowPlaying,
+                Devices = FakeManageDevicesProvider.CreateDevices(source.Id),
+                PairingPeerId = null,
+                PairingPeerLabel = null,
+                PairingStartedAt = null
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.MediaNowPlaying,
+                SelectedItemId = null,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: ScreenIds.BluetoothConnecting,
+            stateAfter: ScreenIds.MediaNowPlaying,
+            trigger: action.ToString(),
+            reason: $"Paired → metadata ({source.Label})",
+            payloadSummary: nowPlaying.HeaderTitle,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    /// <summary>
+    /// FIELD: device unavailable / pairing fails → leave dialog, Media/Radio list with peer still focused.
+    /// </summary>
+    private void FailBluetoothPairing(ControllerAction action, string reason)
+    {
+        var peerId = _state.Media.PairingPeerId;
+        var peerLabel = _state.Media.PairingPeerLabel;
+        if (_state.Navigation.CurrentScreenId != ScreenIds.BluetoothConnecting
+            || string.IsNullOrWhiteSpace(peerId))
+        {
+            Publish(
+                "bt-pairing-ignored",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No pending BT pairing to fail",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        var focus = IndexOfSelectable(_state.Media.Sources, peerId);
+        if (focus < 0)
+        {
+            focus = 0;
+        }
+
+        var stack = _state.Navigation.Stack;
+        var parent = stack.Count > 0 ? stack[^1] : ScreenIds.MediaSources;
+        var remaining = stack.Count > 0 ? stack.Take(stack.Count - 1).ToList() : stack;
+
+        Publish(
+            "bt-pairing-failed",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: peerId,
+            stateAfter: parent,
+            trigger: action.ToString(),
+            reason: reason,
+            payloadSummary: peerLabel,
+            implementation: ImplementationStatus.Partial);
+
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                PairingPeerId = null,
+                PairingPeerLabel = null,
+                PairingStartedAt = null
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = parent,
+                Stack = remaining,
+                SelectedItemId = peerId,
+                FocusIndex = focus,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: ScreenIds.BluetoothConnecting,
+            stateAfter: parent,
+            trigger: action.ToString(),
+            reason: "Pairing failed → back one menu step",
+            payloadSummary: peerLabel,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void CancelBluetoothPairing(ControllerAction action, string reason)
+    {
+        var peer = _state.Media.PairingPeerLabel;
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                PairingPeerId = null,
+                PairingPeerLabel = null,
+                PairingStartedAt = null
+            }
+        };
+        Publish(
+            "bt-pairing-cancelled",
+            "runtime",
+            DiagnosticSeverity.Info,
+            trigger: action.ToString(),
+            reason: reason,
+            payloadSummary: peer,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void OpenNowPlaying(ControllerAction action, MediaSource source)
+    {
+        var nowPlaying = FakeNowPlayingProvider.ForSource(source);
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack.Append(ScreenIds.MediaSources).ToList();
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = source.Id,
+                NowPlaying = nowPlaying
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.MediaNowPlaying,
+                Stack = stack,
+                SelectedItemId = null,
+                ActiveArea = "media"
+            }
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.MediaNowPlaying,
+            trigger: action.ToString(),
+            reason: $"Activate {source.Label} → metadata/now-playing",
+            payloadSummary: nowPlaying.HeaderTitle,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void OpenManageDevices(ControllerAction action)
+    {
+        var connectedId = ResolveConnectedDeviceId();
+        var devices = FakeManageDevicesProvider.CreateDevices(connectedId);
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack.Append(before).ToList();
+        _state = _state with
+        {
+            Media = _state.Media with { Devices = devices },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.MediaDevices,
+                Stack = stack,
+                SelectedItemId = FakeManageDevicesProvider.NewDeviceId,
+                FocusIndex = 0,
+                ActiveArea = "media"
+            }
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.MediaDevices,
+            trigger: action.ToString(),
+            reason: "Mobile Geräte verwalten",
+            payloadSummary: "Neues Gerät verbinden",
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateManageDevicesItem(ControllerAction action)
+    {
+        var selectedId = _state.Navigation.SelectedItemId;
+        if (string.Equals(selectedId, FakeManageDevicesProvider.NewDeviceId, StringComparison.Ordinal))
+        {
+            OpenNewDeviceDisconnectHint(action);
+            return;
+        }
+
+        var device = (_state.Media.Devices ?? Array.Empty<MobileDevice>())
+            .FirstOrDefault(d => string.Equals(d.Id, selectedId, StringComparison.Ordinal));
+        if (device is null || device.Role is "section")
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No selectable device",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        // Known/connected peer: same lab auto-pair path as Media/Radio BT Press.
+        var source = _state.Media.Sources.FirstOrDefault(s =>
+            string.Equals(s.Id, device.Id, StringComparison.Ordinal));
+        if (source is not null && FakeNowPlayingProvider.IsBluetoothAudio(source))
+        {
+            BeginBluetoothPairing(action, source);
+            return;
+        }
+
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: device.Id,
+            trigger: action.ToString(),
+            reason: "Device detail UNKNOWN (no media source / not BT audio)",
+            payloadSummary: device.Label,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void OpenNewDeviceDisconnectHint(ControllerAction action)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack.Append(ScreenIds.MediaDevices).ToList();
+        _state = _state with
+        {
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.BluetoothNewDeviceHint,
+                Stack = stack,
+                SelectedItemId = NewDeviceDisconnectHintScreenProjector.OkId,
+                FocusIndex = 0,
+                ActiveArea = "media"
+            }
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.BluetoothNewDeviceHint,
+            trigger: action.ToString(),
+            reason: "Neues Gerät verbinden → disconnect-all hint",
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private string ResolveConnectedDeviceId()
+    {
+        var active = _state.Media.ActiveSourceId;
+        var source = _state.Media.Sources.FirstOrDefault(s =>
+            string.Equals(s.Id, active, StringComparison.Ordinal));
+        if (source is not null && FakeNowPlayingProvider.IsBluetoothAudio(source))
+        {
+            return source.Id;
+        }
+
+        // Photo baseline: OnePlus 12 shown as connected above Bekannte Geräte.
+        return FakeManageDevicesProvider.OnePlus12Id;
+    }
+
+    private void OpenFmStationList(ControllerAction action, MediaSource source)
+    {
+        var stations = _state.Media.FmStations is { Count: > 0 } s
+            ? s
+            : FakeFmStationProvider.CreateDefaultStations();
+        var activeStation = _state.Media.ActiveStationId ?? FakeFmStationProvider.AntenneId;
+        var nowPlaying = FakeFmStationProvider.CreateDefaultNowPlaying() with
+        {
+            StatusLine = stations.FirstOrDefault(x =>
+                string.Equals(x.Id, activeStation, StringComparison.Ordinal))?.Label ?? "ANTENNE"
+        };
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack.Append(ScreenIds.MediaSources).ToList();
+        var focus = 0;
+        for (var i = 0; i < stations.Count; i++)
+        {
+            if (string.Equals(stations[i].Id, activeStation, StringComparison.Ordinal))
+            {
+                focus = i;
+                break;
+            }
+        }
+
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = source.Id,
+                NowPlaying = nowPlaying,
+                FmStations = stations,
+                ActiveStationId = activeStation
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.MediaFmStations,
+                Stack = stack,
+                SelectedItemId = activeStation,
+                FocusIndex = focus,
+                ActiveArea = "media"
+            }
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.MediaFmStations,
+            trigger: action.ToString(),
+            reason: "Press FM → senderliste (artist/song + stations)",
+            payloadSummary: nowPlaying.TrackTitle,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateFmStation(ControllerAction action)
+    {
+        var stationId = _state.Navigation.SelectedItemId;
+        var station = (_state.Media.FmStations ?? Array.Empty<RadioStation>())
+            .FirstOrDefault(s => string.Equals(s.Id, stationId, StringComparison.Ordinal));
+        if (station is null)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No FM station selected",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        var previousStation = _state.Media.ActiveStationId;
+        var np = _state.Media.NowPlaying ?? FakeFmStationProvider.CreateDefaultNowPlaying();
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = FakeMediaSourceProvider.FmId,
+                ActiveStationId = station.Id,
+                NowPlaying = np with { StatusLine = station.Label }
+            }
+        };
+
+        Publish(
+            "station-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: previousStation,
+            stateAfter: station.Id,
+            trigger: action.ToString(),
+            payloadSummary: station.Label,
+            implementation: ImplementationStatus.Partial);
+    }
+
     private void NavigateBack(ControllerAction action)
     {
         var stack = _state.Navigation.Stack;
@@ -262,6 +933,25 @@ public sealed class HuRuntime
             return;
         }
 
+        string? restorePeerId = null;
+        var restoreFocus = 0;
+        if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothConnecting
+            && _state.Media.PairingPeerId is not null)
+        {
+            restorePeerId = _state.Media.PairingPeerId;
+            restoreFocus = IndexOfSelectable(_state.Media.Sources, restorePeerId);
+            if (restoreFocus < 0)
+            {
+                restoreFocus = 0;
+            }
+
+            CancelBluetoothPairing(
+                action,
+                action == ControllerAction.Press
+                    ? "User cancelled pairing (Abbrechen)"
+                    : "Back during pairing");
+        }
+
         var parent = stack[^1];
         var remaining = stack.Take(stack.Count - 1).ToList();
         var before = _state.Navigation.CurrentScreenId;
@@ -271,9 +961,11 @@ public sealed class HuRuntime
             {
                 CurrentScreenId = parent,
                 Stack = remaining,
-                SelectedItemId = null,
-                FocusIndex = 0,
-                ActiveArea = parent.StartsWith("media", StringComparison.Ordinal) ? "media" : "home"
+                SelectedItemId = restorePeerId,
+                FocusIndex = restoreFocus,
+                ActiveArea = parent.StartsWith("media", StringComparison.Ordinal) ? "media"
+                    : parent.StartsWith("communication", StringComparison.Ordinal) ? "com"
+                    : "home"
             }
         };
 
@@ -295,9 +987,10 @@ public sealed class HuRuntime
         {
             Navigation = new NavigationState(
                 ScreenIds.HomeTiles,
-                SelectedItemId: null,
+                SelectedItemId: FakeHomeTileProvider.MediaRadioId,
                 Stack: Array.Empty<string>(),
-                ActiveArea: "home")
+                ActiveArea: "home",
+                FocusIndex: 0)
         };
 
         Publish(
@@ -307,8 +1000,127 @@ public sealed class HuRuntime
             stateBefore: before,
             stateAfter: ScreenIds.HomeTiles,
             trigger: action.ToString(),
-            reason: "Menu → home.tiles (home content Phase-2 stub)",
+            reason: "MENU → home.tiles focus Media/Radio",
+            payloadSummary: FakeHomeTileProvider.MediaRadioId,
             implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateHomeTile(ControllerAction action)
+    {
+        var tileId = _state.Navigation.SelectedItemId;
+        var tile = _state.Home.Tiles.FirstOrDefault(t =>
+            string.Equals(t.Id, tileId, StringComparison.Ordinal));
+        if (tile is null)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: "No home tile selected",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        switch (tile.Kind)
+        {
+            case "media":
+                EnsureMediaSources(action);
+                return;
+            case "communication":
+                EnsureCommunication(action);
+                return;
+            default:
+                Publish(
+                    "item-activated",
+                    "runtime",
+                    DiagnosticSeverity.Info,
+                    stateBefore: tile.Id,
+                    trigger: action.ToString(),
+                    reason: $"Home tile '{tile.Title}' detail UNKNOWN",
+                    payloadSummary: tile.Kind,
+                    implementation: ImplementationStatus.NotImplemented);
+                return;
+        }
+    }
+
+    /// <summary>
+    /// FIELD: AAIdrive connected → Media/Radio gains Screen Mirroring / Bluetooth / Spotify / YouTube
+    /// (<c>media-radio-screen-mirroring-auswahl.jpg</c>). Lab toggle until RHMI drives the catalog.
+    /// </summary>
+    private void SetAaidriveConnected(bool connected, ControllerAction action)
+    {
+        if (_state.Media.AaidriveConnected == connected
+            && SourcesMatchAaidriveFlag(connected))
+        {
+            Publish(
+                "aaidrive-unchanged",
+                "runtime",
+                DiagnosticSeverity.Debug,
+                trigger: action.ToString(),
+                reason: connected ? "Already AAIdrive catalog" : "Already lab catalog",
+                implementation: ImplementationStatus.Implemented);
+            return;
+        }
+
+        var sources = connected
+            ? FakeMediaSourceProvider.CreateAaidriveConnectedSources()
+            : FakeMediaSourceProvider.CreateDefaultSources();
+        var active = _state.Media.ActiveSourceId;
+        if (active is not null && sources.All(s => !string.Equals(s.Id, active, StringComparison.Ordinal)))
+        {
+            active = FakeMediaSourceProvider.FmId;
+        }
+
+        var selected = _state.Navigation.SelectedItemId;
+        var focus = IndexOfSelectable(sources, selected ?? FakeMediaSourceProvider.FmId);
+        if (focus < 0)
+        {
+            selected = FakeMediaSourceProvider.FmId;
+            focus = IndexOfSelectable(sources, FakeMediaSourceProvider.FmId);
+        }
+
+        var nav = _state.Navigation;
+        if (nav.CurrentScreenId == ScreenIds.MediaSources)
+        {
+            nav = nav with
+            {
+                SelectedItemId = selected,
+                FocusIndex = Math.Max(focus, 0)
+            };
+        }
+
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                Sources = sources,
+                ActiveSourceId = active,
+                AaidriveConnected = connected
+            },
+            Navigation = nav,
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "aaidrive-catalog",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: connected ? "lab" : "aaidrive",
+            stateAfter: connected ? "aaidrive" : "lab",
+            trigger: action.ToString(),
+            reason: connected
+                ? "AAIdrive connected → Media/Radio FIELD overlay (Screen Mirroring…YouTube)"
+                : "AAIdrive disconnected → lab Media/Radio catalog",
+            payloadSummary: string.Join(",", sources.Select(s => s.Label)),
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private bool SourcesMatchAaidriveFlag(bool connected)
+    {
+        var hasSpotify = _state.Media.Sources.Any(s =>
+            string.Equals(s.Id, FakeMediaSourceProvider.SpotifyId, StringComparison.Ordinal));
+        return connected == hasSpotify;
     }
 
     private void EnsureMediaSources(ControllerAction action)
@@ -342,6 +1154,47 @@ public sealed class HuRuntime
             stateAfter: ScreenIds.MediaSources,
             trigger: action.ToString(),
             reason: "Media shortcut",
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void EnsureCommunication(ControllerAction action)
+    {
+        if (_state.Navigation.CurrentScreenId == ScreenIds.Communication)
+        {
+            return;
+        }
+
+        var before = _state.Navigation.CurrentScreenId;
+        var items = _state.Communication.Items;
+        var contactsIndex = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (string.Equals(items[i].Id, FakeCommunicationProvider.ContactsId, StringComparison.Ordinal))
+            {
+                contactsIndex = i;
+                break;
+            }
+        }
+
+        var selected = items.Count > 0 ? items[contactsIndex].Id : null;
+        _state = _state with
+        {
+            Navigation = NavigationState.ForCommunication(
+                selected ?? string.Empty,
+                contactsIndex) with
+            {
+                SelectedItemId = selected
+            }
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.Communication,
+            trigger: action.ToString(),
+            reason: "COM → Kommunikation",
             implementation: ImplementationStatus.Partial);
     }
 
@@ -385,20 +1238,6 @@ public sealed class HuRuntime
 
     private static string SummarizeNavigation(NavigationState navigation) =>
         $"{navigation.CurrentScreenId}|{navigation.SelectedItemId ?? "(none)"}";
-
-    private static List<int> SelectableIndexes(IReadOnlyList<MediaSource> sources)
-    {
-        var indexes = new List<int>();
-        for (var i = 0; i < sources.Count; i++)
-        {
-            if (sources[i].Enabled && sources[i].Selectable)
-            {
-                indexes.Add(i);
-            }
-        }
-
-        return indexes;
-    }
 
     private static int IndexOfSelectable(IReadOnlyList<MediaSource> sources, string id)
     {

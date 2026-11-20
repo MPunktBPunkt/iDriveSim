@@ -14,5 +14,20 @@ public enum ControllerAction
     Com,
     Option,
     Left,
-    Right
+    Right,
+
+    /// <summary>Lab/sim: advance automatic BT pairing after connecting dialog (success).</summary>
+    BluetoothPairingContinue,
+
+    /// <summary>Lab/sim: pairing failed / peer not available → back one menu step.</summary>
+    BluetoothPairingFailed,
+
+    /// <summary>
+    /// Lab/sim: AAIdrive session connected → Media/Radio catalog gains
+    /// Screen Mirroring / Bluetooth / Spotify / YouTube (FIELD photo).
+    /// </summary>
+    AaidriveConnected,
+
+    /// <summary>Lab/sim: AAIdrive disconnected → restore lab Media/Radio catalog.</summary>
+    AaidriveDisconnected
 }

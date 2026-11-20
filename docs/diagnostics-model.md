@@ -32,7 +32,11 @@ Frontend-`console.log` ist **kein** Diagnostics-Kanal.
 - `item-activated` (Press — Detail UNKNOWN / NotImplemented)
 - `navigation-transition` (Back/Menu/Media)
 
-**Noch nicht:** WebSocket, JSONL, Session Export, Replay Control, Projection von BCL `DomainEvent`/`TraceEvent`.
+**Lab UI:** Debug-Tab pollt `/api/diagnostics` (siehe `wwwroot/debug.js`).
+
+**CLI JSONL:** `listen --log-dir DIR` → `SessionEventLog` (`sas/bcl/etch/session/transport.jsonl`) — eigener Kanal, noch nicht in die Web-Debug-UI verdrahtet.
+
+**Noch nicht:** WebSocket, UI Export/Replay, Projection von BCL `DomainEvent`/`TraceEvent` → `DiagnosticEvent`.
 
 ## 3. DiagnosticEvent-Felder
 

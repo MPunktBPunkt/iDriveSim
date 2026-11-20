@@ -1,0 +1,193 @@
+const panelHu = document.getElementById("panel-hu");
+const panelDebug = document.getElementById("panel-debug");
+const stateEl = document.getElementById("debug-state");
+const eventsEl = document.getElementById("debug-events");
+const eventCountEl = document.getElementById("debug-event-count");
+const noteEl = document.getElementById("debug-note");
+const liveEl = document.getElementById("debug-live");
+const pauseBtn = document.getElementById("debug-pause");
+const clearBtn = document.getElementById("debug-clear");
+const refreshBtn = document.getElementById("debug-refresh");
+
+let paused = false;
+let clearedAfter = null;
+let pollTimer = null;
+let lastSeenIds = new Set();
+
+function setTab(name) {
+  const isHu = name === "hu";
+  panelHu.hidden = !isHu;
+  panelDebug.hidden = isHu;
+  panelHu.classList.toggle("is-active", isHu);
+  panelDebug.classList.toggle("is-active", !isHu);
+  document.querySelectorAll(".tab").forEach((btn) => {
+    const on = btn.dataset.tab === name;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (!isHu) refreshDebug();
+}
+
+document.querySelectorAll(".tab").forEach((btn) => {
+  btn.addEventListener("click", () => setTab(btn.dataset.tab));
+});
+
+function fmtTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString("de-DE", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 3,
+      hour12: false
+    });
+  } catch {
+    return iso ?? "";
+  }
+}
+
+function kv(rows) {
+  stateEl.innerHTML = "";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v == null || v === "" ? "—" : String(v);
+    stateEl.append(dt, dd);
+  }
+}
+
+function renderState(state) {
+  const nav = state?.navigation ?? {};
+  const media = state?.media ?? {};
+  kv([
+    ["Last update", state?.lastUpdate ? fmtTime(state.lastUpdate) : "—"],
+    ["Screen", nav.currentScreenId],
+    ["Selected", nav.selectedItemId],
+    ["Focus index", nav.focusIndex],
+    ["Active source", media.activeSourceId],
+    ["AAIdrive", media.aaidriveConnected ? "connected (FIELD overlay)" : "off (lab list)"],
+    ["Sources", Array.isArray(media.sources) ? media.sources.length : "—"],
+    ["Session", "lab-singleton (process)"]
+  ]);
+}
+
+async function sendDebugCommand(action) {
+  try {
+    const res = await fetch("/api/commands", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action })
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      noteEl.textContent = body.detail ?? body.error ?? `Fehler ${res.status}`;
+      return;
+    }
+    noteEl.textContent = `OK: ${body.applied}`;
+    refreshDebug();
+  } catch (err) {
+    noteEl.textContent = `Command fehlgeschlagen: ${err.message}`;
+  }
+}
+
+function renderEvents(events) {
+  const filtered = clearedAfter
+    ? events.filter((e) => new Date(e.timestamp) > clearedAfter)
+    : events;
+  eventCountEl.textContent = `(${filtered.length})`;
+  eventsEl.innerHTML = "";
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Keine DiagnosticEvents (noch). Controller-Actions erzeugen welche.";
+    eventsEl.appendChild(empty);
+    return;
+  }
+
+  const newestFirst = [...filtered].reverse();
+  for (const ev of newestFirst.slice(0, 120)) {
+    const row = document.createElement("div");
+    row.className = "event-row";
+    if (ev.id && !lastSeenIds.has(ev.id)) {
+      row.classList.add("is-new");
+      lastSeenIds.add(ev.id);
+    }
+    const trans =
+      ev.stateBefore || ev.stateAfter
+        ? `${ev.stateBefore ?? "·"} → ${ev.stateAfter ?? "·"}`
+        : "";
+    row.innerHTML = `
+      <span class="ev-ts"></span>
+      <span class="ev-type"></span>
+      <span class="ev-detail"></span>
+    `;
+    row.querySelector(".ev-ts").textContent = fmtTime(ev.timestamp);
+    row.querySelector(".ev-type").textContent = ev.eventType ?? "?";
+    const detail = [trans, ev.trigger, ev.reason, ev.payloadSummary]
+      .filter(Boolean)
+      .join(" · ");
+    row.querySelector(".ev-detail").textContent = detail;
+    eventsEl.appendChild(row);
+  }
+}
+
+async function refreshDebug() {
+  if (paused && noteEl.dataset.force !== "1") {
+    liveEl.textContent = "○ paused";
+    liveEl.classList.add("is-paused");
+    return;
+  }
+  try {
+    const [stateRes, diagRes] = await Promise.all([
+      fetch("/api/state"),
+      fetch("/api/diagnostics")
+    ]);
+    if (!stateRes.ok) throw new Error(`/api/state ${stateRes.status}`);
+    if (!diagRes.ok) throw new Error(`/api/diagnostics ${diagRes.status}`);
+    const state = await stateRes.json();
+    const events = await diagRes.json();
+    renderState(state);
+    renderEvents(Array.isArray(events) ? events : []);
+    liveEl.textContent = paused ? "○ paused" : "● live";
+    liveEl.classList.toggle("is-paused", paused);
+    noteEl.textContent =
+      "GET /api/state + /api/diagnostics · BCL JSONL separat via listen --log-dir";
+    noteEl.classList.remove("error");
+  } catch (err) {
+    noteEl.textContent = `Debug API: ${err.message}`;
+    noteEl.classList.add("error");
+  } finally {
+    delete noteEl.dataset.force;
+  }
+}
+
+pauseBtn.addEventListener("click", () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? "Resume" : "Pause";
+  liveEl.textContent = paused ? "○ paused" : "● live";
+  liveEl.classList.toggle("is-paused", paused);
+  if (!paused) refreshDebug();
+});
+
+clearBtn.addEventListener("click", () => {
+  clearedAfter = new Date();
+  lastSeenIds = new Set();
+  renderEvents([]);
+  noteEl.textContent = "Event-View geleert (Core-Buffer bleibt).";
+});
+
+refreshBtn.addEventListener("click", () => {
+  noteEl.dataset.force = "1";
+  refreshDebug();
+});
+
+document.getElementById("debug-aaidrive-on")?.addEventListener("click", () =>
+  sendDebugCommand("AaidriveConnected"));
+document.getElementById("debug-aaidrive-off")?.addEventListener("click", () =>
+  sendDebugCommand("AaidriveDisconnected"));
+
+pollTimer = setInterval(() => {
+  if (!panelDebug.hidden) refreshDebug();
+}, 1500);

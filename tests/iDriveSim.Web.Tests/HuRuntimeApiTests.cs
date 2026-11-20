@@ -28,7 +28,7 @@ public class HuRuntimeApiTests
             .Should().Be(FakeMediaSourceProvider.FmId);
         root.GetProperty("navigation").GetProperty("selectedItemId").GetString()
             .Should().Be(FakeMediaSourceProvider.FmId);
-        root.GetProperty("media").GetProperty("sources").GetArrayLength().Should().Be(6);
+        root.GetProperty("media").GetProperty("sources").GetArrayLength().Should().Be(8);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class HuRuntimeApiTests
         var root = doc.RootElement;
         root.GetProperty("id").GetString().Should().Be(ScreenIds.MediaSources);
         root.GetProperty("selectedItemId").GetString().Should().Be(FakeMediaSourceProvider.FmId);
-        root.GetProperty("items").GetArrayLength().Should().Be(6);
+        root.GetProperty("items").GetArrayLength().Should().Be(8);
 
         var fm = root.GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("id").GetString() == FakeMediaSourceProvider.FmId);
@@ -107,7 +107,8 @@ public class HuRuntimeApiTests
         var response = await client.GetAsync("/");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("media.sources");
+        html.Should().Contain("data-tab=\"debug\"");
         html.Should().Contain("preview.js");
+        html.Should().Contain("debug.js");
     }
 }
