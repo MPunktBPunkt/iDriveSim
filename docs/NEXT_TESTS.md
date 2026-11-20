@@ -40,7 +40,8 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
 - Stub modes: `AcceptAny` | `Observe` | `Strict`
 
 12. **Strict self-check** — unit: self-signed cert + SignHash → Strict AUTHENTICATED; bad sig → LOGIN_REJECTED. ✅
-13. **Observe on real phone** — optional: construct stub with `SasVerifyMode.Observe`, capture `verify=` in listen log (Gate B still OPEN).
+13. **Observe / Strict lab + event logs** — `LOG_DIR=… SAS_VERIFY=observe|strict` + `--log-dir` multi-file JSONL. ✅ 2026-11-20 TCP AcceptAny/Observe; Strict → `sas_login_missing_cert_or_sig` + `verify=MISSING_CERT_OR_SIG`; RFCOMM Observe btaz → `verify=INVALID_NO_CERT` (lab phone cert blob), `sig_len=512`, still `AUTHENTICATED`. Runner: `scripts/lab_sas_verify_matrix.sh`.
+14. **Observe on real OnePlus** — capture `verify=` / `sas.jsonl` against MyBMW wire cert (Gate B still OPEN). *(needs operator)*
 
 ## Out of scope until field auth (Gate B)
 

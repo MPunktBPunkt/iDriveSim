@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Hosting;
 using iDriveSim.Hosting.Tracing;
@@ -96,26 +97,51 @@ scenarioCmd.SetHandler(async (string name) =>
 var listenCmd = new Command("listen", "HU listen path: wait for BCL over loopback or BlueZ host bridge");
 var transportOpt = new Option<string>("--transport", () => "loopback", "loopback | bluez");
 var timeoutOpt = new Option<int>("--timeout", () => 60, "Seconds to wait for BCL Active");
+var sasVerifyOpt = new Option<string>("--sas-verify", () => "accept-any",
+    "SAS mode: accept-any | observe | strict");
+var logDirOpt = new Option<string?>("--log-dir", () => null,
+    "Write multi-file JSONL event logs under DIR/<runId>/{session,bcl,etch,sas,transport}.jsonl");
 listenCmd.AddOption(transportOpt);
 listenCmd.AddOption(timeoutOpt);
-listenCmd.SetHandler(async (string transport, int timeout) =>
+listenCmd.AddOption(sasVerifyOpt);
+listenCmd.AddOption(logDirOpt);
+listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir) =>
 {
     var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
     var scenario = services.GetRequiredService<RfcommSessionScenario>();
+    if (!TryParseSasVerify(sasVerify, out var mode))
+    {
+        Console.Error.WriteLine("sas-verify must be accept-any|observe|strict");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    SessionEventLog? eventLog = null;
+    if (!string.IsNullOrWhiteSpace(logDir))
+    {
+        eventLog = new SessionEventLog(logDir!);
+        Console.WriteLine($"event-log: {eventLog.Directory}");
+    }
+
     try
     {
         BclSessionRunnerResult result;
         if (transport.Equals("loopback", StringComparison.OrdinalIgnoreCase))
         {
-            Console.WriteLine("listen: loopback mode (synthetic phone included)");
-            result = await scenario.RunLoopbackAsync(consoleTrace: true);
+            Console.WriteLine($"listen: loopback mode (synthetic phone) sas={mode}");
+            result = await scenario.RunLoopbackAsync(consoleTrace: true, sasVerifyMode: mode, eventLog: eventLog);
         }
         else if (transport.Equals("bluez", StringComparison.OrdinalIgnoreCase))
         {
             var opts = new BlueZHostOptions();
-            Console.WriteLine($"listen: bluez host bridge {opts.SshTarget} adapter={opts.AdapterAddress} ch={opts.RfcommChannel} tcp={opts.TcpPort}");
+            Console.WriteLine($"listen: bluez host bridge {opts.SshTarget} adapter={opts.AdapterAddress} ch={opts.RfcommChannel} tcp={opts.TcpPort} sas={mode}");
             Console.WriteLine("waiting for RFCOMM peer (phone or scripts/bt_host_fake_phone.py)...");
-            result = await scenario.RunBlueZHostAsync(opts, TimeSpan.FromSeconds(timeout), consoleTrace: true);
+            result = await scenario.RunBlueZHostAsync(
+                opts,
+                TimeSpan.FromSeconds(timeout),
+                consoleTrace: true,
+                sasVerifyMode: mode,
+                eventLog: eventLog);
         }
         else
         {
@@ -136,9 +162,16 @@ listenCmd.SetHandler(async (string transport, int timeout) =>
             result.OutboundChunks,
             result.PeerHandshake,
             result.Error,
-            TraceCount = result.Traces.Count
+            TraceCount = result.Traces.Count,
+            SasVerifyMode = mode.ToString(),
+            EventLogDir = eventLog?.Directory,
         };
         Console.WriteLine(JsonSerializer.Serialize(slim, JsonOpts()));
+        if (eventLog is not null)
+        {
+            Console.WriteLine($"event-log done: {eventLog.Directory}");
+        }
+
         Environment.ExitCode = result.BclState == iDriveSim.Bcl.BclSessionState.Active && result.Error is null ? 0 : 1;
     }
     catch (Exception ex)
@@ -146,7 +179,32 @@ listenCmd.SetHandler(async (string transport, int timeout) =>
         Console.Error.WriteLine("listen failed: " + ex.Message);
         Environment.ExitCode = 1;
     }
-}, transportOpt, timeoutOpt);
+    finally
+    {
+        eventLog?.Dispose();
+    }
+}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt);
+
+static bool TryParseSasVerify(string raw, out SasVerifyMode mode)
+{
+    switch (raw.Trim().ToLowerInvariant().Replace('_', '-'))
+    {
+        case "accept-any":
+        case "acceptany":
+        case "any":
+            mode = SasVerifyMode.AcceptAny;
+            return true;
+        case "observe":
+            mode = SasVerifyMode.Observe;
+            return true;
+        case "strict":
+            mode = SasVerifyMode.Strict;
+            return true;
+        default:
+            mode = SasVerifyMode.AcceptAny;
+            return false;
+    }
+}
 
 var bluezCmd = new Command("bluez", "BlueZ host bridge management (SSH to Proxmox)");
 var deployCmd = new Command("deploy", "Deploy/start RFCOMM↔TCP bridge on BlueZ host");

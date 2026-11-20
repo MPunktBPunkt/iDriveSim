@@ -268,7 +268,12 @@ public sealed class EtchSasStub
             if (!accept)
             {
                 AuthState = SasAuthState.LoginRejected;
-                LastEvent = "sas_login_rejected";
+                // Preserve TryVerifyLogin's MISSING reason; else generic reject.
+                if (LastEvent != "sas_login_missing_cert_or_sig")
+                {
+                    LastEvent = "sas_login_rejected";
+                }
+
                 yield break;
             }
 
@@ -444,13 +449,22 @@ public sealed class EtchSasStub
 
         if (_lastCertBlob is null || _lastLoginSig is null)
         {
-            LastVerify = null;
+            LastVerify = new SasVerifyResult(
+                Verdict: "MISSING_CERT_OR_SIG",
+                RsaVerifyOk: false,
+                DigestMatch: false,
+                Transform: SasPad.ChallengeTransform(_challenge, PadU32),
+                SignatureLength: _lastLoginSig?.Length ?? 0,
+                CertCount: 0,
+                SignerSubject: null,
+                Pkcs1: null);
             if (VerifyMode == SasVerifyMode.Strict)
             {
                 LastEvent = "sas_login_missing_cert_or_sig";
                 return false;
             }
 
+            // Observe: still accept, but verdict is logged for lab evidence.
             return true;
         }
 

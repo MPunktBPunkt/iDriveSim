@@ -45,7 +45,10 @@ bash scripts/lab_eligibility_hold.sh             # 60s alias/CoD hold
 PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh    # TCP fake phone
 bash scripts/lab_btaz_phone_rfcomm.sh            # bt-analyzer phone @ PhoneUSB → HU ch6
 bash scripts/lab_solo_regression.sh              # unit + switch + TCP + eligibility + RFCOMM
+LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=observe bash scripts/lab_sas_verify_matrix.sh
 ```
+
+Event logs (`--log-dir`): `DIR/<runId>/{meta.json,session,bcl,etch,sas,transport}.jsonl` — UTC ISO `ts` per event.
 
 **Evidence 2026-11-20:** bt-analyzer `phone --full-client --mybmw-sim` from PhoneUSB → iDriveSim HU
 reached `AUTHENTICATED` / `RUNTIME_ACTIVE` / WD echoes; HU `BclReady`/`Active`. Session id

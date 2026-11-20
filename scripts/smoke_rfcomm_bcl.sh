@@ -8,6 +8,8 @@ export PATH="$DOTNET_ROOT:$PATH"
 HOST="${BT_HOST_SSH:-root@192.168.178.108}"
 TIMEOUT="${SMOKE_TIMEOUT:-60}"
 PROFILE="${PROFILE:-etch}"
+SAS_VERIFY="${SAS_VERIFY:-accept-any}"
+LOG_DIR="${LOG_DIR:-}"
 
 cd "$ROOT"
 # Stop leftover listen loops that hold the SSH forward / session
@@ -27,9 +29,14 @@ sleep 0.4
 SINCE=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
 
 LOG=$(mktemp)
-echo "starting listen; log=$LOG since=$SINCE profile=$PROFILE"
+LISTEN_ARGS=(listen --transport bluez --timeout "$TIMEOUT" --sas-verify "$SAS_VERIFY")
+if [[ -n "$LOG_DIR" ]]; then
+  mkdir -p "$LOG_DIR"
+  LISTEN_ARGS+=(--log-dir "$LOG_DIR")
+fi
+echo "starting listen; log=$LOG since=$SINCE profile=$PROFILE sas=$SAS_VERIFY log_dir=${LOG_DIR:-none}"
 dotnet run --project src/iDriveSim.Cli -c Release --no-build -- \
-  listen --transport bluez --timeout "$TIMEOUT" >"$LOG" 2>&1 &
+  "${LISTEN_ARGS[@]}" >"$LOG" 2>&1 &
 LISTEN_PID=$!
 
 cleanup() {

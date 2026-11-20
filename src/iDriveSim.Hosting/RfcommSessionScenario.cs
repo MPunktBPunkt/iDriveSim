@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using iDriveSim.Bcl;
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Evidence;
 using iDriveSim.Hosting.Tracing;
 using iDriveSim.Transport.Abstractions;
@@ -17,7 +18,9 @@ public sealed class RfcommSessionScenario
 {
     public async Task<BclSessionRunnerResult> RunLoopbackAsync(
         CancellationToken cancellationToken = default,
-        bool consoleTrace = false)
+        bool consoleTrace = false,
+        SasVerifyMode sasVerifyMode = SasVerifyMode.AcceptAny,
+        SessionEventLog? eventLog = null)
     {
         await using var bridge = new LoopbackTcpBridge();
         bridge.Start();
@@ -31,7 +34,9 @@ public sealed class RfcommSessionScenario
             var runner = new BclSessionRunner(new BclSessionRunnerOptions
             {
                 ReadyTimeout = TimeSpan.FromSeconds(10),
-                StopWhenActive = true
+                StopWhenActive = true,
+                SasVerifyMode = sasVerifyMode,
+                EventLog = eventLog,
             }, sink);
             return await runner.RunAsync(hu, "loopback-tcp", cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
@@ -63,6 +68,8 @@ public sealed class RfcommSessionScenario
         BlueZHostOptions? options = null,
         TimeSpan? timeout = null,
         bool consoleTrace = true,
+        SasVerifyMode sasVerifyMode = SasVerifyMode.AcceptAny,
+        SessionEventLog? eventLog = null,
         CancellationToken cancellationToken = default)
     {
         options ??= new BlueZHostOptions();
@@ -84,7 +91,9 @@ public sealed class RfcommSessionScenario
             ReadyTimeout = timeout ?? TimeSpan.FromSeconds(60),
             // Stay up after Active so MyBMW WD/SP/KNOCK/OPEN can continue (Dummy f20).
             // Lab TCP smoke sets StopWhenActive via loopback path / short timeout kill.
-            StopWhenActive = false
+            StopWhenActive = false,
+            SasVerifyMode = sasVerifyMode,
+            EventLog = eventLog,
         }, sink);
 
         return await runner.RunAsync(conn, "bluez-host-bridge", cancellationToken).ConfigureAwait(false);

@@ -1,4 +1,5 @@
 using iDriveSim.Bcl;
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Events;
 using iDriveSim.Core.Logging;
 using iDriveSim.Core.Session;
@@ -13,6 +14,10 @@ public sealed class BclSessionRunnerOptions
     public TimeSpan ReadyTimeout { get; set; } = TimeSpan.FromSeconds(30);
     public int ReadBufferSize { get; set; } = 8192;
     public bool StopWhenActive { get; set; } = true;
+    /// <summary>Lab default AcceptAny; Observe logs RSA-VERIFY; Strict rejects INVALID.</summary>
+    public SasVerifyMode SasVerifyMode { get; set; } = SasVerifyMode.AcceptAny;
+    /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
+    public SessionEventLog? EventLog { get; set; }
 }
 
 public sealed class BclSessionRunnerResult
@@ -57,15 +62,22 @@ public sealed class BclSessionRunner
         sm.Reset("runner");
         sm.Publish(new BluetoothBecameDiscoverable(DateTimeOffset.UtcNow, session.Id, "runner"));
 
-        var hu = new BclSessionHandler(BclHandshakePayload.F20Measured());
-        var memorySink = _trace as InMemoryTraceSink ?? new InMemoryTraceSink();
-        if (!ReferenceEquals(_trace, memorySink))
+        var etchStub = new EtchSasStub(verifyMode: _options.SasVerifyMode);
+        var hu = new BclSessionHandler(BclHandshakePayload.F20Measured(), etchStub: etchStub);
+        var eventLog = _options.EventLog;
+        eventLog?.WriteMeta(new
         {
-            // also keep a copy when console sink is used
-        }
+            Transport = transportName,
+            SessionId = session.Id,
+            SasVerifyMode = _options.SasVerifyMode.ToString(),
+            StopWhenActive = _options.StopWhenActive,
+            ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
+        });
 
         var collect = new InMemoryTraceSink();
-        var sink = new CompositeTraceSink(_trace, collect);
+        var sink = eventLog is null
+            ? (ITraceSink)new CompositeTraceSink(_trace, collect)
+            : new CompositeTraceSink(_trace, collect, eventLog);
 
         void T(string category, TraceDirection dir, string message, byte[]? data = null)
         {
@@ -78,7 +90,43 @@ public sealed class BclSessionRunner
                 data is null ? null : Convert.ToHexString(data.AsSpan(0, Math.Min(data.Length, 32)))));
         }
 
-        T("session", TraceDirection.Internal, $"transport={transportName} waiting for peer bytes");
+        void EmitSas(string eventName)
+        {
+            if (eventLog is null || hu.Etch is null)
+            {
+                return;
+            }
+
+            var snap = hu.Etch.EvidenceSnapshot();
+            eventLog.Emit("sas", eventName, new Dictionary<string, object?>
+            {
+                ["session"] = session.Id,
+                ["verify_mode"] = hu.Etch.VerifyMode.ToString(),
+                ["auth"] = snap.AuthState.ToString(),
+                ["chal"] = snap.ChallengeHex,
+                ["sig_len"] = snap.LoginSigLen,
+                ["sig_hex_head"] = snap.LoginSigHex is { Length: > 0 } hex
+                    ? hex[..Math.Min(hex.Length, 64)]
+                    : null,
+                ["digest_md5"] = snap.DigestMd5Hex,
+                ["serial_u32"] = snap.EffectiveSerialU32,
+                ["pad_source"] = snap.PadU32Source,
+                ["verify"] = snap.VerifyVerdict,
+                ["rsa_ok"] = snap.RsaVerifyOk,
+                ["signer"] = snap.SignerSubject,
+                ["last_event"] = snap.LastEvent,
+                ["certs"] = hu.Etch.CertsSeen,
+                ["logins"] = hu.Etch.LoginsSeen,
+            });
+        }
+
+        T("session", TraceDirection.Internal, $"transport={transportName} waiting for peer bytes sas={_options.SasVerifyMode}");
+        eventLog?.Emit("session", "session_start", new Dictionary<string, object?>
+        {
+            ["session"] = session.Id,
+            ["transport"] = transportName,
+            ["verify_mode"] = _options.SasVerifyMode.ToString(),
+        });
 
         session.MarkNegotiating();
         sm.Publish(new BluetoothPeerConnected(DateTimeOffset.UtcNow, session.Id, "runner"));
@@ -111,11 +159,19 @@ public sealed class BclSessionRunner
                 var knockBefore = hu.KnockEnvelopesSeen;
                 var initsBefore = hu.SessionInitsSeen;
                 var etchBefore = hu.EtchRepliesSent;
+                var sasEventBefore = hu.Etch?.LastEvent;
+                var sasAuthBefore = hu.Etch?.AuthState;
                 var frames = hu.Ingest(slice);
                 if (hu.KnockEnvelopesSeen > knockBefore)
                 {
                     T("transport", TraceDirection.Internal,
                         $"knock_envelope_rx n={hu.KnockEnvelopesSeen - knockBefore} (no HS — Dummy semantics)");
+                }
+
+                if (hu.Etch is { } etchNow &&
+                    (etchNow.LastEvent != sasEventBefore || etchNow.AuthState != sasAuthBefore))
+                {
+                    EmitSas(etchNow.LastEvent);
                 }
 
                 if (hu.EtchRepliesSent > etchBefore)
@@ -131,6 +187,21 @@ public sealed class BclSessionRunner
                         $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
                         $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
                         $"cds={etch?.CdsEventsSent ?? 0}{sas}");
+                    eventLog?.Emit("etch", hu.LastTransportEvent, new Dictionary<string, object?>
+                    {
+                        ["session"] = session.Id,
+                        ["delta"] = hu.EtchRepliesSent - etchBefore,
+                        ["cert"] = etch?.CertsSeen ?? 0,
+                        ["challenge"] = etch?.ChallengesSent ?? 0,
+                        ["login"] = etch?.LoginsSeen ?? 0,
+                        ["caps"] = etch?.CapsSent ?? 0,
+                        ["handles"] = etch?.HandlesCreated ?? 0,
+                        ["void"] = etch?.VoidAcksSent ?? 0,
+                        ["cds"] = etch?.CdsEventsSent ?? 0,
+                        ["auth"] = etch?.AuthState.ToString(),
+                        ["chal"] = etch?.ChallengeHex,
+                        ["verify"] = etch?.LastVerify?.Verdict,
+                    });
                 }
 
                 if (hu.SessionInitsSeen > initsBefore)
@@ -165,6 +236,12 @@ public sealed class BclSessionRunner
                     session.MarkReady();
                     sm.Publish(new BclSessionReady(DateTimeOffset.UtcNow, session.Id, "runner"));
                     T("session", TraceDirection.Internal, "BCL active");
+                    eventLog?.Emit("session", "bcl_active", new Dictionary<string, object?>
+                    {
+                        ["session"] = session.Id,
+                        ["auth"] = hu.Etch?.AuthState.ToString(),
+                        ["verify_mode"] = hu.Etch?.VerifyMode.ToString(),
+                    });
                     if (_options.StopWhenActive)
                     {
                         break;
@@ -193,6 +270,21 @@ public sealed class BclSessionRunner
             session.MarkClosed(error);
             sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
         }
+
+        eventLog?.Emit("session", "session_end", new Dictionary<string, object?>
+        {
+            ["session"] = session.Id,
+            ["bcl_state"] = hu.State.ToString(),
+            ["hu_state"] = sm.Current.ToString(),
+            ["bytes_in"] = bytesIn,
+            ["bytes_out"] = bytesOut,
+            ["frames"] = hu.FramesReceived,
+            ["error"] = error,
+            ["auth"] = hu.Etch?.AuthState.ToString(),
+            ["verify"] = hu.Etch?.LastVerify?.Verdict,
+            ["verify_mode"] = hu.Etch?.VerifyMode.ToString(),
+            ["log_dir"] = eventLog.Directory,
+        });
 
         return new BclSessionRunnerResult
         {

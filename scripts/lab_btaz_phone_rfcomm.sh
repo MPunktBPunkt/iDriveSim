@@ -12,6 +12,8 @@ SECONDS_HOLD="${SECONDS_HOLD:-40}"
 SESSION_ID="${SESSION_ID:-LAB_BTAZ_PHONE_$(date -u +%Y%m%dT%H%M%SZ)}"
 LISTEN_LOG="${LISTEN_LOG:-/tmp/idrivesim-btaz-phone-listen.log}"
 PHONE_LOG="${PHONE_LOG:-/tmp/idrivesim-btaz-phone.log}"
+SAS_VERIFY="${SAS_VERIFY:-accept-any}"
+LOG_DIR="${LOG_DIR:-/tmp/idrivesim-events}"
 
 cd "$ROOT"
 lab_local_cleanup_listen
@@ -27,8 +29,10 @@ ssh -f -N -o BatchMode=yes -o ExitOnForwardFailure=yes \
 sleep 0.4
 
 rm -f "$LISTEN_LOG" "$PHONE_LOG"
+mkdir -p "$LOG_DIR"
 dotnet run --project src/iDriveSim.Cli -c Release --no-build -- \
-  listen --transport bluez --timeout "$((SECONDS_HOLD + 30))" >"$LISTEN_LOG" 2>&1 &
+  listen --transport bluez --timeout "$((SECONDS_HOLD + 30))" \
+  --sas-verify "$SAS_VERIFY" --log-dir "$LOG_DIR" >"$LISTEN_LOG" 2>&1 &
 LISTEN_PID=$!
 
 cleanup() {
@@ -37,14 +41,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# phone-TCP :38307 listens on the BlueZ host, not in this LXC
 ready=0
 for _ in $(seq 1 80); do
-  if ss -ltn | grep -q '127.0.0.1:38307'; then ready=1; break; fi
+  if lab_ssh "ss -ltn | grep -q '127.0.0.1:38307'"; then ready=1; break; fi
+  if grep -q 'phone_tcp_listen\|waiting for peer' "$LISTEN_LOG" 2>/dev/null && \
+     lab_ssh "ss -ltn | grep -q '127.0.0.1:38306'"; then
+    # HU forward up; give bridge a moment to open phone-tcp after client connect
+    sleep 0.5
+    if lab_ssh "ss -ltn | grep -q '127.0.0.1:38307'"; then ready=1; break; fi
+  fi
   sleep 0.25
 done
 if [[ "$ready" != "1" ]]; then
-  echo "timeout waiting for phone_tcp :38307" >&2
+  echo "timeout waiting for host phone_tcp :38307" >&2
   cat "$LISTEN_LOG" >&2 || true
+  lab_ssh "ss -ltn | grep 3830 || true; journalctl -u idrivesim-rfcomm-bridge -n 15 --no-pager" >&2 || true
   exit 2
 fi
 

@@ -54,6 +54,17 @@ public class SasAuthStateTests
     }
 
     [Fact]
+    public void Observe_minimal_login_without_cert_logs_MISSING()
+    {
+        var stub = new EtchSasStub(FixedChallenge, verifyMode: SasVerifyMode.Observe);
+        stub.OnEtchData(10, MinimalRequest(EtchHashes.SasCertificate, msgId: 1));
+        stub.OnEtchData(10, MinimalRequest(EtchHashes.SasLogin, msgId: 2));
+        stub.AuthState.Should().Be(SasAuthState.Authenticated);
+        stub.LastVerify!.Verdict.Should().Be("MISSING_CERT_OR_SIG");
+        stub.EvidenceSnapshot().RsaVerifyOk.Should().BeFalse();
+    }
+
+    [Fact]
     public void Strict_rejects_bad_signature()
     {
         using var rsa = RSA.Create(2048);

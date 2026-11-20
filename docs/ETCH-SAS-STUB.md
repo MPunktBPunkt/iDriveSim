@@ -77,6 +77,26 @@ hashes (`0x9c6372b8` / `0xa6b0ffca` / `0xcd863443` / `0xae0d3d69`), not request 
 
 ```bash
 PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh   # TCP: cert→login→caps→CDS VIN→WD
+# Observe / Strict + multi-file event logs:
+LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=observe PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=strict  PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+# RFCOMM bt-analyzer phone:
+SAS_VERIFY=observe LOG_DIR=/tmp/idrivesim-events bash scripts/lab_btaz_phone_rfcomm.sh
+
+### Event log layout (`--log-dir DIR`)
+
+Each listen run creates `DIR/<runId>/`:
+
+| File | Contents |
+|------|----------|
+| `meta.json` | run metadata (transport, sas mode, session) |
+| `session.jsonl` | session_start / bcl_active / session_end |
+| `transport.jsonl` | knock / state transitions |
+| `bcl.jsonl` | rx/tx byte previews + frames |
+| `etch.jsonl` | etch_tx counters (cert/login/caps/cds) |
+| `sas.jsonl` | SAS FSM: challenge / login / verify / auth |
+
+Line format (UTC ISO-8601): `{"ts":"2026-11-20T14:57:00.1234567Z","event":"sas_login_ok_tx","chal":"…","verify":"VALID",…}`
 dotnet test tests/iDriveSim.Bcl.Tests            # includes SasPad / SasVerify / AuthState
 ```
 
