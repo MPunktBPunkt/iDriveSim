@@ -164,6 +164,27 @@ public class EtchSasStubTests
     }
 
     [Fact]
+    public void Am_create_increments_kind_counter()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.AmCreate, msgId: 8));
+        replies.Should().HaveCount(1);
+        stub.AmCreateSeen.Should().Be(1);
+        stub.LastEvent.Should().Contain("kind=am");
+    }
+
+    [Fact]
+    public void Unhandled_type_hash_is_counted()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var replies = stub.OnEtchData(10, MinimalRequest(0xDEADBEEFu, msgId: 9));
+        replies.Should().BeEmpty();
+        stub.UnhandledSeen.Should().Be(1);
+        stub.UnhandledTypeHashes.Should().ContainKey("0xDEADBEEF");
+        stub.LastEvent.Should().StartWith("etch_unhandled");
+    }
+
+    [Fact]
     public void CheckResource_unknown_is_false()
     {
         var stub = new EtchSasStub(FixedChallenge);

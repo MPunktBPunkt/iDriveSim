@@ -9,7 +9,7 @@
 
 | # | Test | Result |
 |---|------|--------|
-| 1 | `dotnet test -c Release` (full solution) | **78 passed / 0 failed** (Core 26, Bcl 38, Transport 4, Web 6, Integration 4) |
+| 1 | `dotnet test -c Release` (full solution) | **78 passed / 0 failed** (later +2 Etch counter tests) |
 | 2 | CSR eligibility — sole `BMW 38304` on `71:02`, CoD `0x340408` | **OK** after CoD re-pin (`bluetoothctl show`) |
 | 3 | Live BCL session health | **OK** — Active + `auth=Authenticated` |
 | 4 | 60 s WD soak on live session | **OK** — `wd_echo` 393→418 (Δ25), `eof_delta=0` |
@@ -21,16 +21,19 @@
 
 - Real-phone green path on **CSR** (not only `.37:96`): SPP → INIT → HS → BCL Active → Etch Authenticated → AAIdrive UI green.
 - Preview/HuRuntime Phase-4 slice: Media/Radio lab + AAIdrive FIELD overlay toggle, Mobile Geräte, BT pairing dialog stub, FM stations, home tiles, Kommunikation.
-- Etch stub counters now expose `am_reg=` / `setData=` / `app_hints=` on `etch_tx` for future captures.
+- Etch stub counters: `am_reg=` / `setData=` / `am_create=` / `unhandled=` / `app_hints=` on `etch_tx`.
 
-### What does **not** work yet
+### Media-app list (why HU preview is not RHMI-driven)
 
-- **AAIdrive media list → HU catalog:** Phone’s enabled media apps (Screen Mirroring / Spotify / YouTube / …) are **not** parsed from the wire. Live session showed **zero** `am_registerApp` / `rhmi_setData` while CDS/SAS/capabilities dominated. Lab `AaidriveConnected` remains a **manual FIELD stub**, not RHMI-driven.
-- Hex previews in console logs are too short for payload forensics; use `--log-dir` JSONL + counters for the next capture when toggling AAIdrive media checkboxes.
+**FIELD (bt-analyzer `DEEP_FORENSIC_RHMI_SCREENMIRROR_20261117`):** After one `sas_login`, AAIdrive sends an **`am_registerApp` wave** (Alexa, Readout, Bluetooth, **YouTube**, Screen-Mirror addon, …) with large frames (≈1–3 KiB). `rhmi_setData` carries model updates / mirror JPEGs.
+
+**LAB (this CSR session):** JSONL/`etch_tx` show a **SAS re-login storm** (`login`/`caps` hundreds) + CDS property churn + `rhmi_getCapabilities`, but **`am_reg=0` / `setData=0`**. So the phone never enters the FIELD registerApp wave against our stub (or uses hashes we do not map — now counted as `unhandled`).
+
+Manual `AaidriveConnected` remains a **FIELD UI stub** of the end-state Media/Radio list, not wire→`HuRuntime`.
 
 ### Open follow-ups
 
-1. Capture while toggling AAIdrive media list → confirm whether other Etch hashes carry the catalog.
-2. Map registered apps into `HuRuntime` Media/Radio sources (replace manual `AaidriveConnected`).
-3. Longer soak (10–15 min) on CSR; ESP/`7B:0A` A/B still open.
-4. SAS Observe/`verify=` against OnePlus wire cert (P2b §14).
+1. Capture while forcing a clean reconnect; watch `am_create` then `am_reg` (instrumented).
+2. If `unhandled` rises with media toggles → add hashes / decode `appId`.
+3. Map `am_registerApp` payloads → `HuRuntime` Media/Radio sources.
+4. Longer soak (10–15 min); ESP/`7B:0A` A/B; SAS Observe on OnePlus cert.

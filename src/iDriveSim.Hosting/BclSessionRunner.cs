@@ -189,7 +189,8 @@ public sealed class BclSessionRunner
                         $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
                         $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
                         $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
-                        $"am_reg={etch?.AmRegisterAppSeen ?? 0} setData={etch?.RhmiSetDataSeen ?? 0} " +
+                        $"am_create={etch?.AmCreateSeen ?? 0} am_reg={etch?.AmRegisterAppSeen ?? 0} " +
+                        $"setData={etch?.RhmiSetDataSeen ?? 0} unhandled={etch?.UnhandledSeen ?? 0} " +
                         $"cds={etch?.CdsEventsSent ?? 0}{sas}{appHints}");
                     eventLog?.Emit("etch", hu.LastTransportEvent, new Dictionary<string, object?>
                     {
@@ -201,8 +202,13 @@ public sealed class BclSessionRunner
                         ["caps"] = etch?.CapsSent ?? 0,
                         ["handles"] = etch?.HandlesCreated ?? 0,
                         ["void"] = etch?.VoidAcksSent ?? 0,
+                        ["am_create"] = etch?.AmCreateSeen ?? 0,
                         ["am_registerApp"] = etch?.AmRegisterAppSeen ?? 0,
                         ["rhmi_setData"] = etch?.RhmiSetDataSeen ?? 0,
+                        ["unhandled"] = etch?.UnhandledSeen ?? 0,
+                        ["unhandled_hashes"] = etch?.UnhandledTypeHashes is { Count: > 0 } uh
+                            ? string.Join(',', uh.Select(kv => $"{kv.Key}:{kv.Value}"))
+                            : null,
                         ["app_hints"] = etch?.LastAppHintStrings is { Count: > 0 } h
                             ? string.Join(',', h)
                             : null,

@@ -72,7 +72,14 @@ public sealed class EtchSasStub
     public int AmAddAppEventHandlerSeen { get; private set; }
     /// <summary>Best-effort ASCII tokens from last registerApp/setData payloads.</summary>
     public IReadOnlyList<string> LastAppHintStrings { get; private set; } = Array.Empty<string>();
+    public int AmCreateSeen { get; private set; }
+    public int RhmiCreateSeen { get; private set; }
+    public int UnhandledSeen { get; private set; }
+    /// <summary>Histogram of unhandled Etch type hashes (hex → count).</summary>
+    public IReadOnlyDictionary<string, int> UnhandledTypeHashes => _unhandledTypeHashes;
     public string LastEvent { get; private set; } = "idle";
+
+    private readonly Dictionary<string, int> _unhandledTypeHashes = new(StringComparer.Ordinal);
 
     /// <summary>Last RSA-VERIFY outcome (Observe/Strict); null in AcceptAny until login.</summary>
     public SasVerifyResult? LastVerify { get; private set; }
@@ -308,11 +315,21 @@ public sealed class EtchSasStub
             yield break;
         }
 
-        if (TryMapCreate(typeHash, out var createResult))
+        if (TryMapCreate(typeHash, out var createResult, out var createKind))
         {
             var handle = _nextHandle++;
             HandlesCreated++;
-            LastEvent = $"handle_created {handle}";
+            switch (createKind)
+            {
+                case "am":
+                    AmCreateSeen++;
+                    break;
+                case "rhmi":
+                    RhmiCreateSeen++;
+                    break;
+            }
+
+            LastEvent = $"handle_created {handle} kind={createKind}";
             yield return BuildCreateHandlePayload(createResult, handle, replyTo, NextMsgId());
             yield break;
         }
@@ -378,7 +395,19 @@ public sealed class EtchSasStub
             yield break;
         }
 
-        LastEvent = $"etch_unhandled 0x{typeHash:X8}";
+        UnhandledSeen++;
+        var key = $"0x{typeHash:X8}";
+        _unhandledTypeHashes[key] = _unhandledTypeHashes.TryGetValue(key, out var n) ? n + 1 : 1;
+        var hints = ExtractPrintableTokens(msg, minLen: 4, maxKeep: 8);
+        if (hints.Count > 0)
+        {
+            LastAppHintStrings = hints;
+            LastEvent = $"etch_unhandled {key} hints={string.Join(',', hints)}";
+        }
+        else
+        {
+            LastEvent = $"etch_unhandled {key}";
+        }
     }
 
     private IEnumerable<byte[]> HandleCds(byte[] msg, uint typeHash, long replyTo)
@@ -408,20 +437,21 @@ public sealed class EtchSasStub
         yield return BuildCdsPropertyEvent(handle, prop, valueJson, "0", NextMsgId());
     }
 
-    private static bool TryMapCreate(uint? typeHash, out uint resultHash)
+    private static bool TryMapCreate(uint? typeHash, out uint resultHash, out string kind)
     {
         resultHash = 0;
+        kind = "";
         if (typeHash is null)
         {
             return false;
         }
 
-        if (typeHash == EtchHashes.CdsCreate) { resultHash = EtchHashes.ResultCdsCreate; return true; }
-        if (typeHash == EtchHashes.AmCreate) { resultHash = EtchHashes.ResultAmCreate; return true; }
-        if (typeHash == EtchHashes.RhmiCreate) { resultHash = EtchHashes.ResultRhmiCreate; return true; }
-        if (typeHash == EtchHashes.AvCreate) { resultHash = EtchHashes.ResultAvCreate; return true; }
-        if (typeHash == EtchHashes.MapCreate) { resultHash = EtchHashes.ResultMapCreate; return true; }
-        if (typeHash == EtchHashes.RhmiCreateVersion) { resultHash = EtchHashes.ResultRhmiCreateVersion; return true; }
+        if (typeHash == EtchHashes.CdsCreate) { resultHash = EtchHashes.ResultCdsCreate; kind = "cds"; return true; }
+        if (typeHash == EtchHashes.AmCreate) { resultHash = EtchHashes.ResultAmCreate; kind = "am"; return true; }
+        if (typeHash == EtchHashes.RhmiCreate) { resultHash = EtchHashes.ResultRhmiCreate; kind = "rhmi"; return true; }
+        if (typeHash == EtchHashes.AvCreate) { resultHash = EtchHashes.ResultAvCreate; kind = "av"; return true; }
+        if (typeHash == EtchHashes.MapCreate) { resultHash = EtchHashes.ResultMapCreate; kind = "map"; return true; }
+        if (typeHash == EtchHashes.RhmiCreateVersion) { resultHash = EtchHashes.ResultRhmiCreateVersion; kind = "rhmi_ver"; return true; }
         return false;
     }
 
