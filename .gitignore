@@ -61,3 +61,4 @@ __pycache__/
 ## Cursor / local
 .cursor/
 *.log
+.venv-lab/

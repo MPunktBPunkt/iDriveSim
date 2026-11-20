@@ -9,15 +9,20 @@ Profiles:
   --profile hs     INIT + peer HANDSHAKE only (default)
   --profile etch   HS + SP4 + OPEN 5001/WD + OPEN 4004 + sas_certificate/login/caps
 
+Flags:
+  --sas-signed     etch: send PEM cert + PKCS#1 MD5 signature (Observe/Strict VALID path)
+
 Examples:
   python3 bt_host_fake_phone.py --mode tcp --port 38307
   python3 bt_host_fake_phone.py --mode tcp --profile etch --port 38307
+  python3 bt_host_fake_phone.py --mode tcp --profile etch --sas-signed --port 38307
   python3 bt_host_fake_phone.py --mode rfcomm --from C8:C9:A3:CB:7B:0A --to C8:C9:A3:CB:37:96 --channel 6
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import socket
 import struct
@@ -27,15 +32,17 @@ INIT = bytes.fromhex("12345678")
 CMD_OPEN, CMD_DATA, CMD_HANDSHAKE, CMD_SELECTPROTO, CMD_DATAACK = 1, 2, 4, 5, 6
 DEST_ETCH, DEST_WD = 4004, 5001
 WD_PING = bytes.fromhex("13371337")
+APP_AUTH_PAD_U32 = 0x02000000
 
 # Apache Etch sdbm hashes (seed 5381) — BMWRemoting
 H_SAS_CERT = 0x304BA8BB
 H_SAS_LOGIN = 0x7E002A4D
 H_RHMI_CAPS = 0x06688121
 H_MSG_ID = 0x6306B468
+H_DATA = 0x144A776F  # EtchSdbm.Hash("data") seed 5381
 H_HANDLE = 0xA29699ED
 H_PROP_NAME = 0x0E3999E5
-H_CDS_GET = 0xBAA6A200
+H_CDS_GET = 0xBAA6A200  # cds_getPropertyAsync
 H_RESULT_SAS_CERT = 0x9C6372B8
 H_RESULT_SAS_LOGIN = 0xA6B0FFCA
 H_RESULT_CAPS = 0x19481364
@@ -59,6 +66,25 @@ def etch_wrap(body: bytes) -> bytes:
     return b"\xde\xad\xbe\xef" + struct.pack(">I", len(body)) + body
 
 
+def etch_encode_int(n: int, force_i64: bool = False) -> bytes:
+    # Match iDriveSim.Bcl.Etch.EtchCodec.EncodeIntValue tags.
+    if force_i64 or n < -0x80000000 or n > 0x7FFFFFFF:
+        return b"\x87" + struct.pack(">q", n)  # TcLong
+    if 0 <= n <= 31:
+        return bytes([n])
+    if -32 <= n <= -1:
+        return bytes([n & 0xFF])
+    if -0x80 <= n <= 0x7F:
+        return b"\x84" + struct.pack(">b", n)  # TcByte
+    if -0x8000 <= n <= 0x7FFF:
+        return b"\x85" + struct.pack(">h", n)  # TcShort
+    return b"\x86" + struct.pack(">i", n)  # TcInt
+
+
+def etch_encode_bytes(data: bytes) -> bytes:
+    return b"\x8b" + etch_encode_int(len(data)) + data
+
+
 def etch_minimal_request(type_hash: int, msg_id: int) -> bytes:
     # 03 86 <type> 01 86 <_messageId> 87 <i64> 81
     body = (
@@ -71,6 +97,37 @@ def etch_minimal_request(type_hash: int, msg_id: int) -> bytes:
         + b"\x81"
     )
     return etch_wrap(body)
+
+
+def etch_request_with_data(type_hash: int, data: bytes, msg_id: int) -> bytes:
+    body = (
+        b"\x03\x86"
+        + struct.pack(">I", type_hash)
+        + etch_encode_int(2)
+        + b"\x86"
+        + struct.pack(">I", H_MSG_ID)
+        + b"\x87"
+        + struct.pack(">q", msg_id)
+        + b"\x86"
+        + struct.pack(">I", H_DATA)
+        + etch_encode_bytes(data)
+        + b"\x81"
+    )
+    return etch_wrap(body)
+
+
+def extract_sas_challenge(buf: bytes) -> bytes | None:
+    """Find 16-B challenge in _result_sas_certificate (TcBytes len=16 → 8b 10 <chal>)."""
+    for _cmd, _s, _d, payload in parse_frames(buf):
+        if etch_type_hash(payload) != H_RESULT_SAS_CERT:
+            continue
+        if len(payload) < 14 or payload[:4] != b"\xde\xad\xbe\xef":
+            continue
+        body = payload[8:]
+        idx = body.find(b"\x8b\x10")
+        if idx >= 0 and idx + 2 + 16 <= len(body):
+            return body[idx + 2 : idx + 18]
+    return None
 
 
 def etch_encode_string(s: str) -> bytes:
@@ -175,7 +232,7 @@ def exchange_hs(sock: socket.socket, timeout: float) -> int:
     return 0
 
 
-def exchange_etch(sock: socket.socket, timeout: float) -> int:
+def exchange_etch(sock: socket.socket, timeout: float, sas_signed: bool = False) -> int:
     sock.settimeout(timeout)
     sock.sendall(INIT)
     log("sent_init")
@@ -207,9 +264,41 @@ def exchange_etch(sock: socket.socket, timeout: float) -> int:
         log("rx_mid", n=len(mid), cmds=[c for c, *_ in parse_frames(mid)])
 
     # SAS certificate → expect challenge reply type 0x9c6372b8
-    cert = etch_minimal_request(H_SAS_CERT, msg_id=1)
+    # First request may be empty (AcceptAny) or PEM (signed path); signed path
+    # re-sends cert after challenge is known is wrong — cert first, then sign login.
+    # For signed: send a placeholder cert first to get challenge, then we need
+    # challenge before login. Cert PEM can be generated before challenge; only
+    # the login signature depends on challenge.
+    pem: bytes | None = None
+    if sas_signed:
+        # Generate key/cert up front; signature after challenge.
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.x509.oid import NameOID
+        import datetime as dt
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        subj = x509.Name(
+            [x509.NameAttribute(NameOID.COMMON_NAME, "a4a_app_BMWTouchCommand_Connection_00.00.10")]
+        )
+        now = dt.datetime.now(dt.timezone.utc)
+        cert_obj = (
+            x509.CertificateBuilder()
+            .subject_name(subj)
+            .issuer_name(subj)
+            .public_key(key.public_key())
+            .serial_number(1)
+            .not_valid_before(now - dt.timedelta(days=1))
+            .not_valid_after(now + dt.timedelta(days=365))
+            .sign(key, hashes.SHA256())
+        )
+        pem = cert_obj.public_bytes(serialization.Encoding.PEM)
+        cert = etch_request_with_data(H_SAS_CERT, pem, msg_id=1)
+    else:
+        cert = etch_minimal_request(H_SAS_CERT, msg_id=1)
     sock.sendall(bcl(CMD_DATA, src, DEST_ETCH, cert))
-    log("sent_sas_certificate", etch_len=len(cert))
+    log("sent_sas_certificate", etch_len=len(cert), signed=sas_signed)
     after_cert = drain(sock, 1.5)
     hashes = [etch_type_hash(p) for c, s, d, p in parse_frames(after_cert) if c == CMD_DATA and d == DEST_ETCH]
     log("rx_after_cert", n=len(after_cert), etch_hashes=[f"0x{h:08x}" for h in hashes if h is not None])
@@ -217,9 +306,26 @@ def exchange_etch(sock: socket.socket, timeout: float) -> int:
         log("missing_challenge", ok=False)
         return 5
 
-    login = etch_minimal_request(H_SAS_LOGIN, msg_id=2)
+    if sas_signed:
+        chal = extract_sas_challenge(after_cert)
+        if chal is None:
+            log("challenge_parse_failed", ok=False, hex=after_cert[:80].hex())
+            return 5
+        pad = hashlib.md5(struct.pack(">I", APP_AUTH_PAD_U32)).digest()
+        xored = bytes(a ^ b for a, b in zip(chal, pad))
+        digest = hashlib.md5(xored).digest()
+        from cryptography.hazmat.primitives.asymmetric import padding as asym_padding
+        from cryptography.hazmat.primitives import hashes as chashes
+        from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
+
+        # C# SasVerify uses RSA.VerifyHash(digest16, MD5, PKCS1) — sign prehashed digest.
+        sig = key.sign(digest, asym_padding.PKCS1v15(), Prehashed(chashes.MD5()))
+        log("signed_login", chal=chal.hex(), digest=digest.hex(), sig_len=len(sig))
+        login = etch_request_with_data(H_SAS_LOGIN, sig, msg_id=2)
+    else:
+        login = etch_minimal_request(H_SAS_LOGIN, msg_id=2)
     sock.sendall(bcl(CMD_DATA, src, DEST_ETCH, login))
-    log("sent_sas_login", etch_len=len(login))
+    log("sent_sas_login", etch_len=len(login), signed=sas_signed)
     after_login = drain(sock, 1.5)
     hashes = [etch_type_hash(p) for c, s, d, p in parse_frames(after_login) if c == CMD_DATA and d == DEST_ETCH]
     log("rx_after_login", n=len(after_login), etch_hashes=[f"0x{h:08x}" for h in hashes if h is not None])
@@ -267,14 +373,28 @@ def main() -> int:
     ap.add_argument("--to", dest="dst", default="")
     ap.add_argument("--channel", type=int, default=6)
     ap.add_argument("--timeout", type=float, default=15.0)
+    ap.add_argument(
+        "--sas-signed",
+        action="store_true",
+        help="etch: PEM cert + PKCS#1 MD5 login signature (VALID Observe/Strict)",
+    )
     args = ap.parse_args()
 
-    exchange = exchange_etch if args.profile == "etch" else exchange_hs
+    def run_exchange(sock: socket.socket) -> int:
+        if args.profile == "etch":
+            return exchange_etch(sock, args.timeout, sas_signed=args.sas_signed)
+        return exchange_hs(sock, args.timeout)
 
     if args.mode == "tcp":
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(args.timeout)
-        log("connecting_tcp", host=args.host, port=args.port, profile=args.profile)
+        log(
+            "connecting_tcp",
+            host=args.host,
+            port=args.port,
+            profile=args.profile,
+            sas_signed=args.sas_signed,
+        )
         try:
             s.connect((args.host, args.port))
         except OSError as exc:
@@ -282,7 +402,7 @@ def main() -> int:
             return 3
         log("connected_tcp")
         try:
-            return exchange(s, args.timeout)
+            return run_exchange(s)
         finally:
             s.close()
 
@@ -300,7 +420,14 @@ def main() -> int:
         return 2
 
     s.settimeout(args.timeout)
-    log("connecting_rfcomm", src=src, dst=dst, channel=args.channel, profile=args.profile)
+    log(
+        "connecting_rfcomm",
+        src=src,
+        dst=dst,
+        channel=args.channel,
+        profile=args.profile,
+        sas_signed=args.sas_signed,
+    )
     try:
         s.connect((dst, args.channel))
     except OSError as exc:
@@ -308,7 +435,7 @@ def main() -> int:
         return 3
     log("connected_rfcomm", peer=str(s.getpeername()))
     try:
-        return exchange(s, args.timeout)
+        return run_exchange(s)
     finally:
         s.close()
 

@@ -7,6 +7,8 @@ source "$ROOT/scripts/lab_host_lib.sh"
 HOLD_S="${HOLD_S:-60}"
 OUT="${OUT:-/tmp/idrivesim-eligibility-hold.json}"
 
+# Re-pin CoD before hold — BlueZ/pipewire often flips hci2 to 0x4c0104 (A2DP).
+lab_ssh "hciconfig hci2 class ${HU_COD:-0x340408} >/dev/null 2>&1 || true"
 scp -q -o BatchMode=yes "$ROOT/scripts/_eligibility_hold_remote.py" "$BT_HOST_SSH:/tmp/_eligibility_hold_remote.py"
 lab_ssh "python3 /tmp/_eligibility_hold_remote.py --hold $HOLD_S --out $OUT"
 scp -q -o BatchMode=yes "$BT_HOST_SSH:$OUT" "$OUT"

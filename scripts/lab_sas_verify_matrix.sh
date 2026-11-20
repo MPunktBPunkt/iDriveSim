@@ -80,6 +80,51 @@ run_tcp observe 1 sas_login_ok_tx
 # Strict + minimal fake-phone cert/sig → MISSING → LastEvent sas_login_missing_cert_or_sig
 run_tcp strict 0 sas_login_missing_cert_or_sig
 
+# Signed TCP: Observe/Strict should reach VALID
+note "TCP Observe + sas-signed (expect verify=VALID)"
+dir="$LOG_ROOT/observe-signed-tcp-$STAMP"
+set +e
+LOG_DIR="$dir" SAS_VERIFY=observe SAS_SIGNED=1 PROFILE=etch SMOKE_TIMEOUT=60 \
+  bash "$ROOT/scripts/smoke_rfcomm_bcl.sh" >"/tmp/sas-matrix-observe-signed.log" 2>&1
+rc=$?
+set -e
+run=$(find "$dir" -mindepth 1 -maxdepth 1 -type d | head -1 || true)
+ok=1
+if [[ "$rc" -ne 0 || -z "$run" ]]; then ok=0; fi
+if [[ -n "$run" ]] && ! grep -q '"verify":"VALID"' "$run/sas.jsonl"; then
+  echo "  FAIL: no verify=VALID in $run/sas.jsonl" >&2
+  grep 'sas_login' "$run/sas.jsonl" >&2 || true
+  ok=0
+fi
+if [[ "$ok" -eq 1 ]]; then
+  pass=$((pass + 1)); echo "observe_signed=pass" >>"$REPORT.lines"; echo "  PASS observe_signed"
+else
+  fail=$((fail + 1)); echo "observe_signed=fail" >>"$REPORT.lines"; echo "  FAIL observe_signed" >&2
+  tail -20 /tmp/sas-matrix-observe-signed.log >&2 || true
+fi
+
+note "TCP Strict + sas-signed (expect AUTHENTICATED + VALID)"
+dir="$LOG_ROOT/strict-signed-tcp-$STAMP"
+set +e
+LOG_DIR="$dir" SAS_VERIFY=strict SAS_SIGNED=1 PROFILE=etch SMOKE_TIMEOUT=60 \
+  bash "$ROOT/scripts/smoke_rfcomm_bcl.sh" >"/tmp/sas-matrix-strict-signed.log" 2>&1
+rc=$?
+set -e
+run=$(find "$dir" -mindepth 1 -maxdepth 1 -type d | head -1 || true)
+ok=1
+if [[ "$rc" -ne 0 || -z "$run" ]]; then ok=0; fi
+if [[ -n "$run" ]] && ! grep -q '"verify":"VALID"' "$run/sas.jsonl"; then
+  echo "  FAIL: no verify=VALID" >&2
+  grep 'sas_login' "$run/sas.jsonl" >&2 || true
+  ok=0
+fi
+if [[ "$ok" -eq 1 ]]; then
+  pass=$((pass + 1)); echo "strict_signed=pass" >>"$REPORT.lines"; echo "  PASS strict_signed"
+else
+  fail=$((fail + 1)); echo "strict_signed=fail" >>"$REPORT.lines"; echo "  FAIL strict_signed" >&2
+  tail -20 /tmp/sas-matrix-strict-signed.log >&2 || true
+fi
+
 # RFCOMM Observe with bt-analyzer phone (full cert/sig path)
 if systemctl is-active --quiet 2>/dev/null; then :; fi
 note "RFCOMM Observe (btaz phone)"

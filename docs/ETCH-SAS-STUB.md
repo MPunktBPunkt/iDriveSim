@@ -80,8 +80,14 @@ PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh   # TCP: cert→login→caps→CDS
 # Observe / Strict + multi-file event logs:
 LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=observe PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
 LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=strict  PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+# Signed VALID path (fake-phone PEM + PKCS#1 DigestInfo-MD5 Prehashed):
+LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=observe SAS_SIGNED=1 PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+LOG_DIR=/tmp/idrivesim-events SAS_VERIFY=strict  SAS_SIGNED=1 PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+LOG_ROOT=/tmp/idrivesim-events bash scripts/lab_sas_verify_matrix.sh
 # RFCOMM bt-analyzer phone:
 SAS_VERIFY=observe LOG_DIR=/tmp/idrivesim-events bash scripts/lab_btaz_phone_rfcomm.sh
+dotnet test tests/iDriveSim.Bcl.Tests            # includes SasPad / SasVerify / AuthState
+```
 
 ### Event log layout (`--log-dir DIR`)
 
@@ -97,8 +103,6 @@ Each listen run creates `DIR/<runId>/`:
 | `sas.jsonl` | SAS FSM: challenge / login / verify / auth |
 
 Line format (UTC ISO-8601): `{"ts":"2026-11-20T14:57:00.1234567Z","event":"sas_login_ok_tx","chal":"…","verify":"VALID",…}`
-dotnet test tests/iDriveSim.Bcl.Tests            # includes SasPad / SasVerify / AuthState
-```
 
 Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `verify=` on `etch_tx`.
 

@@ -24,8 +24,9 @@ dotnet run --project src/iDriveSim.Cli -c Release -- listen --transport bluez
 bash scripts/smoke_rfcomm_bcl.sh
 # solo regression (unit + switch + TCP + eligibility + bt-analyzer RFCOMM phone):
 bash scripts/lab_solo_regression.sh
-# SAS Observe/Strict + multi-file event logs:
+# SAS Observe/Strict + signed VALID + multi-file event logs:
 LOG_DIR=/tmp/idrivesim-events bash scripts/lab_sas_verify_matrix.sh
+# signed TCP only: SAS_SIGNED=1 SAS_VERIFY=observe|strict PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
 ```
 
 See `docs/bluez-host-bridge.md`. Host: `192.168.178.108`, RFCOMM ch 6, HU TCP `38306`, lab phone TCP `38307`.

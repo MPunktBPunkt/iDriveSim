@@ -71,6 +71,8 @@ lab_ensure_idrivesim_roles() {
       >/tmp/idrivesim-pair-agent.log 2>&1 &
     systemctl restart idrivesim-rfcomm-bridge.service
     sleep 1
+    # BlueZ/pipewire can flip CoD — re-pin after bridge start
+    hciconfig hci2 class 0x340408 || true
     systemctl is-active idrivesim-rfcomm-bridge.service
     bluetoothctl list
     hciconfig hci2 class

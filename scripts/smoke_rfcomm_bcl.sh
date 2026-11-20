@@ -9,6 +9,7 @@ HOST="${BT_HOST_SSH:-root@192.168.178.108}"
 TIMEOUT="${SMOKE_TIMEOUT:-60}"
 PROFILE="${PROFILE:-etch}"
 SAS_VERIFY="${SAS_VERIFY:-accept-any}"
+SAS_SIGNED="${SAS_SIGNED:-0}"
 LOG_DIR="${LOG_DIR:-}"
 
 cd "$ROOT"
@@ -71,9 +72,13 @@ fi
 
 scp -q -o BatchMode=yes "$ROOT/scripts/bt_host_fake_phone.py" "$HOST:/opt/idrivesim/bt_host_fake_phone.py"
 PHONE_LOG=$(mktemp)
+PHONE_ARGS=(--mode tcp --port 38307 --profile "$PROFILE" --timeout 25)
+if [[ "$SAS_SIGNED" == "1" || "$SAS_SIGNED" == "true" ]]; then
+  PHONE_ARGS+=(--sas-signed)
+fi
 set +e
 ssh -o BatchMode=yes "$HOST" \
-  "python3 /opt/idrivesim/bt_host_fake_phone.py --mode tcp --port 38307 --profile $PROFILE --timeout 25" \
+  "python3 /opt/idrivesim/bt_host_fake_phone.py ${PHONE_ARGS[*]}" \
   | tee "$PHONE_LOG"
 PHONE_RC=${PIPESTATUS[0]}
 set -e
