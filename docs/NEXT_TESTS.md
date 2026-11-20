@@ -27,8 +27,18 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests
 11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP fake phone.
 
-## Out of scope until field auth
+## Out of scope until field auth (Gate B)
 
-- Real F20 APP_AUTH / PKCS7 accept (bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md`)
+- Real F20 APP_AUTH / PKCS7 accept — bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md` /
+  `SAS_STATUS_CRYPTO_CLOSED_20261120.md` (crypto CLOSED; F20 credential accept OPEN)
 - Full 5306-B capabilities body / resource upload plan
 - Replacing phone AAIdrive with full phone-sim against real HU
+- Standalone signer (no PKCS#12 unwrap); VIN→key rejected
+
+## Cross-repo note
+
+idrivesim benefits from bt-analyzer SAS knowledge for **correct reply hashes /
+ports / challenge length** and for knowing what a real login *would* look like.
+It does **not** need the private key for lab green-path. hu-probe/pidrive use the
+same Control Plane as a **CDS oracle** for MSC GATE-01 (USB↔CDS U1) — separate
+from this stub.

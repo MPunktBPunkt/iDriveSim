@@ -1,7 +1,15 @@
 # Etch / SAS / CDS stub (lab)
 
 Port of bt-analyzer `tools/bcl_etch_stub.py` stage **`f20_full`** into
-`iDriveSim.Bcl.Etch.EtchSasStub`. Lab only — no RSA / PKCS7 verification.
+`iDriveSim.Bcl.Etch.EtchSasStub`. Lab only — **no** RSA / PKCS7 verification
+(accepts any cert; VOID login OK).
+
+**Upstream crypto (2026-11-20, bt-analyzer):** real MyBMW wire formula is
+`pad=MD5(0x02000000)` → XOR challenge → MD5 → RSA-4096 PKCS#1 v1.5 DigestInfo-MD5;
+RSA-VERIFY 8/8 against TouchCommand APP_AUTH leaf. This stub does **not**
+implement that — it only exercises the Etch/RHMI/CDS state machine for lab phones.
+Field Gate B = F20 acceptance of authorized credentials (not this stub).
+Canonical: `esp32.bt-analyzer` `docs/analysis/SAS_STATUS_CRYPTO_CLOSED_20261120.md`.
 
 ## Behaviour
 
