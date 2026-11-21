@@ -88,6 +88,33 @@ public sealed class HuRuntime
                 ScreenIds.MediaFmStations => FmStationListScreenProjector.Project(_state),
                 ScreenIds.MediaNowPlaying when _state.Media.NowPlaying is not null =>
                     MediaNowPlayingScreenProjector.Project(_state),
+                ScreenIds.SpotifyNowPlaying or ScreenIds.SpotifyRoot =>
+                    SpotifyNowPlayingScreenProjector.Project(_state),
+                ScreenIds.SpotifyApps or ScreenIds.SpotifyBrowse
+                    or ScreenIds.SpotifyActions or ScreenIds.SpotifyShuffle =>
+                    SpotifySubmenuScreenProjector.Project(_state),
+                ScreenIds.YoutubeNowPlaying => ConnectedAppShellScreenProjector.Project(
+                    _state,
+                    ScreenIds.YoutubeNowPlaying,
+                    "YouTube",
+                    "YouTube",
+                    ConnectedAppShellScreenProjector.YoutubeNav,
+                    "youtube.nav.now",
+                    EvidenceMetadata.Field(
+                        "Pictures/media-radio-screen-mirroring-auswahl.jpg",
+                        notes: "YouTube AAIdrive shell (Partial)")),
+                ScreenIds.YoutubeBrowse => ProjectYoutubeBrowse(),
+                ScreenIds.BluetoothMedia => ConnectedAppShellScreenProjector.Project(
+                    _state,
+                    ScreenIds.BluetoothMedia,
+                    "Bluetooth",
+                    "Bluetooth",
+                    ConnectedAppShellScreenProjector.BluetoothNav,
+                    "bluetooth.nav.now",
+                    EvidenceMetadata.Field(
+                        "Pictures/media-radio-screen-mirroring-auswahl.jpg",
+                        notes: "Bluetooth AAIdrive shell (Partial)")),
+                ScreenIds.BluetoothMediaDevices => ProjectBluetoothMediaDevices(),
                 ScreenIds.BluetoothConnecting => BluetoothConnectingScreenProjector.Project(_state),
                 ScreenIds.BluetoothNewDeviceHint => NewDeviceDisconnectHintScreenProjector.Project(_state),
                 ScreenIds.MediaDevices => ManageDevicesScreenProjector.Project(_state),
@@ -326,6 +353,26 @@ public sealed class HuRuntime
             ScreenIds.HomeTiles => _state.Home.Tiles
                 .Select(t => (t.Id, true, true))
                 .ToList(),
+            ScreenIds.SpotifyNowPlaying or ScreenIds.SpotifyRoot =>
+                SpotifyNowPlayingScreenProjector.CreateNavItems(_state.Media.NowPlaying)
+                    .Where(i => i.Selectable)
+                    .Select(i => (i.Id, i.Enabled, i.Selectable))
+                    .ToList(),
+            ScreenIds.SpotifyApps or ScreenIds.SpotifyBrowse
+                or ScreenIds.SpotifyActions or ScreenIds.SpotifyShuffle =>
+                SpotifySubmenuScreenProjector.ListEntries(_state)
+                    .Select(i => (i.Id, i.Enabled, i.Selectable))
+                    .ToList(),
+            ScreenIds.YoutubeNowPlaying =>
+                ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.YoutubeNav),
+            ScreenIds.YoutubeBrowse => ProjectYoutubeBrowse().Items
+                .Select(i => (i.Id, i.Enabled, i.Selectable))
+                .ToList(),
+            ScreenIds.BluetoothMedia =>
+                ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.BluetoothNav),
+            ScreenIds.BluetoothMediaDevices => ProjectBluetoothMediaDevices().Items
+                .Select(i => (i.Id, i.Enabled, i.Selectable))
+                .ToList(),
             _ => null
         };
 
@@ -340,6 +387,59 @@ public sealed class HuRuntime
         if (_state.Navigation.CurrentScreenId == ScreenIds.MediaFmStations)
         {
             ActivateFmStation(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId is ScreenIds.SpotifyNowPlaying or ScreenIds.SpotifyRoot)
+        {
+            ActivateSpotifyNav(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId is ScreenIds.SpotifyApps or ScreenIds.SpotifyBrowse
+            or ScreenIds.SpotifyActions or ScreenIds.SpotifyShuffle)
+        {
+            ActivateSpotifySubmenu(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.YoutubeNowPlaying)
+        {
+            ActivateYoutubeNav(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.YoutubeBrowse)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                stateBefore: _state.Navigation.SelectedItemId,
+                trigger: action.ToString(),
+                reason: "YouTube browse item (Partial stub)",
+                payloadSummary: _state.Navigation.SelectedItemId,
+                implementation: ImplementationStatus.Partial);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothMedia)
+        {
+            ActivateBluetoothMediaNav(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothMediaDevices)
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                stateBefore: _state.Navigation.SelectedItemId,
+                trigger: action.ToString(),
+                reason: "Bluetooth media device list (Partial)",
+                payloadSummary: _state.Navigation.SelectedItemId,
+                implementation: ImplementationStatus.Partial);
             return;
         }
 
@@ -421,6 +521,39 @@ public sealed class HuRuntime
         if (string.Equals(source.Id, FakeMediaSourceProvider.FmId, StringComparison.Ordinal))
         {
             OpenFmStationList(action, source);
+            return;
+        }
+
+        if (string.Equals(source.Id, FakeMediaSourceProvider.SpotifyId, StringComparison.Ordinal))
+        {
+            OpenSpotifyNowPlaying(action);
+            return;
+        }
+
+        // Wire-registered PiDrive (am_registerApp) → Now Playing / menu shell, not BT pairing.
+        if (string.Equals(source.Id, FakeMediaSourceProvider.PiDriveId, StringComparison.Ordinal))
+        {
+            OpenNowPlaying(action, source);
+            return;
+        }
+
+        if (string.Equals(source.Id, FakeMediaSourceProvider.YoutubeId, StringComparison.Ordinal))
+        {
+            OpenConnectedAppShell(
+                action,
+                ScreenIds.YoutubeNowPlaying,
+                FakeMediaSourceProvider.YoutubeId,
+                "youtube.nav.now");
+            return;
+        }
+
+        if (string.Equals(source.Id, FakeMediaSourceProvider.BluetoothId, StringComparison.Ordinal))
+        {
+            OpenConnectedAppShell(
+                action,
+                ScreenIds.BluetoothMedia,
+                FakeMediaSourceProvider.BluetoothId,
+                "bluetooth.nav.now");
             return;
         }
 
@@ -744,6 +877,407 @@ public sealed class HuRuntime
             reason: $"Activate {source.Label} → metadata/now-playing",
             payloadSummary: nowPlaying.HeaderTitle,
             implementation: ImplementationStatus.Partial);
+    }
+
+    /// <summary>
+    /// FIELD Spotify shell (left menu + NP). Prefers live Music RHMI NP when present.
+    /// </summary>
+    private void OpenSpotifyNowPlaying(ControllerAction action)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var wireNp = _state.Media.NowPlaying;
+        var nowPlaying = wireNp is not null
+            && (string.Equals(wireNp.SourceId, FakeMediaSourceProvider.SpotifyId, StringComparison.Ordinal)
+                || string.Equals(wireNp.HeaderTitle, "Spotify", StringComparison.OrdinalIgnoreCase))
+            ? wireNp
+            : FakeNowPlayingProvider.ForSource(new MediaSource(
+                FakeMediaSourceProvider.SpotifyId,
+                "Spotify",
+                "spotify",
+                "source"));
+
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != ScreenIds.MediaSources)
+        {
+            stack = stack.Append(ScreenIds.MediaSources).ToList();
+        }
+
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = FakeMediaSourceProvider.SpotifyId,
+                NowPlaying = nowPlaying,
+                AaidriveConnected = true
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.SpotifyNowPlaying,
+                Stack = stack,
+                SelectedItemId = SpotifyNowPlayingScreenProjector.NavNowPlaying,
+                FocusIndex = 2,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.SpotifyNowPlaying,
+            trigger: action.ToString(),
+            reason: "Activate Spotify → left menu + Now Playing (FIELD)",
+            payloadSummary: $"{nowPlaying.Artist}|{nowPlaying.TrackTitle}",
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateSpotifyNav(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        if (string.Equals(id, SpotifyNowPlayingScreenProjector.NavBack, StringComparison.Ordinal))
+        {
+            NavigateBack(action);
+            return;
+        }
+
+        if (string.Equals(id, SpotifyNowPlayingScreenProjector.NavNowPlaying, StringComparison.Ordinal))
+        {
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                stateBefore: id,
+                trigger: action.ToString(),
+                reason: "Spotify Aktuelle Wiedergabe (shell)",
+                payloadSummary: id,
+                implementation: ImplementationStatus.Partial);
+            return;
+        }
+
+        var target = id switch
+        {
+            SpotifyNowPlayingScreenProjector.NavApps => ScreenIds.SpotifyApps,
+            SpotifyNowPlayingScreenProjector.NavBrowse => ScreenIds.SpotifyBrowse,
+            SpotifyNowPlayingScreenProjector.NavActions => ScreenIds.SpotifyActions,
+            SpotifyNowPlayingScreenProjector.NavShuffle => ScreenIds.SpotifyShuffle,
+            _ => null
+        };
+        if (target is null)
+        {
+            return;
+        }
+
+        OpenSpotifySubmenu(action, target);
+    }
+
+    private void OpenSpotifySubmenu(ControllerAction action, string screenId)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != ScreenIds.SpotifyNowPlaying)
+        {
+            stack = stack.Append(ScreenIds.SpotifyNowPlaying).ToList();
+        }
+
+        // Seed selection from projector defaults.
+        var probe = _state with
+        {
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = screenId,
+                Stack = stack,
+                SelectedItemId = null
+            }
+        };
+        var projected = SpotifySubmenuScreenProjector.Project(probe);
+        _state = _state with
+        {
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = screenId,
+                Stack = stack,
+                SelectedItemId = projected.SelectedItemId,
+                FocusIndex = 0,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: screenId,
+            trigger: action.ToString(),
+            reason: $"Spotify → {projected.Title}",
+            payloadSummary: string.Join(",", projected.Items.Select(i => i.Label).Take(6)),
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateSpotifySubmenu(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        // Selectable actions: acknowledge; meta rows no-op; no fake wire toggles.
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: id,
+            trigger: action.ToString(),
+            reason: "Spotify submenu item (local FIELD stub / live AM list)",
+            payloadSummary: id,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void OpenConnectedAppShell(
+        ControllerAction action,
+        string screenId,
+        string sourceId,
+        string defaultNavId)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var source = _state.Media.Sources.First(s =>
+            string.Equals(s.Id, sourceId, StringComparison.Ordinal));
+        var wireNp = _state.Media.NowPlaying;
+        var nowPlaying = wireNp is not null
+            && string.Equals(wireNp.SourceId, sourceId, StringComparison.Ordinal)
+            ? wireNp
+            : FakeNowPlayingProvider.ForSource(source);
+
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != ScreenIds.MediaSources)
+        {
+            stack = stack.Append(ScreenIds.MediaSources).ToList();
+        }
+
+        _state = _state with
+        {
+            Media = _state.Media with
+            {
+                ActiveSourceId = sourceId,
+                NowPlaying = nowPlaying,
+                AaidriveConnected = true
+            },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = screenId,
+                Stack = stack,
+                SelectedItemId = defaultNavId,
+                FocusIndex = 0,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: screenId,
+            trigger: action.ToString(),
+            reason: $"Activate {source.Label} → app shell + Now Playing",
+            payloadSummary: $"{nowPlaying.Artist}|{nowPlaying.TrackTitle}",
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateYoutubeNav(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        if (string.Equals(id, "youtube.nav.back", StringComparison.Ordinal))
+        {
+            NavigateBack(action);
+            return;
+        }
+
+        if (string.Equals(id, "youtube.nav.search", StringComparison.Ordinal)
+            || string.Equals(id, "youtube.nav.library", StringComparison.Ordinal)
+            || string.Equals(id, "youtube.nav.home", StringComparison.Ordinal))
+        {
+            OpenSimpleSubmenu(
+                action,
+                ScreenIds.YoutubeBrowse,
+                ScreenIds.YoutubeNowPlaying,
+                ProjectYoutubeBrowse());
+            return;
+        }
+
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: id,
+            trigger: action.ToString(),
+            reason: "YouTube Wiedergabe (shell)",
+            payloadSummary: id,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void ActivateBluetoothMediaNav(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        if (string.Equals(id, "bluetooth.nav.back", StringComparison.Ordinal))
+        {
+            NavigateBack(action);
+            return;
+        }
+
+        if (string.Equals(id, "bluetooth.nav.devices", StringComparison.Ordinal)
+            || string.Equals(id, "bluetooth.nav.settings", StringComparison.Ordinal))
+        {
+            OpenSimpleSubmenu(
+                action,
+                ScreenIds.BluetoothMediaDevices,
+                ScreenIds.BluetoothMedia,
+                ProjectBluetoothMediaDevices());
+            return;
+        }
+
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: id,
+            trigger: action.ToString(),
+            reason: "Bluetooth Wiedergabe (shell)",
+            payloadSummary: id,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private void OpenSimpleSubmenu(
+        ControllerAction action,
+        string screenId,
+        string parentScreenId,
+        ScreenModel projected)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != parentScreenId)
+        {
+            stack = stack.Append(parentScreenId).ToList();
+        }
+
+        _state = _state with
+        {
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = screenId,
+                Stack = stack,
+                SelectedItemId = projected.SelectedItemId,
+                FocusIndex = 0,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: screenId,
+            trigger: action.ToString(),
+            reason: $"App shell → {projected.Title}",
+            payloadSummary: string.Join(",", projected.Items.Select(i => i.Label).Take(6)),
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private ScreenModel ProjectYoutubeBrowse()
+    {
+        var evidence = EvidenceMetadata.Field(
+            "Pictures/media-radio-screen-mirroring-auswahl.jpg",
+            notes: "YouTube browse Partial (no FIELD innenseite)");
+        var items = new List<MenuItem>
+        {
+            new("youtube.browse.home", "Empfohlen", "nav", true, true, Icon: "youtube", Evidence: evidence),
+            new("youtube.browse.music", "Musik", "nav", true, true, Icon: "note", Evidence: evidence),
+            new("youtube.browse.subs", "Abos", "nav", true, true, Icon: "default", Evidence: evidence),
+            new("youtube.browse.wire", "RHMI YouTube-Listen nicht verdrahtet", "meta", true, false,
+                Evidence: EvidenceMetadata.Unknown("YouTube innenseite UNKNOWN")),
+        };
+        var np = _state.Media.NowPlaying;
+        if (np?.TrackTitle is not null
+            && string.Equals(np.SourceId, FakeMediaSourceProvider.YoutubeId, StringComparison.Ordinal))
+        {
+            items.Insert(0, new(
+                "youtube.browse.now",
+                np.TrackTitle,
+                "meta-track",
+                true,
+                false,
+                SecondaryLabel: np.Artist,
+                Icon: "track",
+                Evidence: np.Evidence ?? evidence));
+        }
+
+        var selected = _state.Navigation.SelectedItemId;
+        if (selected is null || items.All(i => i.Id != selected))
+        {
+            selected = items.First(i => i.Selectable).Id;
+        }
+
+        return new ScreenModel(
+            ScreenIds.YoutubeBrowse,
+            "YouTube",
+            "list",
+            ScreenIds.YoutubeNowPlaying,
+            items,
+            selected,
+            Status: "YouTube",
+            NavigationHints: new ScreenNavigationHints(ShowBack: true),
+            Evidence: evidence);
+    }
+
+    private ScreenModel ProjectBluetoothMediaDevices()
+    {
+        var evidence = EvidenceMetadata.Field(
+            "Pictures/media-radio-screen-mirroring-auswahl.jpg",
+            notes: "Bluetooth media helper shell (Partial)");
+        var devices = (_state.Media.Devices ?? FakeManageDevicesProvider.CreateDevices(null))
+            .Select(d => new MenuItem(
+                d.Id,
+                d.Label,
+                "device",
+                d.Enabled,
+                d.Selectable,
+                Icon: "bluetooth",
+                Evidence: evidence))
+            .ToList();
+        if (devices.Count == 0)
+        {
+            devices =
+            [
+                new("bluetooth.media.empty", "Keine Geräte", "meta", true, false, Evidence: evidence)
+            ];
+        }
+
+        devices.Add(new(
+            "bluetooth.media.wire",
+            "A2DP-Metadaten vom Phone wenn BCL Active",
+            "meta",
+            true,
+            false,
+            Evidence: EvidenceMetadata.Unknown("Bluetooth media metadata Partial")));
+
+        var selected = _state.Navigation.SelectedItemId;
+        if (selected is null || devices.All(i => i.Id != selected))
+        {
+            selected = devices.FirstOrDefault(i => i.Selectable)?.Id ?? devices[0].Id;
+        }
+
+        return new ScreenModel(
+            ScreenIds.BluetoothMediaDevices,
+            "Bluetooth",
+            "list",
+            ScreenIds.BluetoothMedia,
+            devices,
+            selected,
+            Status: "Bluetooth",
+            NavigationHints: new ScreenNavigationHints(ShowBack: true),
+            Evidence: evidence);
     }
 
     private void OpenManageDevices(ControllerAction action)
@@ -1147,6 +1681,35 @@ public sealed class HuRuntime
         ArgumentNullException.ThrowIfNull(nowPlaying);
         lock (_gate)
         {
+            var isSpotify = string.Equals(
+                nowPlaying.SourceId,
+                FakeMediaSourceProvider.SpotifyId,
+                StringComparison.Ordinal);
+            var nav = _state.Navigation;
+            // When wire NP arrives for Spotify and user is on Media list / generic NP, open Spotify shell.
+            if (isSpotify
+                && nav.CurrentScreenId is ScreenIds.MediaSources
+                    or ScreenIds.MediaNowPlaying
+                    or ScreenIds.SpotifyRoot
+                    or ScreenIds.SpotifyNowPlaying)
+            {
+                var stack = nav.Stack;
+                if (stack.Count == 0 || stack[^1] != ScreenIds.MediaSources)
+                {
+                    stack = stack.Append(ScreenIds.MediaSources).ToList();
+                }
+
+                nav = nav with
+                {
+                    CurrentScreenId = ScreenIds.SpotifyNowPlaying,
+                    Stack = stack,
+                    SelectedItemId = nav.CurrentScreenId is ScreenIds.SpotifyNowPlaying or ScreenIds.SpotifyRoot
+                        ? nav.SelectedItemId ?? SpotifyNowPlayingScreenProjector.NavNowPlaying
+                        : SpotifyNowPlayingScreenProjector.NavNowPlaying,
+                    ActiveArea = "media"
+                };
+            }
+
             _state = _state with
             {
                 Media = _state.Media with
@@ -1155,6 +1718,7 @@ public sealed class HuRuntime
                     ActiveSourceId = nowPlaying.SourceId,
                     AaidriveConnected = true
                 },
+                Navigation = nav,
                 LastUpdate = _clock.UtcNow
             };
 

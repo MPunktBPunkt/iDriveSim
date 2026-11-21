@@ -332,23 +332,33 @@ def main() -> int:
         if stop.is_set() or client is None:
             break
 
+        # Keep HU TCP across RFCOMM flaps. Phone often sends a 56-B DEADBEEF knock,
+        # closes RFCOMM, then re-opens SPP with real INIT. Closing TCP here forced
+        # iDriveSim to re-arm and raced the phone → AAIdrive green↔grey flicker.
         try:
-            conn, kind = accept_phone_peer(
-                adapter=adapter,
-                channel=args.channel,
-                phone_tcp_host=args.tcp_host,
-                phone_tcp_port=args.phone_tcp_port,
-                client=client,
-                stop=stop,
-                spp=spp,
-            )
-            if conn is not None:
-                log("piping", kind=kind)
+            flaps = 0
+            while not stop.is_set() and tcp_client_alive(client):
+                conn, kind = accept_phone_peer(
+                    adapter=adapter,
+                    channel=args.channel,
+                    phone_tcp_host=args.tcp_host,
+                    phone_tcp_port=args.phone_tcp_port,
+                    client=client,
+                    stop=stop,
+                    spp=spp,
+                )
+                if conn is None:
+                    break
+                log("piping", kind=kind, flap=flaps)
                 pipe_sockets(conn, client)
                 try:
                     conn.close()
                 except OSError:
                     pass
+                flaps += 1
+                if not tcp_client_alive(client):
+                    break
+                log("rfcomm_flap_rearm", flap=flaps, note="same HU TCP — waiting for next SPP")
         except OSError as exc:
             log("session_error", error=str(exc))
             time.sleep(1.0)

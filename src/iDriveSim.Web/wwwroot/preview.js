@@ -61,9 +61,9 @@ function renderScreen(screen) {
     listEl.innerHTML = "";
     emptyEl.hidden = false;
     backHintEl.hidden = true;
-    listEl.classList.remove("now-playing", "tiles");
+    listEl.classList.remove("now-playing", "tiles", "spotify-now-playing", "app-shell");
     stageEl?.classList.remove("stage-tiles");
-    huEl?.classList.remove("hu-tiles");
+    huEl?.classList.remove("hu-tiles", "hu-spotify");
     return;
   }
 
@@ -75,14 +75,18 @@ function renderScreen(screen) {
 
   listEl.innerHTML = "";
   const isNowPlaying = screen.layout === "now-playing";
+  const isAppShell = screen.layout === "app-shell" || screen.layout === "spotify-now-playing";
   const isTiles = screen.layout === "tiles";
   const isDialog = screen.layout === "dialog";
   listEl.classList.toggle("now-playing", isNowPlaying);
+  listEl.classList.toggle("app-shell", isAppShell);
+  listEl.classList.toggle("spotify-now-playing", isAppShell);
   listEl.classList.toggle("tiles", isTiles);
   listEl.classList.toggle("dialog", isDialog);
   stageEl?.classList.toggle("stage-tiles", isTiles);
   huEl?.classList.toggle("hu-tiles", isTiles);
   huEl?.classList.toggle("hu-dialog", isDialog);
+  huEl?.classList.toggle("hu-spotify", isAppShell);
 
   setPairingPoll(isDialog && screen.id === "bluetooth.connecting");
 
@@ -93,6 +97,11 @@ function renderScreen(screen) {
 
   if (isDialog && (screen.id === "bluetooth.connecting" || screen.id === "bluetooth.new-device-hint")) {
     renderBluetoothDialog(screen);
+    return;
+  }
+
+  if (isAppShell) {
+    renderSpotifyNowPlaying(screen);
     return;
   }
 
@@ -137,6 +146,34 @@ function renderScreen(screen) {
     li.querySelector(".label").textContent = item.label;
     listEl.appendChild(li);
   }
+}
+
+function renderSpotifyNowPlaying(screen) {
+  const nav = (screen.items ?? []).filter((i) => i.type === "nav");
+  const track = (screen.items ?? []).find((i) => i.type === "track");
+  const wrap = document.createElement("li");
+  wrap.className = "spotify-shell";
+  wrap.innerHTML = `
+    <ul class="spotify-nav"></ul>
+    <div class="spotify-np">
+      <div class="np-art"><span class="np-art-tag"></span></div>
+      <div class="np-artist"></div>
+      <div class="np-title"></div>
+    </div>
+  `;
+  const navEl = wrap.querySelector(".spotify-nav");
+  for (const item of nav) {
+    const li = document.createElement("li");
+    if (item.id === screen.selectedItemId) li.classList.add("selected");
+    li.innerHTML = `<span class="label"></span>`;
+    li.querySelector(".label").textContent = item.label;
+    navEl.appendChild(li);
+  }
+  wrap.querySelector(".np-art-tag").textContent = track?.status ?? "";
+  wrap.querySelector(".np-artist").textContent =
+    screen.subtitle ?? track?.secondaryLabel ?? "";
+  wrap.querySelector(".np-title").textContent = track?.label ?? "";
+  listEl.appendChild(wrap);
 }
 
 function capabilityIcons(metadata) {

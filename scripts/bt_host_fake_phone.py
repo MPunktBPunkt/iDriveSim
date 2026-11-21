@@ -6,8 +6,9 @@ Modes:
   --mode rfcomm  Connect RFCOMM from local adapter to HU adapter/channel
 
 Profiles:
-  --profile hs     INIT + peer HANDSHAKE only (default)
-  --profile etch   HS + SP4 + OPEN 5001/WD + OPEN 4004 + sas_certificate/login/caps
+  --profile hs      INIT + peer HANDSHAKE only (default)
+  --profile etch    HS + SP4 + OPEN 5001/WD + OPEN 4004 + sas_certificate/login/caps
+  --profile pidrive etch + am_create/am_registerApp(PiDrive) + Music NP setData 444–447
 
 Flags:
   --sas-signed     etch: send PEM cert + PKCS#1 MD5 signature (Observe/Strict VALID path)
@@ -16,6 +17,7 @@ Examples:
   python3 bt_host_fake_phone.py --mode tcp --port 38307
   python3 bt_host_fake_phone.py --mode tcp --profile etch --port 38307
   python3 bt_host_fake_phone.py --mode tcp --profile etch --sas-signed --port 38307
+  python3 bt_host_fake_phone.py --mode tcp --profile pidrive --port 38307 --hold 20
   python3 bt_host_fake_phone.py --mode rfcomm --from C8:C9:A3:CB:7B:0A --to C8:C9:A3:CB:37:96 --channel 6
 """
 
@@ -34,7 +36,16 @@ DEST_ETCH, DEST_WD = 4004, 5001
 WD_PING = bytes.fromhex("13371337")
 APP_AUTH_PAD_U32 = 0x02000000
 
-# Apache Etch sdbm hashes (seed 5381) — BMWRemoting
+PIDRIVE_PACKAGE = "me.pidrive.app"
+PIDRIVE_NAME = "PiDrive"
+# Field Handle-23 Music spine (B3) — lab seed marks handle 23 as music.
+MUSIC_HANDLE = 23
+MUSIC_MODEL_SOURCE = 444
+MUSIC_MODEL_ARTIST = 445
+MUSIC_MODEL_ALBUM = 446
+MUSIC_MODEL_TITLE = 447
+
+# Apache Etch sdbm hashes (seed 5381) — BMWRemoting FQN for methods
 H_SAS_CERT = 0x304BA8BB
 H_SAS_LOGIN = 0x7E002A4D
 H_RHMI_CAPS = 0x06688121
@@ -48,6 +59,20 @@ H_RESULT_SAS_LOGIN = 0xA6B0FFCA
 H_RESULT_CAPS = 0x19481364
 H_RESULT_CDS_GET = 0xCD863443
 H_CDS_EVENT = 0xAE0D3D69
+H_AM_CREATE = 0xABB8BE4D
+H_RESULT_AM_CREATE = 0xD46993CA
+H_AM_REGISTER = 0x714679AD
+H_RESULT_AM_REGISTER = 0xE52B6070
+H_RHMI_SET_DATA = 0x5485CD21
+H_RESULT_RHMI_SET_DATA = 0x9358A564
+H_RESULT_FIELD = 0x8104FDC2  # etch_hash("result")
+H_MODEL_ID = 0x896FEF7F
+H_VALUE = 0x38849BAC
+H_ID = 0x5A24FCC0
+H_NAME = 0xE5879D30
+H_CATEGORY = 0x39E94503
+H_APP_ID = 0x61D33EF7
+H_APP_NAME = 0x914A33E7
 
 
 def log(event: str, **fields) -> None:
@@ -158,6 +183,85 @@ def etch_cds_get_property(property_name: str, handle: int, msg_id: int) -> bytes
     return etch_wrap(body)
 
 
+def etch_field(field_hash: int, value: bytes) -> bytes:
+    return b"\x86" + struct.pack(">I", field_hash) + value
+
+
+def etch_encode_handle(handle: int) -> bytes:
+    if 0 <= handle <= 31:
+        return bytes([handle])
+    return etch_encode_int(handle)
+
+
+def etch_top_struct(type_hash: int, fields: list[tuple[int, bytes]], msg_id: int | None = None) -> bytes:
+    parts: list[bytes] = []
+    n = len(fields) + (1 if msg_id is not None else 0)
+    if msg_id is not None:
+        parts.append(etch_field(H_MSG_ID, b"\x87" + struct.pack(">q", msg_id)))
+    for fh, val in fields:
+        parts.append(etch_field(fh, val))
+    body = b"\x03\x86" + struct.pack(">I", type_hash) + etch_encode_int(n) + b"".join(parts) + b"\x81"
+    return etch_wrap(body)
+
+
+def etch_am_create(msg_id: int) -> bytes:
+    return etch_top_struct(H_AM_CREATE, [], msg_id=msg_id)
+
+
+def etch_am_register_pidrive(am_handle: int, msg_id: int) -> bytes:
+    return etch_top_struct(
+        H_AM_REGISTER,
+        [
+            (H_HANDLE, etch_encode_handle(am_handle)),
+            (H_ID, etch_encode_string(PIDRIVE_PACKAGE)),
+            (H_NAME, etch_encode_string(PIDRIVE_NAME)),
+            (H_CATEGORY, etch_encode_string("Multimedia")),
+            (H_APP_ID, etch_encode_string(PIDRIVE_PACKAGE)),
+            (H_APP_NAME, etch_encode_string(PIDRIVE_NAME)),
+        ],
+        msg_id=msg_id,
+    )
+
+
+def etch_rhmi_set_data(handle: int, model_id: int, value: str, msg_id: int) -> bytes:
+    return etch_top_struct(
+        H_RHMI_SET_DATA,
+        [
+            (H_HANDLE, etch_encode_handle(handle)),
+            (H_MODEL_ID, etch_encode_int(model_id)),
+            (H_VALUE, etch_encode_string(value)),
+        ],
+        msg_id=msg_id,
+    )
+
+
+def extract_create_handle(buf: bytes, result_hash: int) -> int | None:
+    """Parse int result from *_create reply (field hash 'result')."""
+    for _cmd, _s, _d, payload in parse_frames(buf):
+        if etch_type_hash(payload) != result_hash:
+            continue
+        if len(payload) < 14 or payload[:4] != b"\xde\xad\xbe\xef":
+            continue
+        body = payload[8:]
+        needle = b"\x86" + struct.pack(">I", H_RESULT_FIELD)
+        idx = body.find(needle)
+        if idx < 0:
+            continue
+        pos = idx + 5
+        if pos >= len(body):
+            continue
+        tag = body[pos]
+        if tag <= 31:
+            return tag
+        if tag == 0x84 and pos + 1 < len(body):
+            return struct.unpack_from(">b", body, pos + 1)[0]
+        if tag == 0x85 and pos + 2 < len(body):
+            return struct.unpack_from(">h", body, pos + 1)[0]
+        if tag == 0x86 and pos + 4 < len(body):
+            return struct.unpack_from(">i", body, pos + 1)[0]
+    return None
+
+
 def recv_until(sock: socket.socket, want: int, deadline: float) -> bytes:
     buf = b""
     while time.time() < deadline and len(buf) < want:
@@ -232,7 +336,14 @@ def exchange_hs(sock: socket.socket, timeout: float) -> int:
     return 0
 
 
-def exchange_etch(sock: socket.socket, timeout: float, sas_signed: bool = False) -> int:
+def exchange_etch(
+    sock: socket.socket,
+    timeout: float,
+    sas_signed: bool = False,
+    *,
+    pidrive: bool = False,
+    hold: float = 0.0,
+) -> int:
     sock.settimeout(timeout)
     sock.sendall(INIT)
     log("sent_init")
@@ -359,20 +470,105 @@ def exchange_etch(sock: socket.socket, timeout: float, sas_signed: bool = False)
     wd_echo = any(c == CMD_DATA and d == src and s == DEST_WD for c, s, d, p in parse_frames(after_wd))
     log("wd_echo_after_etch", ok=wd_echo, n=len(after_wd))
 
-    log("done", ok=True, profile="etch")
+    if not pidrive:
+        log("done", ok=True, profile="etch")
+        return 0
+
+    # --- PiDrive AM + Music NP spine (lab first product step) ---
+    msg_id = 5
+    sock.sendall(bcl(CMD_DATA, src, DEST_ETCH, etch_am_create(msg_id)))
+    log("sent_am_create", msg_id=msg_id)
+    after_am = drain(sock, 1.5)
+    am_hashes = [
+        etch_type_hash(p) for c, s, d, p in parse_frames(after_am) if c == CMD_DATA and d == DEST_ETCH
+    ]
+    log(
+        "rx_after_am_create",
+        n=len(after_am),
+        etch_hashes=[f"0x{h:08x}" for h in am_hashes if h is not None],
+    )
+    am_handle = extract_create_handle(after_am, H_RESULT_AM_CREATE) or 10
+    log("am_handle", handle=am_handle)
+
+    msg_id += 1
+    sock.sendall(bcl(CMD_DATA, src, DEST_ETCH, etch_am_register_pidrive(am_handle, msg_id)))
+    log(
+        "sent_am_registerApp",
+        name=PIDRIVE_NAME,
+        package=PIDRIVE_PACKAGE,
+        category="Multimedia",
+        handle=am_handle,
+    )
+    after_reg = drain(sock, 1.5)
+    reg_hashes = [
+        etch_type_hash(p) for c, s, d, p in parse_frames(after_reg) if c == CMD_DATA and d == DEST_ETCH
+    ]
+    log(
+        "rx_after_am_registerApp",
+        n=len(after_reg),
+        etch_hashes=[f"0x{h:08x}" for h in reg_hashes if h is not None],
+        void_ok=H_RESULT_AM_REGISTER in (reg_hashes or []),
+    )
+    if H_RESULT_AM_REGISTER not in (reg_hashes or []):
+        log("missing_am_register_void", ok=False)
+        return 9
+
+    # Music NP spine on Field handle 23 (seeded as …music in BehavioralSim)
+    spine = (
+        (MUSIC_MODEL_SOURCE, PIDRIVE_NAME),
+        (MUSIC_MODEL_ARTIST, "PiDrive Menu"),
+        (MUSIC_MODEL_ALBUM, "Lab Test"),
+        (MUSIC_MODEL_TITLE, "RHMI Field Probe"),
+    )
+    for model_id, value in spine:
+        msg_id += 1
+        sock.sendall(
+            bcl(CMD_DATA, src, DEST_ETCH, etch_rhmi_set_data(MUSIC_HANDLE, model_id, value, msg_id))
+        )
+        log("sent_rhmi_setData", handle=MUSIC_HANDLE, modelId=model_id, value=value)
+        after_sd = drain(sock, 0.8)
+        sd_hashes = [
+            etch_type_hash(p)
+            for c, s, d, p in parse_frames(after_sd)
+            if c == CMD_DATA and d == DEST_ETCH
+        ]
+        log(
+            "rx_after_setData",
+            modelId=model_id,
+            void_ok=H_RESULT_RHMI_SET_DATA in (sd_hashes or []),
+            etch_hashes=[f"0x{h:08x}" for h in sd_hashes if h is not None],
+        )
+
+    # Hold pipe so Web projection / UI can observe Active + am_reg
+    hold_s = max(0.0, float(hold))
+    if hold_s > 0:
+        log("holding", seconds=hold_s)
+        end = time.time() + hold_s
+        while time.time() < end:
+            sock.sendall(bcl(CMD_DATA, src, DEST_WD, WD_PING))
+            drain(sock, min(1.0, max(0.2, end - time.time())))
+            time.sleep(min(2.0, max(0.0, end - time.time())))
+
+    log("done", ok=True, profile="pidrive", am_handle=am_handle, hold=hold_s)
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=("tcp", "rfcomm"), default="tcp")
-    ap.add_argument("--profile", choices=("hs", "etch"), default="hs")
+    ap.add_argument("--profile", choices=("hs", "etch", "pidrive"), default="hs")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=38307)
     ap.add_argument("--from", dest="src", default="")
     ap.add_argument("--to", dest="dst", default="")
     ap.add_argument("--channel", type=int, default=6)
     ap.add_argument("--timeout", type=float, default=15.0)
+    ap.add_argument(
+        "--hold",
+        type=float,
+        default=15.0,
+        help="pidrive: seconds to keep BCL Active after register/setData (default 15)",
+    )
     ap.add_argument(
         "--sas-signed",
         action="store_true",
@@ -381,8 +577,16 @@ def main() -> int:
     args = ap.parse_args()
 
     def run_exchange(sock: socket.socket) -> int:
-        if args.profile == "etch":
-            return exchange_etch(sock, args.timeout, sas_signed=args.sas_signed)
+        if args.profile in ("etch", "pidrive"):
+            # pidrive needs headroom for AM/RHMI + hold
+            timeout = args.timeout if args.profile == "etch" else max(args.timeout, args.hold + 25.0)
+            return exchange_etch(
+                sock,
+                timeout,
+                sas_signed=args.sas_signed,
+                pidrive=args.profile == "pidrive",
+                hold=args.hold if args.profile == "pidrive" else 0.0,
+            )
         return exchange_hs(sock, args.timeout)
 
     if args.mode == "tcp":

@@ -16,6 +16,63 @@ public class RhmiBehavioralSimulatorTests
     }
 
     [Fact]
+    public void AmAppCatalog_Register_upserts_by_package_or_name()
+    {
+        var catalog = new AmAppCatalog();
+        catalog.Register(new("Google", "OnlineServices", "com.google.android.googlequicksearchbox", 1));
+        catalog.Register(new("Google", "OnlineServices", "com.google.android.googlequicksearchbox", 2));
+        catalog.Register(new("Amazon Alexa", "OnlineServices", "com.amazon.dee.app", null));
+        catalog.Register(new("Amazon Alexa", "OnlineServices", "com.amazon.dee.app", 9));
+        catalog.Apps.Should().HaveCount(2);
+        catalog.Apps[0].Field5.Should().Be(2);
+        catalog.Apps[1].Field5.Should().Be(9);
+    }
+
+    [Fact]
+    public void Music_NP_spine_ok_without_model_444_source()
+    {
+        var music = new RhmiMusicState
+        {
+            Artist = "3 Doors Down",
+            Title = "Kryptonite"
+        };
+        music.HasMinimalNowPlayingSpine().Should().BeTrue();
+        music.Source.Should().BeNull();
+    }
+
+    [Fact]
+    public void AmRegisterAppDecoder_rejects_binary_name_fragments()
+    {
+        // Craft printable "qFy" between non-printables — must not become an app name.
+        var junk = System.Text.Encoding.ASCII.GetBytes("qFy");
+        var buf = new byte[32 + junk.Length];
+        BitConverter.TryWriteBytes(buf.AsSpan(0), EtchHashes.AmRegisterApp);
+        junk.CopyTo(buf.AsSpan(16));
+        AmRegisterAppDecoder.TryDecode(buf).Should().BeNull();
+    }
+
+    [Fact]
+    public void AmRegisterAppDecoder_accepts_pidrive_wire_shape()
+    {
+        var pkt = EtchCodec.EncodeTopStruct(
+            EtchHashes.AmRegisterApp,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(10, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(11)),
+                (EtchSdbm.Hash("id"), EtchCodec.EncodeString("me.pidrive.app")),
+                (EtchSdbm.Hash("name"), EtchCodec.EncodeString("PiDrive")),
+                (EtchSdbm.Hash("category"), EtchCodec.EncodeString("Multimedia")),
+                (EtchSdbm.Hash("appId"), EtchCodec.EncodeString("me.pidrive.app")),
+                (EtchSdbm.Hash("appName"), EtchCodec.EncodeString("PiDrive")),
+            ]);
+        var app = AmRegisterAppDecoder.TryDecode(pkt);
+        app.Should().NotBeNull();
+        app!.Name.Should().Be("PiDrive");
+        app.Package.Should().Be("me.pidrive.app");
+        app.Category.Should().Be("Multimedia");
+    }
+
+    [Fact]
     public void Handle_23_is_music_application()
     {
         var apps = new RhmiApplicationRegistry();

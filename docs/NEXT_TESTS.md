@@ -91,9 +91,11 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
     # /health shows realBt=true; without REAL_BT=1 the Nearby timer stub remains.
     ```
     Peers: [`fixtures/lab_peers.json`](../fixtures/lab_peers.json). Fail/timeout → all peers stay under Bekannte Geräte.  
+19c. **Lab PiDrive AM register** — tcp-fake `bt_host_fake_phone --profile pidrive` → `am_registerApp(PiDrive)` + Music setData 444–447 → Media list + NP shell.  
+    ✅ **2026-11-21 PASS** — [`lab-results-20261121-pidrive-am-register.md`](lab-results-20261121-pidrive-am-register.md).  
 20. **One F20 Field probe** — minimal spine + synthetic `PiDrive` / `PiDrive Test` / `RHMI Field Probe`  
     Plan: [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md). BT research **frozen** until this.  
-21. **PiDrive own RHMI client** — only after sufficiency answer
+21. **PiDrive own RHMI client** — only after sufficiency answer (lab AM entry now proven)
 
 ## Out of scope (post Gate B / Lab NP PASS)
 

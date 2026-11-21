@@ -81,8 +81,10 @@ public sealed class RhmiMusicState
         }
     }
 
+    /// <summary>
+    /// Live AAIdrive often omits model 444 (source) while filling 445–447 continuously
+    /// (LAB_HOME_LIVE_DEEP_20261121). Artist+title is enough to project NP.
+    /// </summary>
     public bool HasMinimalNowPlayingSpine() =>
-        !string.IsNullOrEmpty(Source)
-        && !string.IsNullOrEmpty(Artist)
-        && !string.IsNullOrEmpty(Title);
+        !string.IsNullOrEmpty(Artist) && !string.IsNullOrEmpty(Title);
 }

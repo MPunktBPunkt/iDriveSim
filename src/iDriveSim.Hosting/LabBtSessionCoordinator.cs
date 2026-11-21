@@ -69,6 +69,12 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         _ = Task.Run(() => RunConnectAsync(gen, peerId, peerLabel, cts.Token), cts.Token);
     }
 
+    /// <summary>
+    /// Keep BCL listen armed so phone SPP can complete without an HU→phone ACL Press first.
+    /// </summary>
+    public Task EnsureListeningAsync(CancellationToken cancellationToken = default) =>
+        EnsureListenAsync(cancellationToken);
+
     public void CancelConnect()
     {
         Interlocked.Increment(ref _generation);
@@ -246,7 +252,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         var remote =
             $"test -f /opt/idrivesim/bt_host_fake_phone.py || exit 9; "
             + $"nohup python3 /opt/idrivesim/bt_host_fake_phone.py --mode tcp --port {_blueZOptions.PhoneTcpPort} "
-            + "--profile etch --timeout 40 > /tmp/idrivesim-lab-fake-phone.log 2>&1 & echo started";
+            + "--profile pidrive --timeout 60 --hold 25 > /tmp/idrivesim-lab-fake-phone.log 2>&1 & echo started";
         var (code, stdout, stderr) = await controller.RunRemoteAsync(remote, cancellationToken, 20_000)
             .ConfigureAwait(false);
         if (code != 0 || !stdout.Contains("started", StringComparison.Ordinal))
@@ -377,6 +383,25 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                         result.BytesIn,
                         result.BytesOut,
                         result.FramesReceived);
+
+                    // Knock-only flaps (56 B DEADBEEF, no INIT) close RFCOMM in ~3–10 s.
+                    // Re-arming TCP immediately races the phone reconnect storm → AAIdrive flicker.
+                    var knockOnly = result.BclState is BclSessionState.WaitInit or BclSessionState.WaitHandshake
+                        && result.BytesIn > 0
+                        && result.BytesIn <= 64
+                        && result.FramesReceived == 0;
+                    var briefActive = result.BclState == BclSessionState.Active
+                        && result.BytesIn > 0
+                        && result.BytesIn < 8_000;
+                    var backoffMs = knockOnly ? 4_000 : briefActive ? 2_500 : 750;
+                    if (knockOnly)
+                    {
+                        _log.LogInformation(
+                            "Knock-only session — backing off {Ms}ms before re-listen (phone must INIT)",
+                            backoffMs);
+                    }
+
+                    await Task.Delay(backoffMs, cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -385,7 +410,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 catch (Exception ex)
                 {
                     _log.LogWarning(ex, "BCL listen iteration failed; retrying");
-                    await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+                    await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {

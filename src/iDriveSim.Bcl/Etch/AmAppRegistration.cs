@@ -17,7 +17,28 @@ public sealed class AmAppCatalog
 
     public IReadOnlyList<AmAppRegistration> Apps => _apps;
 
-    public void Register(AmAppRegistration app) => _apps.Add(app);
+    /// <summary>
+    /// Upsert by package (preferred) or name. Phone re-sends <c>am_registerApp</c>
+    /// on reconnect / multi-setResource — naive append duplicates the Media/Radio list.
+    /// </summary>
+    public void Register(AmAppRegistration app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        for (var i = 0; i < _apps.Count; i++)
+        {
+            var existing = _apps[i];
+            var samePackage = !string.IsNullOrEmpty(app.Package)
+                && string.Equals(existing.Package, app.Package, StringComparison.Ordinal);
+            var sameName = string.Equals(existing.Name, app.Name, StringComparison.OrdinalIgnoreCase);
+            if (samePackage || (string.IsNullOrEmpty(app.Package) && sameName))
+            {
+                _apps[i] = app;
+                return;
+            }
+        }
+
+        _apps.Add(app);
+    }
 
     public void SeedB3FieldApps()
     {

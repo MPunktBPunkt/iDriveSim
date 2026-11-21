@@ -14,6 +14,7 @@ public static class AmRegisterAppDecoder
         "com.google.android.youtube",
         "io.bimmergestalt.idriveconnectaddons.screenmirror",
         "me.hufman.androidautoidrive.music",
+        "me.pidrive.app",
     ];
 
     private static readonly string[] KnownNames =
@@ -24,6 +25,7 @@ public static class AmRegisterAppDecoder
         "YouTube",
         "Screen Mirroring",
         "Spotify",
+        "PiDrive",
     ];
 
     private static readonly string[] KnownCategories =
@@ -55,11 +57,8 @@ public static class AmRegisterAppDecoder
 
         string? name = tokens.FirstOrDefault(t =>
             KnownNames.Any(n => string.Equals(n, t, StringComparison.OrdinalIgnoreCase)));
-        name ??= tokens.FirstOrDefault(t =>
-            t.Length is >= 3 and <= 40
-            && t.Any(char.IsLetter)
-            && !t.Contains('.', StringComparison.Ordinal)
-            && !KnownCategories.Contains(t, StringComparer.Ordinal));
+        // Fallback: title-like tokens only. Reject binary fragments (e.g. "qFy").
+        name ??= tokens.FirstOrDefault(IsPlausibleAppName);
 
         string? category = tokens.FirstOrDefault(t =>
             KnownCategories.Any(c => string.Equals(c, t, StringComparison.Ordinal)));
@@ -75,6 +74,13 @@ public static class AmRegisterAppDecoder
             Package: package,
             Field5: null);
     }
+
+    private static bool IsPlausibleAppName(string t) =>
+        t.Length is >= 4 and <= 40
+        && char.IsUpper(t[0])
+        && t.All(c => char.IsLetter(c) || c is ' ' or '-' or '&')
+        && !KnownCategories.Contains(t, StringComparer.Ordinal)
+        && !t.Contains('.', StringComparison.Ordinal);
 
     private static List<string> ExtractPrintableTokens(ReadOnlySpan<byte> msg, int minLen, int maxKeep)
     {

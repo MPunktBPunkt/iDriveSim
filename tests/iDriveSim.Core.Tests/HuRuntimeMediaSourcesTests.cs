@@ -7,6 +7,7 @@ using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Runtime;
 using iDriveSim.Core.Time;
+using iDriveSim.Core.Ui;
 
 namespace iDriveSim.Core.Tests;
 
@@ -237,6 +238,45 @@ public class HuRuntimeMediaSourcesTests
         runtime.Apply(ControllerAction.AaidriveDisconnected);
         runtime.State.Media.AaidriveConnected.Should().BeFalse();
         runtime.State.Media.Sources.Select(s => s.Label).Should().NotContain("Spotify");
+    }
+
+    [Fact]
+    public void Press_Spotify_opens_field_left_menu_now_playing_shell()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.Apply(ControllerAction.AaidriveConnected);
+        runtime.Apply(ControllerAction.Media);
+        // FM AM CD OnePlus ScreenMirroring Bluetooth Spotify = 6 CW
+        for (var i = 0; i < 6; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.SpotifyId);
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.SpotifyNowPlaying);
+        var screen = runtime.ProjectCurrentScreen();
+        screen.Should().NotBeNull();
+        screen!.Layout.Should().Be("app-shell");
+        screen.Items.Select(i => i.Label).Should().Contain(
+            "Apps", "Durchsuchen", "Aktuelle Wiedergabe", "Zurück");
+        screen.Items.Should().Contain(i => i.Type == "track" && i.Label!.Contains("dark", StringComparison.OrdinalIgnoreCase));
+        screen.Status.Should().Be("Spotify");
+
+        // Submenu must show content (not empty NotImplemented).
+        runtime.Apply(ControllerAction.RotateCounterClockwise); // to Apps (from Aktuelle Wiedergabe focus index 2)
+        // Focus Apps explicitly
+        while (runtime.State.Navigation.SelectedItemId != SpotifyNowPlayingScreenProjector.NavApps)
+        {
+            runtime.Apply(ControllerAction.RotateCounterClockwise);
+        }
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.SpotifyApps);
+        var apps = runtime.ProjectCurrentScreen();
+        apps!.Items.Should().NotBeEmpty();
+        apps.Items.Select(i => i.Label).Should().Contain("Spotify");
     }
 
     [Fact]

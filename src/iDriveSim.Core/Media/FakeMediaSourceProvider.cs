@@ -106,6 +106,8 @@ public static class FakeMediaSourceProvider
             "Phone-registered Connected Apps");
         var normalized = phoneApps
             .Select(a => a with { Evidence = a.Evidence ?? wireEvidence })
+            .GroupBy(a => a.Id, StringComparer.Ordinal)
+            .Select(g => g.First())
             .ToList();
 
         return
@@ -131,8 +133,17 @@ public static class FakeMediaSourceProvider
             "bluetooth" => "bluetooth",
             "google" => "google",
             "amazon alexa" => "alexa",
+            "pidrive" => "bluetooth-music",
             _ => category is "Multimedia" ? "multimedia" : "app"
         };
+        // Stable id for wire-registered PiDrive (package me.pidrive.app → app.me-pidrive-app).
+        if (string.Equals(name, "PiDrive", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(package, "me.pidrive.app", StringComparison.Ordinal))
+        {
+            id = PiDriveId;
+            icon = "bluetooth-music";
+        }
+
         return new MediaSource(id, name, icon, "source", Evidence: AaidriveEvidence);
     }
 }

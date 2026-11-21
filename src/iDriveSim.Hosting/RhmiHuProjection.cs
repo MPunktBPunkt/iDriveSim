@@ -21,7 +21,26 @@ public static class RhmiHuProjection
         {
             var sources = apps
                 .Select(a => FakeMediaSourceProvider.FromConnectedApp(a.Name, a.Package, a.Category))
+                .GroupBy(s => s.Id, StringComparer.Ordinal)
+                .Select(g => g.First())
                 .ToList();
+
+            // Spotify ≠ am_registerApp (B3); keep FIELD list entry while Music RHMI is alive.
+            if ((sim.MusicHandleCreated || sim.Music.HasMinimalNowPlayingSpine())
+                && sources.All(s => !string.Equals(s.Id, FakeMediaSourceProvider.SpotifyId, StringComparison.Ordinal)
+                    && !string.Equals(s.Label, "Spotify", StringComparison.OrdinalIgnoreCase)))
+            {
+                sources.Add(new MediaSource(
+                    FakeMediaSourceProvider.SpotifyId,
+                    "Spotify",
+                    "spotify",
+                    "source",
+                    Evidence: EvidenceMetadata.Measured(
+                        "Music RHMI (not AM)",
+                        0.85,
+                        "Spotify via Handle-23 / setData 445–447")));
+            }
+
             NowPlayingInfo? np = null;
             if (sim.Music.HasMinimalNowPlayingSpine())
             {
@@ -67,19 +86,28 @@ public static class RhmiHuProjection
 
     public static NowPlayingInfo ToNowPlaying(RhmiMusicState music)
     {
-        var sourceId = string.Equals(music.Source, "Spotify", StringComparison.OrdinalIgnoreCase)
-            ? FakeMediaSourceProvider.SpotifyId
-            : "app.music";
+        // Live captures often lack 444; Music RHMI + artist/title ⇒ treat as Spotify (B3).
+        // Lab PiDrive wire test sets 444="PiDrive".
+        var header = string.IsNullOrWhiteSpace(music.Source) ? "Spotify" : music.Source;
+        var sourceId = string.Equals(header, "PiDrive", StringComparison.OrdinalIgnoreCase)
+            ? FakeMediaSourceProvider.PiDriveId
+            : string.Equals(header, "Spotify", StringComparison.OrdinalIgnoreCase)
+                ? FakeMediaSourceProvider.SpotifyId
+                : "app.music";
         return new NowPlayingInfo(
             SourceId: sourceId,
-            HeaderTitle: music.Source ?? "Music",
-            StatusLine: music.Playing ? "Playing" : null,
+            HeaderTitle: header,
+            StatusLine: music.Playing ? "Playing" : header,
             Artist: music.Artist,
             TrackTitle: music.Title,
-            ArtworkTag: music.Progress is double p ? $"{p:0%}" : null,
+            ArtworkTag: music.Progress is double p
+                ? $"{p:0%}"
+                : music.Position is not null && music.Duration is not null
+                    ? $"{music.Position}/{music.Duration}"
+                    : null,
             Evidence: EvidenceMetadata.Measured(
                 "B3 Handle-23 Music NP spine",
                 0.9,
-                "RHMI setData 444–447"));
+                "RHMI setData 445–447 (444 optional live)"));
     }
 }
