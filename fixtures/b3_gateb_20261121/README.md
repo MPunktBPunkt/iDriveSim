@@ -43,3 +43,12 @@ Observed ≠ Required
 
 Log-replay and behavioral simulation stay separate. This fixture proves what the
 HU *did* after SAS login — not every internal HU rule.
+
+## Lab validation (Dual-ESP)
+
+Minimal spine **LAB CLOSED** via bt-analyzer `d4c1281`
+(`LAB_MUSIC_NP_SPINE_SEQ_DUAL_20261121T133709Z`). First fail proved 92 KB
+`setResource` is a **simulator/lab RFCOMM lifecycle** hazard — document as LAB
+FACT only; see `docs/lab-results-2026-11-21-music-np-spine.md`.
+
+Next: F20 sufficiency (`docs/F20-RHMI-SUFFICIENCY.md`), not more BT RE.

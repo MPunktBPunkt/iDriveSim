@@ -131,8 +131,9 @@ Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `ver
 ## Still out of scope (lab stub)
 
 - ~~Field APP_AUTH / F20 credential accept (Gate B)~~ → **CLOSED** in bt-analyzer Field B3 2026-11-21 (not in this stub)
-- ~~B3 Music NP spine / resource cache model~~ → **PARTIAL** in `RhmiBehavioralSimulator` + golden fixture
+- ~~B3 Music NP spine / resource cache model~~ → **LAB CLOSED** (`RhmiBehavioralSimulator` + Dual-ESP PASS `d4c1281`)
 - Full 5306-B capabilities body (**blocks stable lab AAIdrive**) — still to import from Field capture
+- F20 own-RHMI sufficiency — **OPEN** ([`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md))
 - Desk mode `(4004 → phone)`
 - Standalone signer / PKCS#12 unwrap (**REJECTED** as next step)
 

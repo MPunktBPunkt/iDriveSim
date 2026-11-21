@@ -4,8 +4,8 @@
 Evidence-first simulator: BlueZ RFCOMM → BCL → Etch/SAS → RHMI behavioral model → HU preview UI.  
 Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHMI client.
 
-**Current cycle:** [B3 Golden Trace → RHMI Behavioral Simulation](docs/B3-GOLDEN-TRACE.md)
-(`fixtures/b3_gateb_20261121/`).
+**Current cycle:** Lab NP Spine **CLOSED** → [F20 RHMI Sufficiency](docs/F20-RHMI-SUFFICIENCY.md)  
+([B3 Golden Trace](docs/B3-GOLDEN-TRACE.md) · `fixtures/b3_gateb_20261121/`).
 
 ---
 
@@ -19,12 +19,14 @@ Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHM
 | AAIdrive UI | Flickers green ↔ grey | Expected until FIELD caps land |
 | Media list | `am_reg=0` | Phone never enters FIELD registerApp wave |
 | B3 Golden | Handle-23 Music NP spine | Trace / State / Behavioral modes landed |
+| Music NP Spine | Dual-ESP **PASS** (`d4c1281`) | LAB CLOSED — next = F20 sufficiency |
 
-**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI caps body is the remaining lab gap.
+**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI caps body is a remaining lab gap (orthogonal to NP spine).
 
-**Field Gate B CLOSED** (bt-analyzer B3): live AAIdrive stayed green through AM/RHMI/CDS/AV. Fixture: [`fixtures/b3_gateb_20261121/`](fixtures/b3_gateb_20261121/). Lab AcceptAny ≠ Field HU acceptance proof.
+**Field Gate B CLOSED** · **Lab NP Spine CLOSED** (cache-hit DESCRIPTION; 92 KB upload timed out — LAB FACT).  
+Next: one F20 sufficiency probe with synthetic PiDrive strings — [`docs/F20-RHMI-SUFFICIENCY.md`](docs/F20-RHMI-SUFFICIENCY.md).
 
-Full write-up: [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md) · [`docs/B3-GOLDEN-TRACE.md`](docs/B3-GOLDEN-TRACE.md)
+Write-ups: [`docs/lab-results-2026-11-21-music-np-spine.md`](docs/lab-results-2026-11-21-music-np-spine.md) · [`docs/B3-GOLDEN-TRACE.md`](docs/B3-GOLDEN-TRACE.md) · [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md)
 
 ---
 

@@ -1,9 +1,10 @@
 # B3 Golden Trace → RHMI Behavioral Simulation
 
 ```yaml
-status: LANDED 2026-11-21
-cycle: B3 GOLDEN TRACE → RHMI BEHAVIORAL SIMULATION
+status: LAB CLOSED 2026-11-21 (Dual-ESP PASS d4c1281)
+cycle: B3 GOLDEN TRACE → RHMI BEHAVIORAL SIMULATION → F20 SUFFICIENCY
 evidence: FIELD_B3_GATEB_20261121T112446Z (bt-analyzer)
+lab_pass: LAB_MUSIC_NP_SPINE_SEQ_DUAL_20261121T133709Z
 fixture: fixtures/b3_gateb_20261121/
 ```
 
@@ -64,6 +65,17 @@ UNKNOWN → checkResource → true (cache hit) | false → setResource → avail
 B3 Field: **11× true, 0× setResource**. DESCRIPTION MD5
 `e9e31c31110680e13b7a112a7d77eb55` (92 085 B).
 
+### LAB FACT — 92 KB upload timeout (simulator lifecycle)
+
+Dual-ESP first attempt (`133537Z`) failed when the lab path tried
+`setResource` of the full 92 KB DESCRIPTION → **RFCOMM timeout**.
+Cache-Hit + Digest-Seed (`133709Z`) → **PASS**.
+
+This is **LAB FACT / Simulator-Lifecycle-Evidence**, not proof of F20 internal
+cause. It aligns with B3 (cache hit, no upload) and is why iDriveSim defaults to
+seeded digests in Behavioral/Trace modes. Details:
+[`lab-results-2026-11-21-music-np-spine.md`](lab-results-2026-11-21-music-np-spine.md).
+
 ## Code map
 
 | Piece | Location |
@@ -77,11 +89,12 @@ B3 Field: **11× true, 0× setResource**. DESCRIPTION MD5
 | Stub wiring | `EtchSasStub` (`Mode`, `Behavioral`) |
 | Tests | `B3GoldenTraceTests` |
 
-## Next (not in this land)
+## Next
 
-1. Import Field `_result_rhmi_getCapabilities` (~5306 B) to stop lab re-login storm  
-2. Minimal own RHMI client against BehaviouralSim  
-3. One F20 Field PoC (`setData` 445/446 = PiDrive/Test)  
+1. **F20 sufficiency probe** — synthetic PiDrive strings on minimal spine  
+   → [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md)  
+2. Import Field `_result_rhmi_getCapabilities` (~5306 B) for lab AAIdrive stability  
+3. PiDrive own RHMI client (after Field answer)  
 4. Optional standalone SAS signer  
 
-Out of scope: further BT Classic / BCL / SAS crypto research.
+**Frozen until F20 probe:** further BT Classic / BCL / Etch / SAS crypto research.

@@ -65,22 +65,30 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
    ✅ **2026-11-21 CSR** — `verify=VALID`, `rsa_ok=true`, TouchCommand APP_AUTH leaf signer; evidence [`lab/observe-oneplus-sas-login-valid-20261121.json`](lab/observe-oneplus-sas-login-valid-20261121.json).  
    ✅ **Field Gate B CLOSED same day** (bt-analyzer B3 on real F20) — lab Observe ≠ Field Accept; both now true for their scopes.
 
-## P3 — B3 Golden Trace / Behavioral Sim (landed skeleton)
+## P3 — B3 Golden Trace / Behavioral Sim
 
 15. **Golden fixture regression** — `dotnet test tests/iDriveSim.Bcl.Tests --filter B3GoldenTrace` ✅  
 16. **Behavioral NP spine** — setData 444–447 → events 660/661 ✅ unit  
 17. **Resource cache hit** — seeded MD5 → `checkResource` true, no setResource ✅  
-18. **Field caps import** — 5306-B `_result_rhmi_getCapabilities` into stub (stops re-login storm)  
-19. **Minimal own RHMI client** against BehaviouralSim, then one F20 PoC (`445`/`446` = PiDrive/Test)
+17b. **Dual-ESP Music NP Spine** — bt-analyzer `d4c1281` / `LAB_MUSIC_NP_SPINE_SEQ_DUAL_20261121T133709Z` **PASS** ✅  
+    First fail `133537Z`: 92 KB `setResource` → RFCOMM timeout (**LAB FACT**, not F20).  
+    Write-up: [`lab-results-2026-11-21-music-np-spine.md`](lab-results-2026-11-21-music-np-spine.md).
 
-## Out of scope (post Gate B)
+## P4 — F20 Sufficiency (NEXT)
+
+18. **One F20 Field probe** — minimal spine + synthetic `PiDrive` / `PiDrive Test` / `RHMI Field Probe`  
+    Plan: [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md). BT research **frozen** until this.  
+19. **Field caps import** — 5306-B `_result_rhmi_getCapabilities` (lab AAIdrive re-login storm)  
+20. **PiDrive own RHMI client** — only after sufficiency answer
+
+## Out of scope (post Gate B / Lab NP PASS)
 
 - ~~Real F20 APP_AUTH accept~~ → **CLOSED** in bt-analyzer `FIELD_B3_GATEB_20261121T112446Z`
-- ~~B3 semantic Music spine / golden expected~~ → **PARTIAL** (`fixtures/b3_gateb_20261121`)
-- Full 5306-B capabilities body — **still blocks stable lab AAIdrive** (re-login storm); import from Field capture
+- ~~B3 semantic Music spine / golden expected~~ → **LAB CLOSED** (`fixtures/b3_gateb_20261121` + Dual-ESP PASS)
+- Full 5306-B capabilities body — still blocks stable lab AAIdrive; import when convenient
 - Replacing phone AAIdrive with full phone-sim against real HU
 - Standalone signer (no PKCS#12 unwrap); VIN→key rejected
-- Further Bluetooth Classic / BCL / SAS crypto research
+- Further Bluetooth Classic / BCL / SAS crypto research (**frozen** pending P4)
 
 ## Cross-repo note
 

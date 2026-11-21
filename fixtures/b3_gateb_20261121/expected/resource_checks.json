@@ -17,5 +17,11 @@
     "wire_algorithm": "MD5",
     "lab_upload_algorithm": "SHA-256"
   },
-  "rule": "Cache hit must be supported — never assume checkResource(false)→setResource for every session."
+  "rule": "Cache hit must be supported — never assume checkResource(false)→setResource for every session.",
+  "lab_lifecycle_evidence": {
+    "claim_level": "LAB FACT (not F20)",
+    "fail": "LAB_MUSIC_NP_SPINE_SEQ_DUAL_20261121T133537Z — 92KB setResource → RFCOMM timeout",
+    "pass": "LAB_MUSIC_NP_SPINE_SEQ_DUAL_20261121T133709Z — cache-hit + digest-seed → PASS",
+    "upstream_commit": "d4c1281"
+  }
 }
