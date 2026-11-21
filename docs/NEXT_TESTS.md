@@ -16,7 +16,8 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 ## P1 — Stability
 
 4. **Soak 10–15 min** — `wd_echo` monotonic, no unexpected `pipe_closed`; ESP `.131` `bootGen`/drops flat. ✅ solo 2026-11-20 btaz RFCOMM 600 s: `wd_echo=119`, `wd_misses=0`, `AUTHENTICATED` (`LAB_SOAK_20261120`)  
-   ✅ **CSR OnePlus 3 min 2026-11-20** — `wd_echo` 77→149 (Δ72), `eof=0`, still `Authenticated` (`/tmp/idrivesim-csr7102-soak3m.json`). Full 10–15 min still open.
+   ✅ **CSR OnePlus 3 min 2026-11-20** — `wd_echo` 77→149 (Δ72), `eof=0`, still `Authenticated` (`/tmp/idrivesim-csr7102-soak3m.json`).  
+   ✅ **CSR OnePlus Observe 12 min 2026-11-21** — `wd_echo` 90→381 (Δ291), `eof=0`, end `Authenticated` ([`lab/csr7102-soak12m-20261121.json`](lab/csr7102-soak12m-20261121.json)). UI still flickers (re-login storm — not a soak fail).
 5. **Adapter clarity** — Rename non-HU adapters (`BT-Analyzer-Phone` / PhoneUSB) so SDP/bond cannot target the wrong `BMW 38304`. ✅ iDriveSim mode: BMW only on `.87`; `.131`/USB = Phone (`lab_switch_to_idrivesim.sh`).  
    ✅ CSR session: sole BMW on `00:1A:7D:DA:71:02`; `.37:96` = `Lab-3796` (eligibility hold 60 s OK).
 6. **CSR vs ESP A/B** — Same phone procedure on CSR dongle vs `7B:0A` ESP bridge; document which still knock-only. *(needs operator + phone; keep CSR off in solo mode)*  
@@ -33,12 +34,14 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests · ✅ btaz RFCOMM CDS events
 10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests · ✅ btaz `RUNTIME_ACTIVE`
 11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP / btaz phone. *(needs operator)*  
-   ✅ **2026-11-20 CSR** — `void`/`cds`/`sas_login`/`rhmi_capabilities`/`handle_created` seen; WD live. Observe/`verify=` capture still open (P2b §14).
+   ✅ **2026-11-20 CSR** — `void`/`cds`/`sas_login`/`rhmi_capabilities`/`handle_created` seen; WD live.  
+   ✅ **2026-11-21 CSR Observe** — same green path; `verify=VALID` on real cert (see §14).
 11b. **bt-analyzer phone → iDriveSim HU** — `scripts/lab_btaz_phone_rfcomm.sh` (PhoneUSB → `.87` ch6). ✅ 2026-11-20 `LAB_IDRIVESIM_PHONE_20261120`
 11c. **AAIdrive media-app list → HU Media/Radio** — Phone list (Screen Mirroring/Spotify/YouTube/…) via `am_registerApp` / `rhmi_setData` → parse → `HuRuntime` catalog.  
-   **Analysis 2026-11-20 CSR OnePlus (AAIdrive green):** RX type-hash classification showed **0×** `am_registerApp` / `rhmi_setData` in logged frames; traffic dominated by SAS re-login, `rhmi_getCapabilities`, CDS get/addProperty, `cds_create` handles. Hex preview too short for payload forensics. Stub previously void-acked without counters.  
-   **Now:** `AmRegisterAppSeen` / `RhmiSetDataSeen` + `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay until wire→UI mapping lands.  
-   **Eval write-up:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) (dotnet 78/78, CSR soak, `am_reg=0`).
+   **Analysis 2026-11-20 / confirmed 2026-11-21:** `am_reg=0` / `setData=0`; traffic = SAS re-login storm + caps + CDS. Root cause: stub caps ~315 B vs FIELD ~5306 B → Etch CLOSE/re-OPEN every ~2–5 s → AAIdrive UI flickers. Not a pairing bug.  
+   **Counters:** `AmRegisterAppSeen` / `RhmiSetDataSeen` / `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay.  
+   **Write-ups:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) · [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md).  
+   **Next:** RFCOMM relay capture of FIELD `_result_rhmi_getCapabilities` (5306 B) → fixture in stub.
 
 ## P2b — Observe / Verify (ported 2026-11-20)
 
@@ -56,13 +59,14 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
     - TCP Observe/Strict + `SAS_SIGNED=1` (`--sas-signed`) → `verify=VALID`, `AUTHENTICATED`, `rsa_ok=true`
     - RFCOMM Observe btaz → `verify=INVALID_NO_CERT` (lab phone cert blob), `sig_len=512`, still `AUTHENTICATED`
     Runner: `scripts/lab_sas_verify_matrix.sh`.
-14. **Observe on real OnePlus** — capture `verify=` / `sas.jsonl` against MyBMW wire cert (Gate B still OPEN). *(needs operator)*
+14. **Observe on real OnePlus** — capture `verify=` / `sas.jsonl` against MyBMW wire cert (Gate B still OPEN).  
+   ✅ **2026-11-21 CSR** — `verify=VALID`, `rsa_ok=true`, TouchCommand APP_AUTH leaf signer; evidence [`lab/observe-oneplus-sas-login-valid-20261121.json`](lab/observe-oneplus-sas-login-valid-20261121.json). Gate B still OPEN.
 
 ## Out of scope until field auth (Gate B)
 
 - Real F20 APP_AUTH / PKCS7 accept — bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md` /
   `SAS_STATUS_CRYPTO_CLOSED_20261120.md` (crypto CLOSED; F20 credential accept OPEN)
-- Full 5306-B capabilities body / resource upload plan
+- Full 5306-B capabilities body / RHMI resource digest store — **blocks stable AAIdrive** (re-login storm)
 - Replacing phone AAIdrive with full phone-sim against real HU
 - Standalone signer (no PKCS#12 unwrap); VIN→key rejected
 

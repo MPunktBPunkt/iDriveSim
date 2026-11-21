@@ -1,54 +1,103 @@
 # iDriveSim
 
-Evidence-driven experimental iDrive / BMW HU simulator (Linux/BlueZ MVP). **Not** a full NBT Evo emulator.
+**Experimental BMW HU / iDrive lab on Linux.**  
+Evidence-first simulator: BlueZ RFCOMM → BCL → Etch/SAS → CDS/RHMI stub → HU preview UI.  
+Not a full NBT Evo emulator — a controllable stand-in for phone labs (MyBMW / AAIdrive).
 
-## Status
+---
 
-- Core HU state machine, BCL framer/session, in-memory + replay transports: working
-- BlueZ RFCOMM/SDP: host bridge + `listen --transport bluez` (LXC has no native BlueZ)
-- Phone DEADBEEF-without-INIT („!“): **eligibility gate** — see `docs/DEADBEEF_ELIGIBILITY.md`
-- Etch/SAS lab stub (`f20_full`): OPEN silent → challenge → login → caps/create — `docs/ETCH-SAS-STUB.md`
-- SAS Observe/Verify: `SasPad` + `SasVerify` (Strict optional; no private key) — same doc
-- BT parameter mirror from pidrive: `docs/BT-PARAMETERS.md`
-- HU lab preview at `http://…:38304/` (`media.sources`); photos in `Pictures/`; docs in `docs/ui-*.md`
-- Runtime API (port **38304**): `/api/state`, `/api/screens/current`, `/api/commands`, `/api/diagnostics`
+## Lab snapshot — 2026-11-21
 
-## Bluetooth
+| Layer | CSR `71:02` × OnePlus | Notes |
+|-------|----------------------|--------|
+| Eligibility | `BMW 38304` · CoD `0x340408` | Sole BMW alias on host |
+| BCL | Active · WD soak 12 min Δ291 | No EOF |
+| SAS | `Authenticated` | Observe: **`verify=VALID`** on real TouchCommand cert |
+| AAIdrive UI | Flickers green ↔ grey | Expected until FIELD caps land |
+| Media list | `am_reg=0` | Phone never enters FIELD registerApp wave |
 
-Native BlueZ does **not** work inside this LXC. Use the Proxmox host bridge:
+**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI body is the gap.
 
-```bash
-dotnet run --project src/iDriveSim.Cli -c Release -- bluez deploy
-dotnet run --project src/iDriveSim.Cli -c Release -- listen --transport bluez
-# lab smoke (fake phone over host TCP 38307):
-bash scripts/smoke_rfcomm_bcl.sh
-# solo regression (unit + switch + TCP + eligibility + bt-analyzer RFCOMM phone):
-bash scripts/lab_solo_regression.sh
-# SAS Observe/Strict + signed VALID + multi-file event logs:
-LOG_DIR=/tmp/idrivesim-events bash scripts/lab_sas_verify_matrix.sh
-# signed TCP only: SAS_SIGNED=1 SAS_VERIFY=observe|strict PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+Full write-up: [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md)  
+Prior CSR day: [`docs/lab-results-2026-11-20-csr-aaidrive.md`](docs/lab-results-2026-11-20-csr-aaidrive.md)
+
+---
+
+## What works today
+
+```
+Phone ──RFCOMM ch6──► Host bridge ──TCP :38306──► idrivesim listen
+                                              │
+                         BCL handshake + watchdog
+                                              │
+                         Etch/SAS stub (AcceptAny | Observe | Strict)
+                                              │
+                         CDS VIN + RHMI/AM voids + HU preview :38304
 ```
 
-See `docs/bluez-host-bridge.md`. Host: `192.168.178.108`, RFCOMM ch 6, HU TCP `38306`, lab phone TCP `38307`.
-ch6 = iDriveSim bridge **xor** bt-analyzer `f20_sim` — never both.
-Event logs: `listen --log-dir DIR --sas-verify observe|strict|accept-any` → `DIR/<run>/{sas,etch,bcl,session,transport}.jsonl`.
+- **BCL session** — INIT → HS → Active, watchdog echo
+- **DEADBEEF-only** — diagnosed as BT eligibility (wrong alias/CoD), not missing protocol ([`docs/DEADBEEF_ELIGIBILITY.md`](docs/DEADBEEF_ELIGIBILITY.md))
+- **Etch/SAS lab stub** — challenge → login → caps/create/CDS ([`docs/ETCH-SAS-STUB.md`](docs/ETCH-SAS-STUB.md))
+- **SAS Observe/Verify** — pad + RSA-VERIFY without private key; real-phone **VALID** captured
+- **HU preview** — `http://host:38304/` Media/Radio, pairing dialog, FIELD overlays
+- **Solo lab** — unit + TCP etch + eligibility + bt-analyzer RFCOMM phone
+
+---
 
 ## Quick start
 
 ```bash
-export DOTNET_ROOT="$HOME/.dotnet"
-export PATH="$HOME/.dotnet:$PATH"
+export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$DOTNET_ROOT:$PATH"
 dotnet build iDriveSim.sln -c Release
+dotnet test  iDriveSim.sln -c Release
 dotnet run --project src/iDriveSim.Cli -c Release -- doctor
 dotnet run --project src/iDriveSim.Cli -c Release -- scenario bcl-handshake
-dotnet test iDriveSim.sln -c Release
 ```
 
-## Environment
+### BlueZ (host bridge — LXC has no native HCI)
 
-Primary runtime today: Debian LXC `DebianCursor` at `192.168.178.187` (no dedicated Proxmox VM created — host API unavailable).
+```bash
+# deploy bridge unit on Proxmox host, then:
+dotnet run --project src/iDriveSim.Cli -c Release -- listen --transport bluez
 
-See `docs/` for inventory, protocol analysis, license decision, UI/port notes,
-UI architecture baseline (`ui-concept.md`, `implementation-plan.md`, …),
-DEADBEEF eligibility (`DEADBEEF_ELIGIBILITY.md`), BT parameters (`BT-PARAMETERS.md`),
-Etch/SAS stub (`ETCH-SAS-STUB.md`), and `NEXT_TESTS.md`.
+# CSR OnePlus Observe session (event logs on disk, not tmpfs):
+export BT_ADAPTER=00:1A:7D:DA:71:02
+dotnet run --project src/iDriveSim.Cli -c Release --no-build -- \
+  listen --transport bluez --timeout 3600 \
+  --sas-verify observe --log-dir "$PWD/.lab-logs/events-csr7102-observe"
+```
+
+Smokes & regression:
+
+```bash
+PROFILE=etch bash scripts/smoke_rfcomm_bcl.sh
+bash scripts/lab_solo_regression.sh
+LOG_DIR=/tmp/idrivesim-events bash scripts/lab_sas_verify_matrix.sh
+```
+
+Host: `192.168.178.108` · HU TCP `38306` · lab phone TCP `38307` · RFCOMM **ch 6**  
+ch6 = iDriveSim bridge **xor** bt-analyzer `f20_sim` — never both.  
+Details: [`docs/bluez-host-bridge.md`](docs/bluez-host-bridge.md)
+
+---
+
+## Docs map
+
+| Topic | Doc |
+|-------|-----|
+| What to test next | [`docs/NEXT_TESTS.md`](docs/NEXT_TESTS.md) |
+| Etch / SAS / Observe | [`docs/ETCH-SAS-STUB.md`](docs/ETCH-SAS-STUB.md) |
+| Wire numbers | [`docs/BT-PARAMETERS.md`](docs/BT-PARAMETERS.md) |
+| Eligibility / knock | [`docs/DEADBEEF_ELIGIBILITY.md`](docs/DEADBEEF_ELIGIBILITY.md) |
+| HU UI / evidence | [`docs/ui-concept.md`](docs/ui-concept.md) · [`docs/ui-evidence.md`](docs/ui-evidence.md) |
+| Lab JSON evidence | [`docs/lab/`](docs/lab/) |
+
+---
+
+## Open (honest)
+
+1. **FIELD 5306-B capabilities** — stops re-login storm / AAIdrive flicker; enables `am_registerApp` path  
+2. **ESP `7B:0A` A/B** vs CSR  
+3. **Gate B** — F20 APP_AUTH credential *accept* (crypto verify already CLOSED)
+
+Runtime APIs on **:38304** — `/api/state`, `/api/screens/current`, `/api/commands`, `/api/diagnostics`.

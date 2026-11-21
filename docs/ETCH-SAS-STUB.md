@@ -37,7 +37,7 @@ Phone OPEN(src=N, dest=4004)     → DATAACK(8) only
 Phone DATA sas_certificate       → _result_sas_certificate {result[16]}
 Phone DATA sas_login             → _result_sas_login VOID  (or silent reject in Strict)
 Phone sas_permission             → _result_sas_permission "true"
-Phone rhmi_getCapabilities       → small ID5/F20 capability map
+Phone rhmi_getCapabilities       → small ID5/F20 capability map (~315 B / 12 keys)
 Phone *_create                   → int handle (10, 11, …)
 Phone cds_getPropertyAsync       → VOID + cds_onPropertyChangedEvent
 Phone cds_addPropertyChanged…   → VOID (+ event if propertyName present)
@@ -46,6 +46,16 @@ Phone am_registerApp / addAppEventHandler    → VOID
 Phone rhmi_checkResource         → false (until digests tracked)
 Phone av_requestConnection       → VOID
 ```
+
+### Real-phone note — SAS re-login storm (2026-11-20 / 2026-11-21)
+
+OnePlus AAIdrive against this stub: SAS login succeeds (`AcceptAny` or Observe
+`verify=VALID`), then phone **CLOSE**s Etch and re-OPENs every ~2–5 s. UI
+flickers green ↔ not-green. BCL/WD stay up. `am_registerApp` never appears.
+
+**Cause:** lab caps map ≪ FIELD `_result_rhmi_getCapabilities` (**plen ≈ 5306**,
+~149 flags). Not an eligibility/pairing failure. Fix = replay FIELD caps body
+(see `NEXT_TESTS.md` §11c · `lab-results-2026-11-21-csr-observe.md`).
 
 ### AuthState (HU mirror of bt-analyzer)
 
@@ -109,9 +119,16 @@ Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `ver
 ## Still out of scope
 
 - Field APP_AUTH / F20 credential accept (**Gate B**)
-- Full 5306-B capabilities body / RHMI resource digest store
+- Full 5306-B capabilities body / RHMI resource digest store (**blocks stable AAIdrive**)
 - Desk mode `(4004 → phone)`
 - Standalone signer / PKCS#12 unwrap (**REJECTED** as next step)
+
+## Lab evidence (CSR OnePlus)
+
+| Date | Result | Artifact |
+|------|--------|----------|
+| 2026-11-20 | Green path + re-login storm; `am_reg=0` | [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) |
+| 2026-11-21 | Observe `verify=VALID` on real cert; 12 min soak OK | [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md) · [`lab/`](lab/) |
 
 Related: `BT-PARAMETERS.md` · `NEXT_TESTS.md` · bt-analyzer
 `SAS_STATUS_CRYPTO_CLOSED_20261120.md` · `GATE_APP_AUTH_ACCEPTANCE_20261118.md`.

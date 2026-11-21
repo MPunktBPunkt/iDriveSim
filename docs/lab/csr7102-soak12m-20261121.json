@@ -1,0 +1,109 @@
+{
+  "test": "csr7102_soak12m",
+  "hu": "00:1A:7D:DA:71:02",
+  "sas_verify": "observe",
+  "started": {
+    "ts": 1795256134.9854007,
+    "wd_echo": 90,
+    "auth": "Authenticated",
+    "eof_markers": 0,
+    "log_bytes": 600505
+  },
+  "ended": {
+    "ts": 1795256855.9076333,
+    "wd_echo": 381,
+    "auth": "Authenticated",
+    "eof_markers": 0,
+    "log_bytes": 2522662
+  },
+  "wd_echo_delta": 291,
+  "auth_end": "Authenticated",
+  "samples": [
+    {
+      "ts": 1795256195.0343606,
+      "wd_echo": 114,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 807842
+    },
+    {
+      "ts": 1795256255.0913286,
+      "wd_echo": 138,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 960671
+    },
+    {
+      "ts": 1795256315.1532247,
+      "wd_echo": 162,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1161518
+    },
+    {
+      "ts": 1795256375.2163205,
+      "wd_echo": 186,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1328694
+    },
+    {
+      "ts": 1795256435.2835166,
+      "wd_echo": 210,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1470449
+    },
+    {
+      "ts": 1795256495.351395,
+      "wd_echo": 234,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1582485
+    },
+    {
+      "ts": 1795256555.4224708,
+      "wd_echo": 258,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1735378
+    },
+    {
+      "ts": 1795256615.4966404,
+      "wd_echo": 285,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 1883136
+    },
+    {
+      "ts": 1795256675.5725908,
+      "wd_echo": 309,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 2096790
+    },
+    {
+      "ts": 1795256735.652915,
+      "wd_echo": 333,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 2259347
+    },
+    {
+      "ts": 1795256795.7349465,
+      "wd_echo": 357,
+      "auth": "ChallengeSent",
+      "eof_markers": 0,
+      "log_bytes": 2368046
+    },
+    {
+      "ts": 1795256855.8211322,
+      "wd_echo": 381,
+      "auth": "Authenticated",
+      "eof_markers": 0,
+      "log_bytes": 2522662
+    }
+  ],
+  "ok": true,
+  "ts_wall": "2026-11-21T11:27:35+0100"
+}

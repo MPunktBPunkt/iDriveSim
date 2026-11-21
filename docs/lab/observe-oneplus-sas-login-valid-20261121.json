@@ -1,0 +1,16 @@
+{
+  "ts": "2026-11-21T10:11:50.3572441+00:00",
+  "event": "sas_login_ok_tx",
+  "verify_mode": "Observe",
+  "auth": "Authenticated",
+  "verify": "VALID",
+  "rsa_ok": true,
+  "signer": "CN=a4a_app_BMWTouchCommand_Connection_00.00.10, OU=bmw-a4a-pki, O=pki, DC=bmwgroup, DC=com",
+  "chal": "a9e5142df5320bafb2af4cef0873b7ff",
+  "sig_len": 512,
+  "pad_source": "APP_AUTH_CertificateType",
+  "serial_u32": 33554432,
+  "digest_md5": "32a61d863e8661d27ecd9f8240e3a88f",
+  "certs": 2,
+  "logins": 1
+}

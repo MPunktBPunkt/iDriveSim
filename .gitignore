@@ -42,6 +42,7 @@ sessions/
 run/
 .tmp/
 tmp/
+.lab-logs/
 
 ## Captures (never commit unsanitized)
 *.btsnoop

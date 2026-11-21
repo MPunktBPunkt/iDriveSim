@@ -37,3 +37,6 @@ Manual `AaidriveConnected` remains a **FIELD UI stub** of the end-state Media/Ra
 2. If `unhandled` rises with media toggles → add hashes / decode `appId`.
 3. Map `am_registerApp` payloads → `HuRuntime` Media/Radio sources.
 4. Longer soak (10–15 min); ESP/`7B:0A` A/B; SAS Observe on OnePlus cert.
+
+**Update 2026-11-21:** §4 mostly closed — Observe `verify=VALID` + 12 min soak OK;
+flicker confirmed as caps-size gap. See [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md).
