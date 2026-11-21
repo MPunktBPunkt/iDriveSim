@@ -92,4 +92,47 @@ public static class FakeMediaSourceProvider
         new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
         new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence)
     ];
+
+    /// <summary>
+    /// Lab FM/AM/CD + phone AM apps + footer. Phone apps replace the static
+    /// Screen Mirroring/Spotify overlay when wire <c>am_registerApp</c> is available.
+    /// </summary>
+    public static IReadOnlyList<MediaSource> MergeLabWithPhoneApps(IReadOnlyList<MediaSource> phoneApps)
+    {
+        ArgumentNullException.ThrowIfNull(phoneApps);
+        var wireEvidence = EvidenceMetadata.Measured(
+            "am_registerApp / B3 Field",
+            0.9,
+            "Phone-registered Connected Apps");
+        var normalized = phoneApps
+            .Select(a => a with { Evidence = a.Evidence ?? wireEvidence })
+            .ToList();
+
+        return
+        [
+            new(FmId, "FM", "radio", "source", Evidence: LabListEvidence),
+            new(AmId, "AM", "radio", "source", Evidence: LabListEvidence),
+            new(CdId, "CD", "disc", "source", Evidence: LabListEvidence),
+            ..normalized,
+            ..CreateLabMenuFooter()
+        ];
+    }
+
+    public static MediaSource FromConnectedApp(string name, string? package, string? category)
+    {
+        var id = "app." + (package ?? name).ToLowerInvariant()
+            .Replace('.', '-')
+            .Replace(' ', '-');
+        var icon = name.ToLowerInvariant() switch
+        {
+            "spotify" => "spotify",
+            "youtube" => "youtube",
+            "screen mirroring" => "screen-mirroring",
+            "bluetooth" => "bluetooth",
+            "google" => "google",
+            "amazon alexa" => "alexa",
+            _ => category is "Multimedia" ? "multimedia" : "app"
+        };
+        return new MediaSource(id, name, icon, "source", Evidence: AaidriveEvidence);
+    }
 }

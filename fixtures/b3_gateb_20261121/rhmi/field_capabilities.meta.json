@@ -1,0 +1,10 @@
+{
+  "source": "FIELD_B3_GATEB_20261121T112446Z/raw/hu_to_phone.bin offset=259",
+  "wrapped_size": 5306,
+  "etch_body_size": 5298,
+  "entry_count": 176,
+  "iva_count": 123,
+  "array_items": 352,
+  "claim_level": "FIELD FACT",
+  "note": "String lengths 32..127 may appear as raw length bytes (F20 wire quirk vs strict Etch tiny-int)."
+}

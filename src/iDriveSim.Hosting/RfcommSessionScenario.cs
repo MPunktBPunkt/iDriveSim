@@ -20,7 +20,8 @@ public sealed class RfcommSessionScenario
         CancellationToken cancellationToken = default,
         bool consoleTrace = false,
         SasVerifyMode sasVerifyMode = SasVerifyMode.AcceptAny,
-        SessionEventLog? eventLog = null)
+        SessionEventLog? eventLog = null,
+        RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3)
     {
         await using var bridge = new LoopbackTcpBridge();
         bridge.Start();
@@ -36,6 +37,7 @@ public sealed class RfcommSessionScenario
                 ReadyTimeout = TimeSpan.FromSeconds(10),
                 StopWhenActive = true,
                 SasVerifyMode = sasVerifyMode,
+                CapabilitiesSource = capabilitiesSource,
                 EventLog = eventLog,
             }, sink);
             return await runner.RunAsync(hu, "loopback-tcp", cancellationToken).ConfigureAwait(false);
@@ -70,6 +72,7 @@ public sealed class RfcommSessionScenario
         bool consoleTrace = true,
         SasVerifyMode sasVerifyMode = SasVerifyMode.AcceptAny,
         SessionEventLog? eventLog = null,
+        RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         CancellationToken cancellationToken = default)
     {
         options ??= new BlueZHostOptions();
@@ -93,6 +96,7 @@ public sealed class RfcommSessionScenario
             // Lab TCP smoke sets StopWhenActive via loopback path / short timeout kill.
             StopWhenActive = false,
             SasVerifyMode = sasVerifyMode,
+            CapabilitiesSource = capabilitiesSource,
             EventLog = eventLog,
         }, sink);
 

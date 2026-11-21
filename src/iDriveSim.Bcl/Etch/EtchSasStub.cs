@@ -13,6 +13,7 @@ public sealed class EtchSasStub
 {
     private readonly Dictionary<int, EtchChannelReassembler> _channels = new();
     private readonly byte[] _challenge;
+    private readonly IReadOnlyDictionary<string, string> _capabilities;
     private byte[]? _lastCertBlob;
     private byte[]? _lastLoginSig;
     private int _msgSeq = 200;
@@ -24,7 +25,8 @@ public sealed class EtchSasStub
         SasVerifyMode verifyMode = SasVerifyMode.AcceptAny,
         uint padU32 = SasPad.AppAuthPadU32,
         SimulatorMode simulatorMode = SimulatorMode.LabStub,
-        RhmiBehavioralSimulator? behavioral = null)
+        RhmiBehavioralSimulator? behavioral = null,
+        RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3)
     {
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
@@ -40,10 +42,16 @@ public sealed class EtchSasStub
         VerifyMode = verifyMode;
         PadU32 = padU32;
         Mode = simulatorMode;
-        // LabStub keeps empty resource cache (checkResource → false) unless caller injects one.
+        CapabilitiesSource = capabilitiesSource;
+        _capabilities = ResolveCapabilities(capabilitiesSource);
+        // Field caps (default) stop AAIdrive re-login storm. Seed Music DESCRIPTION MD5 so
+        // checkResource hits (B3/lab Dual-ESP) instead of 92 KB setResource RFCOMM timeout.
+        // Explicit LabStub caps keep empty cache for legacy unit tests.
+        var seedResources = capabilitiesSource == RhmiCapabilitiesSource.FieldB3
+            || simulatorMode != SimulatorMode.LabStub;
         Behavioral = behavioral ?? new RhmiBehavioralSimulator(
             mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
-            seedB3: simulatorMode != SimulatorMode.LabStub);
+            seedB3: seedResources);
 
         Vin = vin ?? "WBA1S51080V838304";
         CdsValues = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -61,6 +69,8 @@ public sealed class EtchSasStub
     public SasVerifyMode VerifyMode { get; }
     public uint PadU32 { get; }
     public SimulatorMode Mode { get; }
+    public RhmiCapabilitiesSource CapabilitiesSource { get; }
+    public IReadOnlyDictionary<string, string> ActiveCapabilities => _capabilities;
     /// <summary>RHMI/AM/Music behavioural model (Handle 23 spine + resource cache).</summary>
     public RhmiBehavioralSimulator Behavioral { get; }
     public SasAuthState AuthState { get; private set; } = SasAuthState.AuthIdle;
@@ -325,8 +335,10 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.RhmiGetCapabilities)
         {
             CapsSent++;
-            LastEvent = "rhmi_capabilities_tx";
-            yield return BuildRhmiCapabilitiesPayload(LabCapabilities, replyTo, NextMsgId());
+            LastEvent = CapabilitiesSource == RhmiCapabilitiesSource.FieldB3
+                ? $"rhmi_capabilities_tx field_n={_capabilities.Count}"
+                : $"rhmi_capabilities_tx lab_n={_capabilities.Count}";
+            yield return BuildRhmiCapabilitiesPayload(_capabilities, replyTo, NextMsgId());
             yield break;
         }
 
@@ -500,6 +512,12 @@ public sealed class EtchSasStub
         {
             case "am_registerApp":
                 AmRegisterAppSeen++;
+                var app = AmRegisterAppDecoder.TryDecode(msg);
+                if (app is not null)
+                {
+                    Behavioral.AmApps.Register(app);
+                }
+
                 break;
             case "rhmi_setData":
                 RhmiSetDataSeen++;
@@ -690,6 +708,22 @@ public sealed class EtchSasStub
         }
 
         return LastVerify.RsaVerifyOk && LastVerify.Verdict == "VALID";
+    }
+
+    private static IReadOnlyDictionary<string, string> ResolveCapabilities(RhmiCapabilitiesSource source)
+    {
+        if (source == RhmiCapabilitiesSource.LabStub)
+        {
+            return LabCapabilities;
+        }
+
+        if (FieldCapabilities.TryLoad(out var field))
+        {
+            return field;
+        }
+
+        // Fixture missing (unusual) — keep lab map rather than crashing listen.
+        return LabCapabilities;
     }
 
     private static byte[] FreshChallenge()

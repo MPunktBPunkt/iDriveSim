@@ -16,6 +16,8 @@ public sealed class BclSessionRunnerOptions
     public bool StopWhenActive { get; set; } = true;
     /// <summary>Lab default AcceptAny; Observe logs RSA-VERIFY; Strict rejects INVALID.</summary>
     public SasVerifyMode SasVerifyMode { get; set; } = SasVerifyMode.AcceptAny;
+    /// <summary>Default Field B3 caps (~5306 B); set LabStub to reproduce AAIdrive re-login storm.</summary>
+    public RhmiCapabilitiesSource CapabilitiesSource { get; set; } = RhmiCapabilitiesSource.FieldB3;
     /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
     public SessionEventLog? EventLog { get; set; }
 }
@@ -62,7 +64,9 @@ public sealed class BclSessionRunner
         sm.Reset("runner");
         sm.Publish(new BluetoothBecameDiscoverable(DateTimeOffset.UtcNow, session.Id, "runner"));
 
-        var etchStub = new EtchSasStub(verifyMode: _options.SasVerifyMode);
+        var etchStub = new EtchSasStub(
+            verifyMode: _options.SasVerifyMode,
+            capabilitiesSource: _options.CapabilitiesSource);
         var hu = new BclSessionHandler(BclHandshakePayload.F20Measured(), etchStub: etchStub);
         var eventLog = _options.EventLog;
         eventLog?.WriteMeta(new
@@ -70,6 +74,8 @@ public sealed class BclSessionRunner
             Transport = transportName,
             SessionId = session.Id,
             SasVerifyMode = _options.SasVerifyMode.ToString(),
+            CapabilitiesSource = _options.CapabilitiesSource.ToString(),
+            CapabilitiesCount = etchStub.ActiveCapabilities.Count,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });

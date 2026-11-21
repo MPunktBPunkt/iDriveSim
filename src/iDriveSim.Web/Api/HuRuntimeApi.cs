@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Runtime;
+using iDriveSim.Hosting;
 
 namespace iDriveSim.Web.Api;
 
@@ -77,6 +78,54 @@ public static class HuRuntimeApi
         api.MapGet("/diagnostics", (DiagnosticEventCollector collector) =>
             Results.Json(collector.Snapshot(), JsonOptions));
 
+        // Demo / lab: project B3 Field AM apps + Music Now Playing into the HU preview
+        // without a live phone (wire path uses the same RhmiHuProjection).
+        api.MapPost("/runtime/b3-demo", (HuRuntime runtime) =>
+        {
+            RhmiHuProjection.ProjectB3Demo(runtime);
+            return Results.Json(
+                new
+                {
+                    applied = "b3-demo",
+                    amApps = runtime.State.Media.Sources
+                        .Where(s => s.Id.StartsWith("app.", StringComparison.Ordinal))
+                        .Select(s => s.Label),
+                    nowPlaying = runtime.State.Media.NowPlaying,
+                    screen = runtime.ProjectCurrentScreen()
+                },
+                JsonOptions);
+        });
+
+        api.MapPost("/runtime/music-now-playing", (MusicNowPlayingRequest? body, HuRuntime runtime) =>
+        {
+            if (body is null || string.IsNullOrWhiteSpace(body.Source))
+            {
+                return Results.Json(
+                    new { error = "source_required" },
+                    JsonOptions,
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            runtime.ApplyMusicNowPlaying(new Core.Media.NowPlayingInfo(
+                SourceId: body.SourceId ?? "app.music",
+                HeaderTitle: body.Source,
+                StatusLine: body.Playing == true ? "Playing" : null,
+                Artist: body.Artist,
+                TrackTitle: body.Title));
+            return Results.Json(
+                new { applied = "music-now-playing", state = runtime.State.Media.NowPlaying },
+                JsonOptions);
+        });
+
         return app;
     }
+}
+
+public sealed class MusicNowPlayingRequest
+{
+    public string? SourceId { get; set; }
+    public string? Source { get; set; }
+    public string? Artist { get; set; }
+    public string? Title { get; set; }
+    public bool? Playing { get; set; }
 }

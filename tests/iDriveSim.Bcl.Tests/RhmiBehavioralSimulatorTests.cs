@@ -29,8 +29,10 @@ public class RhmiBehavioralSimulatorTests
     public void Lab_stub_checkResource_stays_false_without_seed()
     {
         var stub = new EtchSasStub(
-            challenge: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+            challenge: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+            capabilitiesSource: RhmiCapabilitiesSource.LabStub);
         stub.Mode.Should().Be(SimulatorMode.LabStub);
+        stub.CapabilitiesSource.Should().Be(RhmiCapabilitiesSource.LabStub);
         var replies = stub.OnEtchData(
             10,
             EtchCodec.EncodeTopStruct(

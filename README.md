@@ -4,8 +4,8 @@
 Evidence-first simulator: BlueZ RFCOMM → BCL → Etch/SAS → RHMI behavioral model → HU preview UI.  
 Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHMI client.
 
-**Current cycle:** Lab NP Spine **CLOSED** → [F20 RHMI Sufficiency](docs/F20-RHMI-SUFFICIENCY.md)  
-([B3 Golden Trace](docs/B3-GOLDEN-TRACE.md) · `fixtures/b3_gateb_20261121/`).
+**Current cycle:** Field caps **ON** (default listen) → phone menu path → [F20 Sufficiency](docs/F20-RHMI-SUFFICIENCY.md)  
+([FIELD-CAPS](docs/FIELD-CAPS.md) · [B3 Golden Trace](docs/B3-GOLDEN-TRACE.md)).
 
 ---
 
@@ -19,9 +19,10 @@ Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHM
 | AAIdrive UI | Flickers green ↔ grey | Expected until FIELD caps land |
 | Media list | `am_reg=0` | Phone never enters FIELD registerApp wave |
 | B3 Golden | Handle-23 Music NP spine | Trace / State / Behavioral modes landed |
-| Music NP Spine | Dual-ESP **PASS** (`d4c1281`) | LAB CLOSED — next = F20 sufficiency |
+| Music NP Spine | Dual-ESP **PASS** (`d4c1281`) | LAB CLOSED |
+| Field caps | **176 flags / ~5306 B** (default) | Stops AAIdrive re-login storm; `--lab-caps` = old stub |
 
-**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI caps body is a remaining lab gap (orthogonal to NP spine).
+**Preview without phone:** `curl -X POST http://host:38304/api/runtime/b3-demo` → AM apps + Halestorm Now Playing.
 
 **Field Gate B CLOSED** · **Lab NP Spine CLOSED** (cache-hit DESCRIPTION; 92 KB upload timed out — LAB FACT).  
 Next: one F20 sufficiency probe with synthetic PiDrive strings — [`docs/F20-RHMI-SUFFICIENCY.md`](docs/F20-RHMI-SUFFICIENCY.md).

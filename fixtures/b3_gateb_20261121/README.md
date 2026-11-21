@@ -31,6 +31,9 @@ expected/
 rhmi/
   semantic_trace.jsonl  # curated setData / events / actions
   handle23_spine.json   # frozen minimal PoC IDs
+  field_capabilities.json              # 176-flag Field map (listen default)
+  field_rhmi_getCapabilities_result.bin # wire-exact 5306 B sample
+  field_capabilities.meta.json
 resources/
   music_description.json  # MD5/SHA-256 fingerprint (DESCRIPTION CLOSED)
 ```

@@ -76,10 +76,11 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
 
 ## P4 — F20 Sufficiency (NEXT)
 
-18. **One F20 Field probe** — minimal spine + synthetic `PiDrive` / `PiDrive Test` / `RHMI Field Probe`  
+18. **Field caps import** — 5306-B / 176-flag map from B3 → default `listen` ✅ ([`FIELD-CAPS.md`](FIELD-CAPS.md))  
+19. **Real phone vs Field caps** — expect `am_reg>0` / stable green (CSR OnePlus); log `caps=FieldB3`  
+20. **One F20 Field probe** — minimal spine + synthetic `PiDrive` / `PiDrive Test` / `RHMI Field Probe`  
     Plan: [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md). BT research **frozen** until this.  
-19. **Field caps import** — 5306-B `_result_rhmi_getCapabilities` (lab AAIdrive re-login storm)  
-20. **PiDrive own RHMI client** — only after sufficiency answer
+21. **PiDrive own RHMI client** — only after sufficiency answer
 
 ## Out of scope (post Gate B / Lab NP PASS)
 

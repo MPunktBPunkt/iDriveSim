@@ -22,6 +22,10 @@
 
   <ItemGroup>
     <Content Include="..\..\scripts\bt_host_rfcomm_bridge.py" Link="scripts\bt_host_rfcomm_bridge.py" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\fixtures\b3_gateb_20261121\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>fixtures\b3_gateb_20261121\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </None>
   </ItemGroup>
 
 </Project>

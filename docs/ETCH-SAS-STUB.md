@@ -42,7 +42,7 @@ Phone OPEN(src=N, dest=4004)     → DATAACK(8) only
 Phone DATA sas_certificate       → _result_sas_certificate {result[16]}
 Phone DATA sas_login             → _result_sas_login VOID  (or silent reject in Strict)
 Phone sas_permission             → _result_sas_permission "true"
-Phone rhmi_getCapabilities       → small ID5/F20 capability map (~315 B / 12 keys)
+Phone rhmi_getCapabilities       → **Field B3 map** (~5306 B / 176 keys; `--lab-caps` = old 12-key stub)
 Phone *_create                   → int handle (10, 11, …)
 Phone cds_getPropertyAsync       → VOID + cds_onPropertyChangedEvent
 Phone cds_addPropertyChanged…   → VOID (+ event if propertyName present)

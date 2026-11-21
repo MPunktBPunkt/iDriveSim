@@ -101,11 +101,14 @@ var sasVerifyOpt = new Option<string>("--sas-verify", () => "accept-any",
     "SAS mode: accept-any | observe | strict");
 var logDirOpt = new Option<string?>("--log-dir", () => null,
     "Write multi-file JSONL event logs under DIR/<runId>/{session,bcl,etch,sas,transport}.jsonl");
+var labCapsOpt = new Option<bool>("--lab-caps", () => false,
+    "Use small lab RHMI caps (~315 B) instead of Field B3 (~5306 B). Reproduces AAIdrive re-login storm.");
 listenCmd.AddOption(transportOpt);
 listenCmd.AddOption(timeoutOpt);
 listenCmd.AddOption(sasVerifyOpt);
 listenCmd.AddOption(logDirOpt);
-listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir) =>
+listenCmd.AddOption(labCapsOpt);
+listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir, bool labCaps) =>
 {
     var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
     var scenario = services.GetRequiredService<RfcommSessionScenario>();
@@ -116,6 +119,7 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
         return;
     }
 
+    var caps = labCaps ? RhmiCapabilitiesSource.LabStub : RhmiCapabilitiesSource.FieldB3;
     SessionEventLog? eventLog = null;
     if (!string.IsNullOrWhiteSpace(logDir))
     {
@@ -128,20 +132,25 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
         BclSessionRunnerResult result;
         if (transport.Equals("loopback", StringComparison.OrdinalIgnoreCase))
         {
-            Console.WriteLine($"listen: loopback mode (synthetic phone) sas={mode}");
-            result = await scenario.RunLoopbackAsync(consoleTrace: true, sasVerifyMode: mode, eventLog: eventLog);
+            Console.WriteLine($"listen: loopback mode (synthetic phone) sas={mode} caps={caps}");
+            result = await scenario.RunLoopbackAsync(
+                consoleTrace: true,
+                sasVerifyMode: mode,
+                eventLog: eventLog,
+                capabilitiesSource: caps);
         }
         else if (transport.Equals("bluez", StringComparison.OrdinalIgnoreCase))
         {
             var opts = new BlueZHostOptions();
-            Console.WriteLine($"listen: bluez host bridge {opts.SshTarget} adapter={opts.AdapterAddress} ch={opts.RfcommChannel} tcp={opts.TcpPort} sas={mode}");
+            Console.WriteLine($"listen: bluez host bridge {opts.SshTarget} adapter={opts.AdapterAddress} ch={opts.RfcommChannel} tcp={opts.TcpPort} sas={mode} caps={caps}");
             Console.WriteLine("waiting for RFCOMM peer (phone or scripts/bt_host_fake_phone.py)...");
             result = await scenario.RunBlueZHostAsync(
                 opts,
                 TimeSpan.FromSeconds(timeout),
                 consoleTrace: true,
                 sasVerifyMode: mode,
-                eventLog: eventLog);
+                eventLog: eventLog,
+                capabilitiesSource: caps);
         }
         else
         {
@@ -164,6 +173,7 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
             result.Error,
             TraceCount = result.Traces.Count,
             SasVerifyMode = mode.ToString(),
+            CapabilitiesSource = caps.ToString(),
             EventLogDir = eventLog?.Directory,
         };
         Console.WriteLine(JsonSerializer.Serialize(slim, JsonOpts()));
@@ -183,7 +193,7 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
     {
         eventLog?.Dispose();
     }
-}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt);
+}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt, labCapsOpt);
 
 static bool TryParseSasVerify(string raw, out SasVerifyMode mode)
 {

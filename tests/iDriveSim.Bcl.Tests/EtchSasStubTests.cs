@@ -187,10 +187,39 @@ public class EtchSasStubTests
     [Fact]
     public void CheckResource_unknown_is_false()
     {
-        var stub = new EtchSasStub(FixedChallenge);
+        var stub = new EtchSasStub(FixedChallenge, capabilitiesSource: RhmiCapabilitiesSource.LabStub);
         var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiCheckResource, msgId: 6));
         replies.Should().HaveCount(1);
         EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultRhmiCheckResource);
+        stub.RhmiCheckResourceFalse.Should().Be(1);
+    }
+
+    [Fact]
+    public void Default_stub_serves_Field_B3_capabilities_map()
+    {
+        FieldCapabilities.ClearCache();
+        var stub = new EtchSasStub(FixedChallenge);
+        stub.CapabilitiesSource.Should().Be(RhmiCapabilitiesSource.FieldB3);
+        stub.ActiveCapabilities.Count.Should().BeGreaterThanOrEqualTo(100);
+        stub.ActiveCapabilities.Should().ContainKey("iva_A4A_FOR_ANDROID");
+
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiGetCapabilities, msgId: 12));
+        replies.Should().HaveCount(1);
+        replies[0].Length.Should().BeGreaterThan(4000);
+        stub.LastEvent.Should().StartWith("rhmi_capabilities_tx field_n=");
+    }
+
+    [Fact]
+    public void Field_caps_seed_music_description_cache_hit()
+    {
+        FieldCapabilities.ClearCache();
+        var stub = new EtchSasStub(FixedChallenge);
+        stub.Behavioral.Resources.Lookup(MusicRhmiSpine.DescriptionMd5Hex)
+            .Should().Be(RhmiResourceStatus.Available);
+        var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiCheckResource, msgId: 6));
+        replies.Should().HaveCount(1);
+        stub.RhmiCheckResourceTrue.Should().Be(1);
+        stub.LastEvent.Should().Be("rhmi_check_resource_true");
     }
 
     private static byte[] MinimalRequest(uint typeHash, long msgId)

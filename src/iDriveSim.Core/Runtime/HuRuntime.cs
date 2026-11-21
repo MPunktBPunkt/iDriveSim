@@ -1045,6 +1045,91 @@ public sealed class HuRuntime
     }
 
     /// <summary>
+    /// Wire/AM-driven Media catalog: phone-registered apps (plus optional Now Playing).
+    /// Used when Etch <c>am_registerApp</c> / Music RHMI state is projected into the preview.
+    /// </summary>
+    public void ApplyPhoneConnectedCatalog(
+        IReadOnlyList<MediaSource> phoneApps,
+        NowPlayingInfo? nowPlaying = null,
+        string? activeSourceId = null)
+    {
+        ArgumentNullException.ThrowIfNull(phoneApps);
+        lock (_gate)
+        {
+            var sources = FakeMediaSourceProvider.MergeLabWithPhoneApps(phoneApps);
+            var active = activeSourceId
+                ?? nowPlaying?.SourceId
+                ?? _state.Media.ActiveSourceId;
+            if (active is not null && sources.All(s => !string.Equals(s.Id, active, StringComparison.Ordinal)))
+            {
+                active = sources.FirstOrDefault(s => s.Selectable)?.Id ?? FakeMediaSourceProvider.FmId;
+            }
+
+            var selected = active ?? FakeMediaSourceProvider.FmId;
+            var focus = IndexOfSelectable(sources, selected);
+            var nav = _state.Navigation;
+            if (nav.CurrentScreenId == ScreenIds.MediaSources)
+            {
+                nav = nav with
+                {
+                    SelectedItemId = selected,
+                    FocusIndex = Math.Max(focus, 0)
+                };
+            }
+
+            _state = _state with
+            {
+                Media = _state.Media with
+                {
+                    Sources = sources,
+                    ActiveSourceId = active,
+                    NowPlaying = nowPlaying ?? _state.Media.NowPlaying,
+                    AaidriveConnected = true
+                },
+                Navigation = nav,
+                LastUpdate = _clock.UtcNow
+            };
+
+            Publish(
+                "phone-am-catalog",
+                "runtime",
+                DiagnosticSeverity.Info,
+                trigger: "wire",
+                reason: "Phone AM/RHMI catalog projected into Media/Radio",
+                payloadSummary: string.Join(",", phoneApps.Select(a => a.Label)),
+                implementation: ImplementationStatus.Partial);
+        }
+    }
+
+    /// <summary>Update Now Playing from Music RHMI state (Handle 23 spine).</summary>
+    public void ApplyMusicNowPlaying(NowPlayingInfo nowPlaying)
+    {
+        ArgumentNullException.ThrowIfNull(nowPlaying);
+        lock (_gate)
+        {
+            _state = _state with
+            {
+                Media = _state.Media with
+                {
+                    NowPlaying = nowPlaying,
+                    ActiveSourceId = nowPlaying.SourceId,
+                    AaidriveConnected = true
+                },
+                LastUpdate = _clock.UtcNow
+            };
+
+            Publish(
+                "music-now-playing",
+                "runtime",
+                DiagnosticSeverity.Info,
+                trigger: "rhmi_setData",
+                reason: "Music RHMI Now Playing projected",
+                payloadSummary: $"{nowPlaying.HeaderTitle}|{nowPlaying.Artist}|{nowPlaying.TrackTitle}",
+                implementation: ImplementationStatus.Partial);
+        }
+    }
+
+    /// <summary>
     /// FIELD: AAIdrive connected → Media/Radio gains Screen Mirroring / Bluetooth / Spotify / YouTube
     /// (<c>media-radio-screen-mirroring-auswahl.jpg</c>). Lab toggle until RHMI drives the catalog.
     /// </summary>

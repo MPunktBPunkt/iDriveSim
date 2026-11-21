@@ -5,6 +5,11 @@
     <ProjectReference Include="..\iDriveSim.Core\iDriveSim.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\fixtures\b3_gateb_20261121\rhmi\field_capabilities.json"
+                      LogicalName="iDriveSim.Bcl.Etch.field_capabilities.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
