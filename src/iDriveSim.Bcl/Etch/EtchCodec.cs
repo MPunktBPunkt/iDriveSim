@@ -89,6 +89,17 @@ public static class EtchCodec
         return TryExtractIntField(body, EtchHashes.Handle);
     }
 
+    /// <summary>Extract a typed int/long field by Apache Etch field hash.</summary>
+    public static long? TryExtractIntFieldPublic(ReadOnlySpan<byte> msg, uint fieldHash)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return null;
+        }
+
+        return TryExtractIntField(body, fieldHash);
+    }
+
     public static string? TryExtractStringField(ReadOnlySpan<byte> msg, uint fieldHash)
     {
         if (!TryUnwrap(msg, out var body))

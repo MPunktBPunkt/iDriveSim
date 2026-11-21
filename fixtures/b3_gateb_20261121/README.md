@@ -1,0 +1,45 @@
+# B3 Gate B — Golden Behavioral Fixture
+
+```yaml
+evidence_id: FIELD_B3_GATEB_20261121T112446Z
+source: ../bt-analyzer/docs/evidence/FIELD_B3_GATEB_20261121T112446Z/
+claim: FIELD OBSERVED (not every message is required)
+purpose: Golden Trace → Semantic State → RHMI Behavioral Model
+```
+
+## What this fixture is
+
+Frozen **expected session behaviour** from the real F20 Field B3 capture
+(2026-11-21). iDriveSim uses it for:
+
+1. **TRACE REPLAY** — counters / method histogram regression  
+2. **STATE REPLAY** — reconstruct Music / RHMI / AM state  
+3. **BEHAVIORAL SIM** — Drive Music NP spine from internal state  
+
+Raw BCL bins and btmon captures stay in **bt-analyzer** (too large / unsanitized
+for this repo). This tree holds only the **semantic golden** layer.
+
+## Layout
+
+```
+expected/
+  session.json          # method counts + Gate-B milestones
+  music_state.json      # Now-Playing spine (444–447 …)
+  rhmi_state.json       # Handle 23 + resource cache expectations
+  am_apps.json          # five am_registerApp (Spotify ≠ AM)
+  resource_checks.json  # 11× true, 0× setResource
+rhmi/
+  semantic_trace.jsonl  # curated setData / events / actions
+  handle23_spine.json   # frozen minimal PoC IDs
+resources/
+  music_description.json  # MD5/SHA-256 fingerprint (DESCRIPTION CLOSED)
+```
+
+## Epistemic rule
+
+```
+Observed ≠ Required
+```
+
+Log-replay and behavioral simulation stay separate. This fixture proves what the
+HU *did* after SAS login — not every internal HU rule.

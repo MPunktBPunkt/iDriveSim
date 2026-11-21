@@ -32,7 +32,8 @@ iDriveSim.Hosting  (BclSessionRunner, Scenarios, DI, Doctor)
 | `ITransportConnection` | Transport.Abstractions | Implemented | InMemory/Replay tests |
 | InMemory / Replay / BlueZ transports | Transport.* | Implemented / bridge | Transport + Integration |
 | `BlueZHostBridgeController` + scripts | BlueZ + `scripts/` | Implemented (host) | Probe smoke |
-| `EtchSasStub` + codec/hashes | `Bcl/Etch/` | Lab Stub | `EtchSasStubTests` |
+| `EtchSasStub` + codec/hashes | `Bcl/Etch/` | Lab Stub + Behavioral hooks | `EtchSasStubTests` |
+| `RhmiBehavioralSimulator` / B3 fixture | `Bcl/Etch/` + `fixtures/b3_gateb_20261121/` | Partial (NP spine) | `B3GoldenTraceTests` |
 | `SasPad` / `SasVerify` / `SasAuthState` | `Bcl/Etch/` | Observe/Verify (Strict optional) | `SasPadTests` / `SasVerifyTests` / `SasAuthStateTests` |
 | `HuStateMachine` + DomainEvents | Core | Experimental UI/session FSM | `HuStateMachineTests` |
 | Evidence vocabulary | Core/Evidence | Implemented | used by features |
@@ -69,10 +70,10 @@ iDriveSim.Hosting  (BclSessionRunner, Scenarios, DI, Doctor)
 |-------|---------------|------------------|----------------|
 | BCL session | Implemented, tested | (implizit) | IMPLEMENTED |
 | Mux/OPEN | Partial tracking | Partial | PARTIAL |
-| Etch/SAS | Lab stub + optional SasPad/Verify | Stub, Enabled=false | STUB (Strict=observe path) |
-| RHMI wire acks | Partial via EtchSasStub | **NotImplemented (stale)** | STUB — sync registry later |
-| AM/CDS | Stub replies / VIN event | — | STUB |
-| RHMI screen graph / resources | Absent | NotImplemented | NOT_IMPLEMENTED / UNKNOWN |
+| Etch/SAS | Lab stub + optional SasPad/Verify | Partial, Enabled=false | PARTIAL |
+| RHMI wire acks + Music NP spine | Partial via EtchSasStub + BehavioralSim | Partial | PARTIAL (Handle 23 spine) |
+| AM/CDS | Stub replies / VIN event + B3 AM catalog | — | STUB / PARTIAL |
+| RHMI screen graph / full resources | Absent (cache model only) | Partial | PARTIAL / UNKNOWN |
 | AOA / USB MSC | Absent | NotImplemented | NOT_IMPLEMENTED |
 
 ## 6. Risiken eines UI-/Runtime-Umbaus

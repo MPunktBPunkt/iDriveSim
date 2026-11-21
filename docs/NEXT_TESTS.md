@@ -42,7 +42,8 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
    **Counters:** `AmRegisterAppSeen` / `RhmiSetDataSeen` / `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay.  
    **Write-ups:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) · [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md).  
    **Next:** RFCOMM relay capture of FIELD `_result_rhmi_getCapabilities` (5306 B) → fixture in stub.  
-   **Field 2026-11-21 (bt-analyzer B3):** Gate B CLOSED on real F20 — live AAIdrive got past SAS into AM/RHMI (`am_registerApp`×5, `setData`×105, CDS props, music RHMI). Use that capture for caps/AM/RHMI fixtures; do not treat lab stub caps as Field-complete. Evidence: `esp32.bt-analyzer` `FIELD_B3_GATEB_20261121T112446Z`.
+   **Field 2026-11-21 (bt-analyzer B3):** Gate B CLOSED on real F20 — live AAIdrive got past SAS into AM/RHMI (`am_registerApp`×5, `setData`×105, CDS props, music RHMI).  
+   **Golden fixture landed:** [`fixtures/b3_gateb_20261121/`](../fixtures/b3_gateb_20261121/) + [`B3-GOLDEN-TRACE.md`](B3-GOLDEN-TRACE.md) (Trace/State/Behavioral + Handle-23 NP spine). Caps body import still open for lab AAIdrive stability.
 
 ## P2b — Observe / Verify (ported 2026-11-20)
 
@@ -64,12 +65,22 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
    ✅ **2026-11-21 CSR** — `verify=VALID`, `rsa_ok=true`, TouchCommand APP_AUTH leaf signer; evidence [`lab/observe-oneplus-sas-login-valid-20261121.json`](lab/observe-oneplus-sas-login-valid-20261121.json).  
    ✅ **Field Gate B CLOSED same day** (bt-analyzer B3 on real F20) — lab Observe ≠ Field Accept; both now true for their scopes.
 
+## P3 — B3 Golden Trace / Behavioral Sim (landed skeleton)
+
+15. **Golden fixture regression** — `dotnet test tests/iDriveSim.Bcl.Tests --filter B3GoldenTrace` ✅  
+16. **Behavioral NP spine** — setData 444–447 → events 660/661 ✅ unit  
+17. **Resource cache hit** — seeded MD5 → `checkResource` true, no setResource ✅  
+18. **Field caps import** — 5306-B `_result_rhmi_getCapabilities` into stub (stops re-login storm)  
+19. **Minimal own RHMI client** against BehaviouralSim, then one F20 PoC (`445`/`446` = PiDrive/Test)
+
 ## Out of scope (post Gate B)
 
 - ~~Real F20 APP_AUTH accept~~ → **CLOSED** in bt-analyzer `FIELD_B3_GATEB_20261121T112446Z`
-- Full 5306-B capabilities body / RHMI resource digest store — **still blocks stable lab AAIdrive** (re-login storm); import from Field capture
+- ~~B3 semantic Music spine / golden expected~~ → **PARTIAL** (`fixtures/b3_gateb_20261121`)
+- Full 5306-B capabilities body — **still blocks stable lab AAIdrive** (re-login storm); import from Field capture
 - Replacing phone AAIdrive with full phone-sim against real HU
 - Standalone signer (no PKCS#12 unwrap); VIN→key rejected
+- Further Bluetooth Classic / BCL / SAS crypto research
 
 ## Cross-repo note
 

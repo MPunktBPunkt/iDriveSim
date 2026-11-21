@@ -1,0 +1,19 @@
+{"ts_rel_ms": 0, "layer": "sas", "event": "sas_login_accepted", "claim": "FIELD"}
+{"ts_rel_ms": 10, "layer": "rhmi", "event": "rhmi_create", "handle": 23, "app_id": "me.hufman.androidautoidrive.music", "claim": "STRONG"}
+{"ts_rel_ms": 20, "layer": "rhmi", "event": "checkResource", "handle": 23, "result": true, "digest_md5": "e9e31c31110680e13b7a112a7d77eb55", "claim": "STRONG"}
+{"ts_rel_ms": 30, "layer": "rhmi", "event": "initialize", "handle": 23, "claim": "FIELD"}
+{"ts_rel_ms": 40, "layer": "am", "event": "am_registerApp", "name": "Google", "category": "OnlineServices", "package": "com.google.android.googlequicksearchbox", "claim": "FIELD"}
+{"ts_rel_ms": 41, "layer": "am", "event": "am_registerApp", "name": "Amazon Alexa", "category": "OnlineServices", "package": "com.amazon.dee.app", "claim": "FIELD"}
+{"ts_rel_ms": 42, "layer": "am", "event": "am_registerApp", "name": "Bluetooth", "category": "Multimedia", "package": "com.android.bluetooth", "claim": "FIELD"}
+{"ts_rel_ms": 43, "layer": "am", "event": "am_registerApp", "name": "YouTube", "category": "Multimedia", "package": "com.google.android.youtube", "claim": "FIELD"}
+{"ts_rel_ms": 44, "layer": "am", "event": "am_registerApp", "name": "Screen Mirroring", "category": "Multimedia", "package": "io.bimmergestalt.idriveconnectaddons.screenmirror", "claim": "FIELD"}
+{"ts_rel_ms": 100, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 444, "value": "Spotify", "claim": "FIELD"}
+{"ts_rel_ms": 110, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 445, "value": "Halestorm, I Prevail", "claim": "FIELD"}
+{"ts_rel_ms": 120, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 446, "value": "can u see me in the dark?", "claim": "FIELD"}
+{"ts_rel_ms": 130, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 447, "value": "can u see me in the dark?", "claim": "FIELD"}
+{"ts_rel_ms": 140, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 451, "value": "  2:32", "claim": "FIELD"}
+{"ts_rel_ms": 150, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 452, "value": "  3:58", "claim": "FIELD"}
+{"ts_rel_ms": 160, "layer": "rhmi", "event": "triggerEvent", "handle": 23, "eventId": 660, "name": "multimediaInfo", "claim": "FIELD"}
+{"ts_rel_ms": 170, "layer": "rhmi", "event": "triggerEvent", "handle": 23, "eventId": 661, "name": "statusbar", "claim": "FIELD"}
+{"ts_rel_ms": 200, "layer": "rhmi", "event": "ackAction", "handle": 23, "actionId": 336, "claim": "FIELD"}
+{"ts_rel_ms": 210, "layer": "rhmi", "event": "ackAction", "handle": 23, "actionId": 248, "claim": "FIELD"}

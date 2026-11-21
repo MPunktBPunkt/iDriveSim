@@ -1,0 +1,20 @@
+{
+  "claim_level": "FIELD + DESK cross-validated",
+  "handles": {
+    "21": "me.hufman.androidautoidrive.notification.readout",
+    "22": "me.hufman.androidautoidrive.calendar",
+    "23": "me.hufman.androidautoidrive.music",
+    "24": "me.hufman.androidautoidrive.mapview",
+    "25": "io.bimmergestalt.idriveconnectaddons.screenmirror"
+  },
+  "handle_23": {
+    "unique_model_ids": 78,
+    "model_ids_in_xml": "78/78",
+    "unique_components": 20,
+    "components_in_xml": "20/20",
+    "actions_observed": [336, 248],
+    "events_observed": [660, 661],
+    "xml_unique_ids": 643
+  },
+  "minimal_poc_spine": [444, 445, 446, 447, 660, 661, 336, 248]
+}

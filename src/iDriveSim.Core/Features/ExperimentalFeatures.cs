@@ -26,16 +26,16 @@ public sealed class ExperimentalFeatureRegistry
     {
         _features = new Dictionary<ExperimentalFeature, FeatureDescriptor>
         {
-            [ExperimentalFeature.Etch] = new(ExperimentalFeature.Etch, ImplementationStatus.Stub,
-                EvidenceMetadata.Measured("bt-analyzer/technology-audit Etch docs", 0.9, "Post-BCL BMWRemoting; not fully implemented in MVP"), false),
-            [ExperimentalFeature.Rhmi] = new(ExperimentalFeature.Rhmi, ImplementationStatus.NotImplemented,
-                EvidenceMetadata.Measured("technology-audit bmw-rhmi", 0.85, "Requires SAS/resource auth"), false),
+            [ExperimentalFeature.Etch] = new(ExperimentalFeature.Etch, ImplementationStatus.Partial,
+                EvidenceMetadata.Measured("bt-analyzer B3 Gate B + lab stub", 0.95, "Etch dispatch + SAS/RHMI/AM; caps body still lab-small"), false),
+            [ExperimentalFeature.Rhmi] = new(ExperimentalFeature.Rhmi, ImplementationStatus.Partial,
+                EvidenceMetadata.Measured("B3 Handle-23 Music NP spine", 0.9, "Behavioral Sim 444–447/660/661/336/248; full UI OPEN"), false),
             [ExperimentalFeature.Aoa] = new(ExperimentalFeature.Aoa, ImplementationStatus.NotImplemented,
                 EvidenceMetadata.Unknown("USB-AOA BCL wire still UNKNOWN for target HU"), false),
             [ExperimentalFeature.UsbMsc] = new(ExperimentalFeature.UsbMsc, ImplementationStatus.NotImplemented,
                 EvidenceMetadata.Measured("hu-probe MSC plane", 0.9, "Orthogonal storage plane; out of MVP"), false),
-            [ExperimentalFeature.Sas] = new(ExperimentalFeature.Sas, ImplementationStatus.Stub,
-                EvidenceMetadata.Measured("field SAS challenge/login sizes", 0.8, "No crypto; stub only"), false),
+            [ExperimentalFeature.Sas] = new(ExperimentalFeature.Sas, ImplementationStatus.Partial,
+                EvidenceMetadata.Measured("Field Gate B CLOSED; Observe/Strict RSA-VERIFY", 0.95, "Lab AcceptAny; standalone signer OPEN"), false),
             [ExperimentalFeature.Mux] = new(ExperimentalFeature.Mux, ImplementationStatus.Partial,
                 EvidenceMetadata.Inference("BCL OPEN/DATA/CLOSE pair model", 0.7, "Basic OPEN tracking only"), false),
         };

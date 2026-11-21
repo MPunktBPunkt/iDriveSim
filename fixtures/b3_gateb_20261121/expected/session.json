@@ -1,0 +1,29 @@
+{
+  "evidence_id": "FIELD_B3_GATEB_20261121T112446Z",
+  "claim_level": "FIELD MEASURED",
+  "gate_b": "CLOSED",
+  "sas_login_accepted": true,
+  "certificate_type_u32": "0x02000000",
+  "milestones": [
+    "sas_challenge",
+    "sas_login_512",
+    "_result_sas_login",
+    "rhmi_create",
+    "am_registerApp",
+    "cds",
+    "av"
+  ],
+  "method_counts": {
+    "rhmi_setData": 105,
+    "rhmi_setProperty": 16,
+    "rhmi_checkResource": 11,
+    "rhmi_setResource": 0,
+    "rhmi_initialize": 5,
+    "am_registerApp": 5,
+    "av_create": 1,
+    "av_requestConnection": 1
+  },
+  "rhmi_handle_music": 23,
+  "music_app_id": "me.hufman.androidautoidrive.music",
+  "notes": "Histogram from live b3.jsonl. Handle-23 raw magic-scan may count setData above 105 (multi-session concat in phone_to_hu.bin)."
+}

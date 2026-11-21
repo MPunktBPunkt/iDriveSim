@@ -1,8 +1,11 @@
 # iDriveSim
 
 **Experimental BMW HU / iDrive lab on Linux.**  
-Evidence-first simulator: BlueZ RFCOMM → BCL → Etch/SAS → CDS/RHMI stub → HU preview UI.  
-Not a full NBT Evo emulator — a controllable stand-in for phone labs (MyBMW / AAIdrive).
+Evidence-first simulator: BlueZ RFCOMM → BCL → Etch/SAS → RHMI behavioral model → HU preview UI.  
+Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHMI client.
+
+**Current cycle:** [B3 Golden Trace → RHMI Behavioral Simulation](docs/B3-GOLDEN-TRACE.md)
+(`fixtures/b3_gateb_20261121/`).
 
 ---
 
@@ -15,13 +18,13 @@ Not a full NBT Evo emulator — a controllable stand-in for phone labs (MyBMW / 
 | SAS | `Authenticated` | Observe: **`verify=VALID`** on real TouchCommand cert |
 | AAIdrive UI | Flickers green ↔ grey | Expected until FIELD caps land |
 | Media list | `am_reg=0` | Phone never enters FIELD registerApp wave |
+| B3 Golden | Handle-23 Music NP spine | Trace / State / Behavioral modes landed |
 
-**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI body is the gap.
+**Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI caps body is the remaining lab gap.
 
-**Field cross-check (bt-analyzer B3, same day):** real F20 **Gate B CLOSED** — live AAIdrive stayed green through AM/RHMI/CDS/AV (`FIELD_B3_GATEB_20261121T112446Z`). Use that capture to enlarge stub caps / registerApp fixtures; lab AcceptAny ≠ Field HU acceptance proof.
+**Field Gate B CLOSED** (bt-analyzer B3): live AAIdrive stayed green through AM/RHMI/CDS/AV. Fixture: [`fixtures/b3_gateb_20261121/`](fixtures/b3_gateb_20261121/). Lab AcceptAny ≠ Field HU acceptance proof.
 
-Full write-up: [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md)  
-Prior CSR day: [`docs/lab-results-2026-11-20-csr-aaidrive.md`](docs/lab-results-2026-11-20-csr-aaidrive.md)
+Full write-up: [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md) · [`docs/B3-GOLDEN-TRACE.md`](docs/B3-GOLDEN-TRACE.md)
 
 ---
 
@@ -41,6 +44,7 @@ Phone ──RFCOMM ch6──► Host bridge ──TCP :38306──► idrivesim 
 - **DEADBEEF-only** — diagnosed as BT eligibility (wrong alias/CoD), not missing protocol ([`docs/DEADBEEF_ELIGIBILITY.md`](docs/DEADBEEF_ELIGIBILITY.md))
 - **Etch/SAS lab stub** — challenge → login → caps/create/CDS ([`docs/ETCH-SAS-STUB.md`](docs/ETCH-SAS-STUB.md))
 - **SAS Observe/Verify** — pad + RSA-VERIFY without private key; real-phone **VALID** captured
+- **B3 Golden Trace** — semantic Music NP spine (444–447 / 660·661 / 336·248), resource cache hits, AM≠Spotify
 - **HU preview** — `http://host:38304/` Media/Radio, pairing dialog, FIELD overlays
 - **Solo lab** — unit + TCP etch + eligibility + bt-analyzer RFCOMM phone
 

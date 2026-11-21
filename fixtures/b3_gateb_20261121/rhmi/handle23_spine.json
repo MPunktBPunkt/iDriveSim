@@ -1,0 +1,27 @@
+{
+  "status": "FROZEN",
+  "handle": 23,
+  "app_id": "me.hufman.androidautoidrive.music",
+  "models": {
+    "444": { "role": "source", "sample": "Spotify" },
+    "445": { "role": "artist", "sample": "Halestorm, I Prevail" },
+    "446": { "role": "album_or_title", "sample": "can u see me in the dark?" },
+    "447": { "role": "title", "sample": "can u see me in the dark?" }
+  },
+  "optional_models": {
+    "451": { "role": "current_time", "sample": "  2:32" },
+    "452": { "role": "elapsing_time", "sample": "  3:58" },
+    "440": { "role": "progress_gauge" },
+    "462": { "role": "playback_progress", "sample": 0.63 },
+    "458": { "role": "playlist" }
+  },
+  "events": {
+    "660": "multimediaInfo",
+    "661": "statusbar"
+  },
+  "actions": {
+    "336": "ack_path",
+    "248": "ack_path"
+  },
+  "deferred": "full 643-ID UI, browse, cover-art variants, all AM apps"
+}

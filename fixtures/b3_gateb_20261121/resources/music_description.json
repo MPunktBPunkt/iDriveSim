@@ -1,0 +1,16 @@
+{
+  "file": "ui_description_multimedia_v3.xml",
+  "alias": "music_DESCRIPTION_e9e31c31_92085.xml",
+  "size_bytes": 92085,
+  "md5": "e9e31c31110680e13b7a112a7d77eb55",
+  "sha256": "8e1d0b21f6d7d554683e341d47d57aa50768a81679d9846c2b02306dfefafd76",
+  "root": "pluginApp applicationType=Multimedia",
+  "unique_numeric_ids": 643,
+  "id_attributes_total": 907,
+  "provenance": {
+    "field_checkResource": "FIELD_B3_GATEB_20261121T112446Z",
+    "desk_source": "AAIdrive app/src/test/resources/ui_description_multimedia_v3.xml @ 246e11d4",
+    "bt_analyzer_path": "docs/evidence/FIELD_B3_GATEB_20261121T112446Z/resources/ui_description_multimedia_v3.xml"
+  },
+  "status": "CLOSED — FIELD checkResource MD5 ↔ DESK XML ↔ LAB setResource SHA-256"
+}

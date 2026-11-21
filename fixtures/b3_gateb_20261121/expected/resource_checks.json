@@ -1,0 +1,21 @@
+{
+  "claim_level": "STRONG (deep-decode of B3)",
+  "check_resource_count": 11,
+  "check_resource_all_true": true,
+  "set_resource_count": 0,
+  "lifecycle": [
+    "UNKNOWN",
+    "checkResource",
+    "available (cache hit)",
+    "initialize"
+  ],
+  "music_description": {
+    "type": "DESCRIPTION",
+    "md5": "e9e31c31110680e13b7a112a7d77eb55",
+    "sha256": "8e1d0b21f6d7d554683e341d47d57aa50768a81679d9846c2b02306dfefafd76",
+    "size_bytes": 92085,
+    "wire_algorithm": "MD5",
+    "lab_upload_algorithm": "SHA-256"
+  },
+  "rule": "Cache hit must be supported — never assume checkResource(false)→setResource for every session."
+}

@@ -22,7 +22,9 @@ public sealed class EtchSasStub
         byte[]? challenge = null,
         string? vin = null,
         SasVerifyMode verifyMode = SasVerifyMode.AcceptAny,
-        uint padU32 = SasPad.AppAuthPadU32)
+        uint padU32 = SasPad.AppAuthPadU32,
+        SimulatorMode simulatorMode = SimulatorMode.LabStub,
+        RhmiBehavioralSimulator? behavioral = null)
     {
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
@@ -37,6 +39,12 @@ public sealed class EtchSasStub
 
         VerifyMode = verifyMode;
         PadU32 = padU32;
+        Mode = simulatorMode;
+        // LabStub keeps empty resource cache (checkResource → false) unless caller injects one.
+        Behavioral = behavioral ?? new RhmiBehavioralSimulator(
+            mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
+            seedB3: simulatorMode != SimulatorMode.LabStub);
+
         Vin = vin ?? "WBA1S51080V838304";
         CdsValues = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -52,7 +60,13 @@ public sealed class EtchSasStub
     public IDictionary<string, string> CdsValues { get; }
     public SasVerifyMode VerifyMode { get; }
     public uint PadU32 { get; }
+    public SimulatorMode Mode { get; }
+    /// <summary>RHMI/AM/Music behavioural model (Handle 23 spine + resource cache).</summary>
+    public RhmiBehavioralSimulator Behavioral { get; }
     public SasAuthState AuthState { get; private set; } = SasAuthState.AuthIdle;
+    public int RhmiCheckResourceTrue { get; private set; }
+    public int RhmiCheckResourceFalse { get; private set; }
+    public int RhmiSetResourceSeen { get; private set; }
 
     public bool Enabled { get; set; } = true;
     public int OpensSeen { get; private set; }
@@ -294,6 +308,7 @@ public sealed class EtchSasStub
             }
 
             AuthState = SasAuthState.Authenticated;
+            Behavioral.AcceptSasLogin();
             LastEvent = "sas_login_ok_tx";
             yield return BuildSasLoginOkPayload(replyTo, NextMsgId());
             yield break;
@@ -336,15 +351,39 @@ public sealed class EtchSasStub
 
         if (typeHash == EtchHashes.RhmiCheckResource)
         {
-            LastEvent = "rhmi_check_resource_false";
-            yield return BuildBoolResult(EtchHashes.ResultRhmiCheckResource, false, replyTo, NextMsgId());
+            var digest = TryExtractResourceDigest(msg);
+            // Prefer explicit wire digest; else use seeded Music DESCRIPTION when available
+            // (Behavioral/Trace modes). LabStub without seed → false (legacy storm behaviour).
+            string? probe = digest;
+            if (probe is null
+                && Behavioral.Resources.Lookup(MusicRhmiSpine.DescriptionMd5Hex)
+                   == RhmiResourceStatus.Available)
+            {
+                probe = MusicRhmiSpine.DescriptionMd5Hex;
+            }
+
+            var hit = Behavioral.Resources.Check(probe);
+            if (hit)
+            {
+                RhmiCheckResourceTrue++;
+                LastEvent = "rhmi_check_resource_true";
+            }
+            else
+            {
+                RhmiCheckResourceFalse++;
+                LastEvent = "rhmi_check_resource_false";
+            }
+
+            yield return BuildBoolResult(EtchHashes.ResultRhmiCheckResource, hit, replyTo, NextMsgId());
             yield break;
         }
 
         if (typeHash == EtchHashes.RhmiSetResource)
         {
-            // Accept any upload; remember digest if present as hex/ascii in payload (best-effort).
             VoidAcksSent++;
+            RhmiSetResourceSeen++;
+            var digest = TryExtractResourceDigest(msg) ?? MusicRhmiSpine.DescriptionMd5Hex;
+            Behavioral.Resources.MarkUploaded(digest);
             LastEvent = "rhmi_set_resource_ok";
             yield return BuildVoidResult(EtchHashes.ResultRhmiSetResource, replyTo, NextMsgId());
             yield break;
@@ -464,6 +503,12 @@ public sealed class EtchSasStub
                 break;
             case "rhmi_setData":
                 RhmiSetDataSeen++;
+                var decoded = RhmiSetDataDecoder.TryDecode(msg);
+                if (decoded is not null)
+                {
+                    Behavioral.ApplySetData(decoded.Handle, decoded.ModelId, decoded.StringValue);
+                }
+
                 break;
             case "rhmi_setProperty":
                 RhmiSetPropertySeen++;
@@ -473,6 +518,27 @@ public sealed class EtchSasStub
                 break;
             case "am_addAppEventHandler":
                 AmAddAppEventHandlerSeen++;
+                break;
+            case "rhmi_ackActionEvent":
+                var actionId = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.ActionId);
+                if (actionId is not null)
+                {
+                    Behavioral.ApplyAction((int)actionId.Value);
+                }
+
+                break;
+            case "rhmi_triggerEvent":
+                var eventId = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.EventId);
+                if (eventId is not null)
+                {
+                    Behavioral.ApplySemantic(new RhmiSemanticEvent
+                    {
+                        Layer = "rhmi",
+                        Event = "triggerEvent",
+                        EventId = (int)eventId.Value,
+                    });
+                }
+
                 break;
         }
 
@@ -494,6 +560,27 @@ public sealed class EtchSasStub
         {
             LastEvent = $"{voidName}_void_ok";
         }
+    }
+
+    private static string? TryExtractResourceDigest(byte[] msg)
+    {
+        // Wire carries MD5 as TC_BYTES or hex/ascii in printable tokens.
+        var bytes = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
+        if (bytes is { Length: 16 })
+        {
+            return Convert.ToHexString(bytes).ToLowerInvariant();
+        }
+
+        var hints = ExtractPrintableTokens(msg, minLen: 32, maxKeep: 4);
+        foreach (var h in hints)
+        {
+            if (h.Length is 32 or 64 && h.All(Uri.IsHexDigit))
+            {
+                return h.ToLowerInvariant();
+            }
+        }
+
+        return null;
     }
 
     private static List<string> ExtractPrintableTokens(byte[] msg, int minLen, int maxKeep)
@@ -543,6 +630,22 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.AmRegisterApp) { resultHash = EtchHashes.ResultAmRegisterApp; name = "am_registerApp"; return true; }
         if (typeHash == EtchHashes.AmAddAppEventHandler) { resultHash = EtchHashes.ResultAmAddAppEventHandler; name = "am_addAppEventHandler"; return true; }
         if (typeHash == EtchHashes.AvRequestConnection) { resultHash = EtchHashes.ResultAvRequestConnection; name = "av_requestConnection"; return true; }
+        if (typeHash == EtchHashes.RhmiAckActionEvent) { resultHash = EtchHashes.ResultRhmiAckActionEvent; name = "rhmi_ackActionEvent"; return true; }
+        if (typeHash == EtchHashes.RhmiTriggerEvent) { resultHash = EtchHashes.ResultRhmiTriggerEvent; name = "rhmi_triggerEvent"; return true; }
+        if (typeHash == EtchHashes.RhmiAddActionEventHandler)
+        {
+            resultHash = EtchHashes.ResultRhmiAddActionEventHandler;
+            name = "rhmi_addActionEventHandler";
+            return true;
+        }
+
+        if (typeHash == EtchHashes.RhmiAddHmiEventHandler)
+        {
+            resultHash = EtchHashes.ResultRhmiAddHmiEventHandler;
+            name = "rhmi_addHmiEventHandler";
+            return true;
+        }
+
         return false;
     }
 

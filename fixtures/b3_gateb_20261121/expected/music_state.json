@@ -1,0 +1,31 @@
+{
+  "claim_level": "FIELD FACT / STRONG",
+  "handle": 23,
+  "app_id": "me.hufman.androidautoidrive.music",
+  "active_media_source": "Spotify",
+  "spotify_is_am_app": false,
+  "now_playing": {
+    "source": "Spotify",
+    "artist": "Halestorm, I Prevail",
+    "title": "can u see me in the dark?",
+    "album": null,
+    "position": "2:32",
+    "duration": "3:58",
+    "progress": 0.63,
+    "playing": true
+  },
+  "spine_models": {
+    "444": "source/app/media",
+    "445": "artist",
+    "446": "album/title text",
+    "447": "track title"
+  },
+  "events": {
+    "660": "multimediaInfo",
+    "661": "statusbar"
+  },
+  "actions": {
+    "336": "raAction (combinedAction 335)",
+    "248": "raAction"
+  }
+}

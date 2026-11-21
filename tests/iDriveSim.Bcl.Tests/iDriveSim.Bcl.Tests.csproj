@@ -25,4 +25,11 @@
     <ProjectReference Include="..\..\src\iDriveSim.Bcl\iDriveSim.Bcl.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\fixtures\b3_gateb_20261121\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>fixtures\b3_gateb_20261121\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+
 </Project>

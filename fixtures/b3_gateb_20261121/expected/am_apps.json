@@ -1,0 +1,48 @@
+{
+  "claim_level": "FIELD FACT",
+  "am_registerApp_count": 5,
+  "apps": [
+    {
+      "name": "Google",
+      "category": "OnlineServices",
+      "package": "com.google.android.googlequicksearchbox",
+      "field5_u16": 745
+    },
+    {
+      "name": "Amazon Alexa",
+      "category": "OnlineServices",
+      "package": "com.amazon.dee.app",
+      "field5_u16": 782
+    },
+    {
+      "name": "Bluetooth",
+      "category": "Multimedia",
+      "package": "com.android.bluetooth",
+      "field5_u16": null
+    },
+    {
+      "name": "YouTube",
+      "category": "Multimedia",
+      "package": "com.google.android.youtube",
+      "field5_u16": 464
+    },
+    {
+      "name": "Screen Mirroring",
+      "category": "Multimedia",
+      "package": "io.bimmergestalt.idriveconnectaddons.screenmirror",
+      "field5_u16": 1500
+    }
+  ],
+  "not_registered_as_am": ["Spotify", "com.spotify.music"],
+  "field5_semantics": "opaque/parameterized — do not hard-code as priority",
+  "schema_notes": {
+    "field_0": 145,
+    "field_1": "name",
+    "field_2": "icon",
+    "field_3": "category",
+    "field_4": true,
+    "field_5": "variable integer (opaque)",
+    "field_8": -1,
+    "fields_101_123": "localized names"
+  }
+}

@@ -26,6 +26,17 @@ public static class EtchHashes
     public static readonly uint ResultRhmiGetState = EtchSdbm.BmwRemoting("_result_rhmi_getState");
     public static readonly uint RhmiCreateVersion = EtchSdbm.BmwRemoting("rhmi_create_version");
     public static readonly uint ResultRhmiCreateVersion = EtchSdbm.BmwRemoting("_result_rhmi_create_version");
+    public static readonly uint RhmiAckActionEvent = EtchSdbm.BmwRemoting("rhmi_ackActionEvent");
+    public static readonly uint ResultRhmiAckActionEvent = EtchSdbm.BmwRemoting("_result_rhmi_ackActionEvent");
+    public static readonly uint RhmiTriggerEvent = EtchSdbm.BmwRemoting("rhmi_triggerEvent");
+    public static readonly uint ResultRhmiTriggerEvent = EtchSdbm.BmwRemoting("_result_rhmi_triggerEvent");
+    public static readonly uint RhmiOnActionEvent = EtchSdbm.BmwRemoting("rhmi_onActionEvent");
+    public static readonly uint RhmiAddActionEventHandler = EtchSdbm.BmwRemoting("rhmi_addActionEventHandler");
+    public static readonly uint ResultRhmiAddActionEventHandler =
+        EtchSdbm.BmwRemoting("_result_rhmi_addActionEventHandler");
+    public static readonly uint RhmiAddHmiEventHandler = EtchSdbm.BmwRemoting("rhmi_addHmiEventHandler");
+    public static readonly uint ResultRhmiAddHmiEventHandler =
+        EtchSdbm.BmwRemoting("_result_rhmi_addHmiEventHandler");
 
     public static readonly uint AmRegisterApp = EtchSdbm.BmwRemoting("am_registerApp");
     public static readonly uint ResultAmRegisterApp = EtchSdbm.BmwRemoting("_result_am_registerApp");
@@ -55,6 +66,12 @@ public static class EtchHashes
     public static readonly uint PropertyName = EtchSdbm.Hash("propertyName");
     public static readonly uint PropertyValue = EtchSdbm.Hash("propertyValue");
     public static readonly uint Handle = EtchSdbm.Hash("handle");
+    public static readonly uint ModelId = EtchSdbm.Hash("modelId");
+    public static readonly uint Value = EtchSdbm.Hash("value");
+    public static readonly uint ComponentId = EtchSdbm.Hash("componentId");
+    public static readonly uint PropertyId = EtchSdbm.Hash("propertyId");
+    public static readonly uint ActionId = EtchSdbm.Hash("actionId");
+    public static readonly uint EventId = EtchSdbm.Hash("eventId");
     public static readonly uint Ident = EtchSdbm.Hash("ident");
     public static readonly uint EtchMap = EtchSdbm.Hash("_Etch_Map");
     public static readonly uint KeysAndValues = EtchSdbm.Hash("keysAndValues");

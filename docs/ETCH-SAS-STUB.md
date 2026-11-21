@@ -46,11 +46,18 @@ Phone rhmi_getCapabilities       → small ID5/F20 capability map (~315 B / 12 k
 Phone *_create                   → int handle (10, 11, …)
 Phone cds_getPropertyAsync       → VOID + cds_onPropertyChangedEvent
 Phone cds_addPropertyChanged…   → VOID (+ event if propertyName present)
-Phone rhmi_setData / setProperty / initialize → VOID
+Phone rhmi_setData / setProperty / initialize → VOID (+ Music state if Handle 23)
 Phone am_registerApp / addAppEventHandler    → VOID
-Phone rhmi_checkResource         → false (until digests tracked)
+Phone rhmi_checkResource         → false (LabStub) / true if digest seeded (B3 MD5)
+Phone rhmi_ackActionEvent / triggerEvent     → VOID (+ behavioural action/event bookkeeping)
 Phone av_requestConnection       → VOID
 ```
+
+### Simulator modes (post Gate B)
+
+See [`B3-GOLDEN-TRACE.md`](B3-GOLDEN-TRACE.md). Default remains **`LabStub`**.
+`BehavioralSim` / `StateReplay` seed the Music DESCRIPTION MD5 cache and Handle-23
+registry from `fixtures/b3_gateb_20261121/`.
 
 ### Real-phone note — SAS re-login storm (2026-11-20 / 2026-11-21)
 
@@ -124,7 +131,8 @@ Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `ver
 ## Still out of scope (lab stub)
 
 - ~~Field APP_AUTH / F20 credential accept (Gate B)~~ → **CLOSED** in bt-analyzer Field B3 2026-11-21 (not in this stub)
-- Full 5306-B capabilities body / RHMI resource digest store (**blocks stable lab AAIdrive**) — fixture source = Field capture
+- ~~B3 Music NP spine / resource cache model~~ → **PARTIAL** in `RhmiBehavioralSimulator` + golden fixture
+- Full 5306-B capabilities body (**blocks stable lab AAIdrive**) — still to import from Field capture
 - Desk mode `(4004 → phone)`
 - Standalone signer / PKCS#12 unwrap (**REJECTED** as next step)
 
