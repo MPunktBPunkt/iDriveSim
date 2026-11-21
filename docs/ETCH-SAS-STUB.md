@@ -8,6 +8,11 @@ Port of bt-analyzer `tools/bcl_etch_stub.py` stage **`f20_full`** into
 RSA-VERIFY 8/8 against TouchCommand APP_AUTH leaf. Canonical:
 `esp32.bt-analyzer` `docs/analysis/SAS_STATUS_CRYPTO_CLOSED_20261120.md`.
 
+**Field Gate B (2026-11-21):** real F20 accepted live AAIdrive/MyBMW APP_AUTH via B3
+profile relay — then RHMI/AM/CDS/AV (Spotify/Halestorm in raw). Evidence:
+`docs/evidence/FIELD_B3_GATEB_20261121T112446Z/`. Lab stub AcceptAny ≠ Field Gate B;
+Field proves HU acceptance of *authorized* live credentials.
+
 ## Layers (reuse from bt-analyzer — not 1:1 merge)
 
 | Layer | idrivesim | Mode |
@@ -17,7 +22,7 @@ RSA-VERIFY 8/8 against TouchCommand APP_AUTH leaf. Canonical:
 | RSA-VERIFY | `SasVerify` | Observe / Strict ✅ |
 | AuthState FSM | `SasAuthState` on stub | HU mirror ✅ |
 | B3 evidence fields | `EvidenceSnapshot()` + listen log | challenge / sig_len / verify / auth |
-| Sign / PKCS#12 unwrap | — | **STOP** (Gate B / OPEN) |
+| Sign / PKCS#12 unwrap | — | **STOP** (standalone signer still OPEN; Field Gate B CLOSED) |
 
 ### Verify modes (`SasVerifyMode`)
 

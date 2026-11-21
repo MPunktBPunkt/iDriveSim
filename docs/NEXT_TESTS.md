@@ -41,7 +41,8 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
    **Analysis 2026-11-20 / confirmed 2026-11-21:** `am_reg=0` / `setData=0`; traffic = SAS re-login storm + caps + CDS. Root cause: stub caps ~315 B vs FIELD ~5306 B → Etch CLOSE/re-OPEN every ~2–5 s → AAIdrive UI flickers. Not a pairing bug.  
    **Counters:** `AmRegisterAppSeen` / `RhmiSetDataSeen` / `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay.  
    **Write-ups:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) · [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md).  
-   **Next:** RFCOMM relay capture of FIELD `_result_rhmi_getCapabilities` (5306 B) → fixture in stub.
+   **Next:** RFCOMM relay capture of FIELD `_result_rhmi_getCapabilities` (5306 B) → fixture in stub.  
+   **Field 2026-11-21 (bt-analyzer B3):** Gate B CLOSED on real F20 — live AAIdrive got past SAS into AM/RHMI (`am_registerApp`×5, `setData`×105, CDS props, music RHMI). Use that capture for caps/AM/RHMI fixtures; do not treat lab stub caps as Field-complete. Evidence: `esp32.bt-analyzer` `FIELD_B3_GATEB_20261121T112446Z`.
 
 ## P2b — Observe / Verify (ported 2026-11-20)
 

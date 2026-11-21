@@ -18,6 +18,8 @@ Not a full NBT Evo emulator — a controllable stand-in for phone labs (MyBMW / 
 
 **Why the flicker?** Stub `_result_rhmi_getCapabilities` ≈ 315 B; real F20 ≈ **5306 B**. Phone closes Etch and re-auths every few seconds. Pairing is fine — RHMI body is the gap.
 
+**Field cross-check (bt-analyzer B3, same day):** real F20 **Gate B CLOSED** — live AAIdrive stayed green through AM/RHMI/CDS/AV (`FIELD_B3_GATEB_20261121T112446Z`). Use that capture to enlarge stub caps / registerApp fixtures; lab AcceptAny ≠ Field HU acceptance proof.
+
 Full write-up: [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md)  
 Prior CSR day: [`docs/lab-results-2026-11-20-csr-aaidrive.md`](docs/lab-results-2026-11-20-csr-aaidrive.md)
 
