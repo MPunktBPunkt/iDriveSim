@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Lab HU UI runtime: one process-wide instance (not multi-session). Distinct from <see cref="HuStateMachine"/>.
+    /// When <see cref="LabBtOptions.IsRealBtEnabled"/> and a backend is registered, pairing uses real BlueZ.
     /// </summary>
     public static IServiceCollection AddHuRuntime(this IServiceCollection services)
     {
@@ -42,11 +43,31 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<HuRuntime>(sp =>
         {
             var collector = sp.GetRequiredService<DiagnosticEventCollector>();
+            IBluetoothPairingBackend? backend = null;
+            if (LabBtOptions.IsRealBtEnabled)
+            {
+                backend = sp.GetService<IBluetoothPairingBackend>();
+            }
+
             return new HuRuntime(
                 sp.GetRequiredService<IClock>(),
                 collector,
-                () => collector.NextId());
+                () => collector.NextId(),
+                pairingBackend: backend);
         });
+        return services;
+    }
+
+    /// <summary>
+    /// Registers real BlueZ pairing coordinator (gate with <c>IDRIVESIM_REAL_BT=1</c>).
+    /// </summary>
+    public static IServiceCollection AddLabRealBt(this IServiceCollection services)
+    {
+        services.AddSingleton<LabPeerCatalog>();
+        services.AddSingleton<LabBtSessionCoordinator>();
+        services.AddSingleton<IBluetoothPairingBackend>(sp =>
+            sp.GetRequiredService<LabBtSessionCoordinator>());
+        services.AddHostedService<LabBtSessionHostedService>();
         return services;
     }
 }

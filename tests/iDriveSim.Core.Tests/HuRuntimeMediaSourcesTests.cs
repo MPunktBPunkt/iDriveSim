@@ -445,10 +445,10 @@ public class HuRuntimeMediaSourcesTests
     }
 
     [Fact]
-    public void Press_manage_devices_opens_mobile_geraete_with_new_connected_known()
+    public void Press_manage_devices_opens_mobile_geraete_without_fake_connected_peer()
     {
         var (runtime, _, _) = CreateSut();
-        // FM → … → Mobile Geräte verwalten (index 6)
+        // Default active = FM → no BT peer connected above Bekannte Geräte.
         for (var i = 0; i < 6; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
@@ -464,13 +464,44 @@ public class HuRuntimeMediaSourcesTests
         screen!.Title.Should().Be("Mobile Geräte");
         screen.Items.Select(i => (i.Type, i.Label)).Should().Equal(
             ("action", "Neues Gerät verbinden"),
-            ("connected", "OnePlus 12"),
             ("section", "Bekannte Geräte"),
+            ("known", "OnePlus 12"),
             ("known", "BT-Analyzer-Phone"),
             ("known", "PiDrive"),
             ("known", "iPhone"));
+        screen.Items.Should().NotContain(i => i.Type == "connected");
         screen.Items.Single(i => i.Id == FakeManageDevicesProvider.OnePlus12Id)
             .Metadata.Should().ContainKeys("capPhone", "capMusic", "capScreen");
+    }
+
+    [Fact]
+    public void Manage_devices_shows_active_bt_peer_as_connected()
+    {
+        var (runtime, _, _) = CreateSut();
+        // Pair BT-Analyzer-Phone → ActiveSourceId = that peer.
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.Press);
+        runtime.Apply(ControllerAction.BluetoothPairingContinue);
+        runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.BtAnalyzerPhoneId);
+
+        runtime.Apply(ControllerAction.Back);
+        // Media/Radio: focus Manage Devices (index 6) from FM default order.
+        while (runtime.State.Navigation.SelectedItemId != FakeMediaSourceProvider.ManageDevicesId)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.Apply(ControllerAction.Press);
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Items.Select(i => (i.Type, i.Label)).Should().Equal(
+            ("action", "Neues Gerät verbinden"),
+            ("connected", "BT-Analyzer-Phone"),
+            ("section", "Bekannte Geräte"),
+            ("known", "OnePlus 12"),
+            ("known", "PiDrive"),
+            ("known", "iPhone"));
     }
 
     [Fact]
@@ -495,5 +526,59 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaDevices);
         diagnostics.Snapshot().Should().Contain(e =>
             e.EventType == "navigation-transition" && e.StateAfter == ScreenIds.BluetoothNewDeviceHint);
+    }
+
+    [Fact]
+    public void Real_bt_backend_skips_nearby_timer_until_continue_or_fail()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2026, 11, 21, 16, 0, 0, TimeSpan.Zero));
+        var diagnostics = new DiagnosticEventCollector();
+        var backend = new FakeBluetoothPairingBackend(enabled: true);
+        var runtime = new HuRuntime(clock, diagnostics, () => diagnostics.NextId(), pairingBackend: backend);
+
+        // FM → … → OnePlus 12 (index 4)
+        for (var i = 0; i < 4; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.OnePlus12Id);
+        runtime.Apply(ControllerAction.Press);
+
+        backend.BeginCount.Should().Be(1);
+        backend.LastPeerId.Should().Be(FakeMediaSourceProvider.OnePlus12Id);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+
+        clock.Advance(HuRuntime.BluetoothPairingSettle + TimeSpan.FromSeconds(5));
+        runtime.Tick();
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+
+        runtime.Apply(ControllerAction.BluetoothPairingContinue);
+        runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.OnePlus12Id);
+        runtime.State.Media.Devices!.Should().Contain(d =>
+            d.Id == FakeMediaSourceProvider.OnePlus12Id && d.Role == "connected");
+    }
+
+    [Fact]
+    public void Real_bt_backend_fail_keeps_all_peers_under_bekannte_geraete()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2026, 11, 21, 16, 0, 0, TimeSpan.Zero));
+        var diagnostics = new DiagnosticEventCollector();
+        var backend = new FakeBluetoothPairingBackend(enabled: true);
+        var runtime = new HuRuntime(clock, diagnostics, () => diagnostics.NextId(), pairingBackend: backend);
+
+        for (var i = 0; i < 4; i++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.Apply(ControllerAction.Press);
+        runtime.Apply(ControllerAction.BluetoothPairingFailed);
+
+        backend.CancelCount.Should().BeGreaterThan(0);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaSources);
+        runtime.State.Media.Devices!.Should().NotContain(d => d.Role == "connected");
+        runtime.State.Media.Devices.Should().Contain(d =>
+            d.Id == FakeMediaSourceProvider.OnePlus12Id && d.Role == "known");
     }
 }

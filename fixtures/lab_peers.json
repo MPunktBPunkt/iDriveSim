@@ -1,0 +1,26 @@
+{
+  "peers": [
+    {
+      "id": "source.oneplus-12",
+      "label": "OnePlus 12",
+      "nameMatch": "OnePlus",
+      "bdaddr": null,
+      "envBdaddr": "IDRIVESIM_PEER_ONEPLUS"
+    },
+    {
+      "id": "source.bt-analyzer-phone",
+      "label": "BT-Analyzer-Phone",
+      "nameMatch": "BT-Analyzer-Phone",
+      "bdaddr": null,
+      "envBdaddr": "IDRIVESIM_PEER_BTAZ",
+      "connectMode": "tcp-fake"
+    },
+    {
+      "id": "source.pidrive",
+      "label": "PiDrive",
+      "nameMatch": "PiDrive",
+      "bdaddr": null,
+      "envBdaddr": "IDRIVESIM_PEER_PIDRIVE"
+    }
+  ]
+}

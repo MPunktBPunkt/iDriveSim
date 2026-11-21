@@ -20,14 +20,12 @@ public static class FakeManageDevicesProvider
         notes: "Neues Gerät / verbundenes Gerät / Bekannte Geräte");
 
     /// <summary>
-    /// Builds list: Neues Gerät verbinden → connected peer(s) → Bekannte Geräte → other peers.
-    /// Photo baseline connected = OnePlus 12 when no BT active source.
+    /// Builds list: Neues Gerät verbinden → connected peer (if any) → Bekannte Geräte → other peers.
+    /// No fake connected peer: only <paramref name="connectedPeerId"/> (active BT audio) is connected.
     /// </summary>
     public static IReadOnlyList<MobileDevice> CreateDevices(string? connectedPeerId = null)
     {
-        var connectedId = string.IsNullOrWhiteSpace(connectedPeerId)
-            ? OnePlus12Id
-            : connectedPeerId;
+        var connectedId = string.IsNullOrWhiteSpace(connectedPeerId) ? null : connectedPeerId;
 
         var catalog = new (string Id, string Label, bool Phone, bool Music, bool Screen)[]
         {
@@ -46,17 +44,20 @@ public static class FakeManageDevicesProvider
                 Evidence: PhotoEvidence)
         };
 
-        foreach (var d in catalog.Where(c =>
-                     string.Equals(c.Id, connectedId, StringComparison.Ordinal)))
+        if (connectedId is not null)
         {
-            items.Add(new MobileDevice(
-                d.Id,
-                d.Label,
-                "connected",
-                CapPhone: d.Phone,
-                CapMusic: d.Music,
-                CapScreen: d.Screen,
-                Evidence: PhotoEvidence));
+            foreach (var d in catalog.Where(c =>
+                         string.Equals(c.Id, connectedId, StringComparison.Ordinal)))
+            {
+                items.Add(new MobileDevice(
+                    d.Id,
+                    d.Label,
+                    "connected",
+                    CapPhone: d.Phone,
+                    CapMusic: d.Music,
+                    CapScreen: d.Screen,
+                    Evidence: PhotoEvidence));
+            }
         }
 
         items.Add(new MobileDevice(
@@ -67,7 +68,8 @@ public static class FakeManageDevicesProvider
             Evidence: PhotoEvidence));
 
         foreach (var d in catalog.Where(c =>
-                     !string.Equals(c.Id, connectedId, StringComparison.Ordinal)))
+                     connectedId is null
+                     || !string.Equals(c.Id, connectedId, StringComparison.Ordinal)))
         {
             items.Add(new MobileDevice(
                 d.Id,

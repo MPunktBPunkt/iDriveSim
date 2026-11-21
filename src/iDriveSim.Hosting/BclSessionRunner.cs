@@ -20,6 +20,10 @@ public sealed class BclSessionRunnerOptions
     public RhmiCapabilitiesSource CapabilitiesSource { get; set; } = RhmiCapabilitiesSource.FieldB3;
     /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
     public SessionEventLog? EventLog { get; set; }
+    /// <summary>Invoked after each ingest when Etch stub is present (live HU projection).</summary>
+    public Action<BclSessionHandler>? OnProgress { get; set; }
+    /// <summary>Invoked once when BCL becomes Active.</summary>
+    public Action<BclSessionHandler>? OnBclActive { get; set; }
 }
 
 public sealed class BclSessionRunnerResult
@@ -252,17 +256,29 @@ public sealed class BclSessionRunner
                     await connection.WriteAsync(chunk, timeoutCts.Token).ConfigureAwait(false);
                 }
 
+                _options.OnProgress?.Invoke(hu);
+
                 if (hu.State == BclSessionState.Active)
                 {
-                    session.MarkReady();
-                    sm.Publish(new BclSessionReady(DateTimeOffset.UtcNow, session.Id, "runner"));
-                    T("session", TraceDirection.Internal, "BCL active");
-                    eventLog?.Emit("session", "bcl_active", new Dictionary<string, object?>
+                    if (session.Phase != SessionPhase.Ready)
                     {
-                        ["session"] = session.Id,
-                        ["auth"] = hu.Etch?.AuthState.ToString(),
-                        ["verify_mode"] = hu.Etch?.VerifyMode.ToString(),
-                    });
+                        session.MarkReady();
+                        sm.Publish(new BclSessionReady(DateTimeOffset.UtcNow, session.Id, "runner"));
+                        T("session", TraceDirection.Internal, "BCL active");
+                        eventLog?.Emit("session", "bcl_active", new Dictionary<string, object?>
+                        {
+                            ["session"] = session.Id,
+                            ["auth"] = hu.Etch?.AuthState.ToString(),
+                            ["verify_mode"] = hu.Etch?.VerifyMode.ToString(),
+                        });
+                        _options.OnBclActive?.Invoke(hu);
+                        // Stay alive: drop ready-timeout; only parent cancellation ends the loop.
+                        if (!_options.StopWhenActive)
+                        {
+                            timeoutCts.CancelAfter(Timeout.InfiniteTimeSpan);
+                        }
+                    }
+
                     if (_options.StopWhenActive)
                     {
                         break;

@@ -4,6 +4,11 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIDriveSimCore();
+if (LabBtOptions.IsRealBtEnabled)
+{
+    builder.Services.AddLabRealBt();
+}
+
 builder.Services.Configure<SimulatorOptions>(o =>
 {
     o.HttpPort = 38304;
@@ -36,6 +41,7 @@ app.MapGet("/health", (IOptions<SimulatorOptions> options) => Results.Json(new
     product = "iDriveSim",
     ui = options.Value.EnableWebUi ? "preview" : "deferred",
     runtimeApi = true,
+    realBt = LabBtOptions.IsRealBtEnabled,
     port = 38304
 }));
 

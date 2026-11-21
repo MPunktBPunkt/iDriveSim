@@ -38,6 +38,11 @@ curl -X POST http://127.0.0.1:38304/api/runtime/b3-demo
 Projects B3 AM apps (Google, Alexa, Bluetooth, YouTube, Screen Mirroring) +
 Spotify Now Playing (Halestorm) into the HU Web UI.
 
+## Mobile Geräte → real connect (optional)
+
+With `IDRIVESIM_REAL_BT=1`, Web hosts BCL listen + ACL `bluetoothctl connect` when you
+Press a known peer (OnePlus). Phone must open SPP after ACL; see NEXT_TESTS §19b.
+
 ## Epistemic
 
 Serving Field caps bytes/map is **Field-derived lab behaviour**. It does not

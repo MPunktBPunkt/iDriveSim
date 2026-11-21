@@ -124,6 +124,97 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         return client;
     }
 
+    /// <summary>Run a remote shell command on the BlueZ host (BatchMode SSH).</summary>
+    public Task<(int ExitCode, string StdOut, string StdErr)> RunRemoteAsync(
+        string remoteCommand,
+        CancellationToken cancellationToken = default,
+        int timeoutMs = 30_000) =>
+        SshProcess.RunAsync(_options.SshTarget, remoteCommand, cancellationToken, timeoutMs);
+
+    /// <summary><c>bluetoothctl devices</c> on the host (all adapters).</summary>
+    public async Task<string> ListDevicesAsync(CancellationToken cancellationToken = default)
+    {
+        var (code, stdout, stderr) = await SshProcess.RunAsync(
+            _options.SshTarget,
+            "bluetoothctl devices",
+            cancellationToken).ConfigureAwait(false);
+        if (code != 0)
+        {
+            throw new InvalidOperationException($"bluetoothctl devices failed: {stderr}");
+        }
+
+        return stdout;
+    }
+
+    /// <summary>ACL connect peer on the configured HU adapter; blocks until Connected or timeout.</summary>
+    public async Task ConnectDeviceAsync(string bdaddr, CancellationToken cancellationToken = default)
+    {
+        var addr = bdaddr.Trim().ToUpperInvariant();
+        if (await IsDeviceConnectedAsync(addr, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        // Fire-and-forget: never leave an interactive bluetoothctl on the SSH session
+        // (select/connect can block forever and trip SshProcess timeouts).
+        var cmd =
+            $"printf 'select {_options.AdapterAddress}\\nquit\\n' | timeout 5 bluetoothctl >/dev/null 2>&1 || true; "
+            + $"nohup timeout 40 bluetoothctl connect {addr} > /tmp/idrivesim-bt-connect.log 2>&1 & echo started";
+        var (code, stdout, stderr) = await SshProcess.RunAsync(
+            _options.SshTarget,
+            cmd,
+            cancellationToken,
+            20_000).ConfigureAwait(false);
+        if (code != 0 || !stdout.Contains("started", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"failed to spawn bluetoothctl connect {addr}: {stderr}\n{stdout}");
+        }
+
+        // Poll until Connected: yes (AAIdrive / MyBMW often need 10–40s).
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(45);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (await IsDeviceConnectedAsync(addr, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+        }
+
+        var log = "";
+        try
+        {
+            var (_, logOut, _) = await SshProcess.RunAsync(
+                _options.SshTarget,
+                "tail -n 20 /tmp/idrivesim-bt-connect.log 2>/dev/null || true",
+                cancellationToken,
+                8_000).ConfigureAwait(false);
+            log = logOut.Trim();
+        }
+        catch
+        {
+            // ignore
+        }
+
+        throw new TimeoutException(
+            $"ACL connect {addr} did not reach Connected: yes within 45s. log={log}");
+    }
+
+    public async Task<bool> IsDeviceConnectedAsync(string bdaddr, CancellationToken cancellationToken = default)
+    {
+        var addr = bdaddr.Trim().ToUpperInvariant();
+        var cmd =
+            $"printf 'select {_options.AdapterAddress}\\ninfo {addr}\\nquit\\n' | timeout 5 bluetoothctl";
+        var (code, stdout, _) = await SshProcess.RunAsync(
+            _options.SshTarget,
+            cmd,
+            cancellationToken,
+            12_000).ConfigureAwait(false);
+        return stdout.Contains("Connected: yes", StringComparison.Ordinal);
+    }
+
     public async Task ProbeAsync(DoctorReport report, CancellationToken cancellationToken = default)
     {
         var (code, stdout, stderr) = await SshProcess.RunAsync(_options.SshTarget, "true", cancellationToken, 8_000)

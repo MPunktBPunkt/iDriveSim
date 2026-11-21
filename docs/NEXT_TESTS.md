@@ -78,6 +78,19 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
 
 18. **Field caps import** — 5306-B / 176-flag map from B3 → default `listen` ✅ ([`FIELD-CAPS.md`](FIELD-CAPS.md))  
 19. **Real phone vs Field caps** — expect `am_reg>0` / stable green (CSR OnePlus); log `caps=FieldB3`  
+    **2026-11-21 PARTIAL:** BCL Active + ~70 KiB briefly, then `pipe_closed`; `am_reg=0`; AAIdrive not stable green.  
+    Write-up: [`lab-results-20261121-oneplus-realbt.md`](lab-results-20261121-oneplus-realbt.md). Lab TCP phone PASS.  
+19b. **Mobile Geräte → real Vollsession** — HU preview Press OnePlus triggers ACL + BCL listen in Web.  
+    ```bash
+    export IDRIVESIM_REAL_BT=1
+    export BT_ADAPTER=00:1A:7D:DA:71:02   # BMW HU adapter on .108
+    export IDRIVESIM_PEER_ONEPLUS=AA:BB:CC:DD:EE:FF   # or rely on bluetoothctl name match "OnePlus"
+    # Phone bonded to BMW; AAIdrive running (opens SPP after ACL)
+    dotnet run --project src/iDriveSim.Web -c Release --urls http://0.0.0.0:38304
+    # UI: Mobile Geräte → OnePlus → wait for BCL Active → peer moves above Bekannte Geräte
+    # /health shows realBt=true; without REAL_BT=1 the Nearby timer stub remains.
+    ```
+    Peers: [`fixtures/lab_peers.json`](../fixtures/lab_peers.json). Fail/timeout → all peers stay under Bekannte Geräte.  
 20. **One F20 Field probe** — minimal spine + synthetic `PiDrive` / `PiDrive Test` / `RHMI Field Probe`  
     Plan: [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md). BT research **frozen** until this.  
 21. **PiDrive own RHMI client** — only after sufficiency answer

@@ -18,6 +18,7 @@ public sealed class HuRuntime
     private readonly IClock _clock;
     private readonly IDiagnosticEventSink _diagnostics;
     private readonly Func<string> _nextDiagnosticId;
+    private readonly IBluetoothPairingBackend? _pairingBackend;
     private readonly object _gate = new();
 
     private HuRuntimeState _state;
@@ -26,13 +27,18 @@ public sealed class HuRuntime
         IClock clock,
         IDiagnosticEventSink diagnostics,
         Func<string>? nextDiagnosticId = null,
-        HuRuntimeState? initial = null)
+        HuRuntimeState? initial = null,
+        IBluetoothPairingBackend? pairingBackend = null)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
         _nextDiagnosticId = nextDiagnosticId ?? (() => $"diag-{Guid.NewGuid():N}");
+        _pairingBackend = pairingBackend;
         _state = initial ?? CreateDefaultState(clock.UtcNow);
     }
+
+    /// <summary>True when a real BT backend drives pairing (no Nearby timer stub).</summary>
+    public bool UsesRealBluetoothPairing => _pairingBackend is { IsEnabled: true };
 
     public HuRuntimeState State
     {
@@ -432,6 +438,7 @@ public sealed class HuRuntime
     {
         var before = _state.Navigation.CurrentScreenId;
         var stack = _state.Navigation.Stack.Append(before).ToList();
+        var realBt = UsesRealBluetoothPairing;
         _state = _state with
         {
             Media = _state.Media with
@@ -456,11 +463,13 @@ public sealed class HuRuntime
             stateBefore: before,
             stateAfter: source.Id,
             trigger: action.ToString(),
-            reason: source.Nearby
-                ? "HU automatic Bluetooth coupling when peer nearby"
-                : "HU attempts coupling; peer not in range (lab)",
+            reason: realBt
+                ? "HU real BT connect (ACL + BCL/AAIdrive session)"
+                : source.Nearby
+                    ? "HU automatic Bluetooth coupling when peer nearby"
+                    : "HU attempts coupling; peer not in range (lab)",
             payloadSummary: source.Label,
-            implementation: ImplementationStatus.Partial);
+            implementation: realBt ? ImplementationStatus.Partial : ImplementationStatus.Partial);
 
         Publish(
             "navigation-transition",
@@ -472,14 +481,27 @@ public sealed class HuRuntime
             reason: "Verbindung über Bluetooth…",
             payloadSummary: source.Label,
             implementation: ImplementationStatus.Partial);
+
+        if (realBt)
+        {
+            // Outside lock would be nicer, but BeginConnect is fire-and-forget; call while still held
+            // is OK if backend only schedules work.
+            _pairingBackend!.BeginConnect(source.Id, source.Label);
+        }
     }
 
     /// <summary>
     /// After settle: nearby → now-playing; not available → back one menu step (Media/Radio list).
+    /// Skipped when a real BT backend owns the outcome.
     /// Must run under <see cref="_gate"/>.
     /// </summary>
     private void AdvanceBluetoothPairingIfDue()
     {
+        if (UsesRealBluetoothPairing)
+        {
+            return;
+        }
+
         if (_state.Navigation.CurrentScreenId != ScreenIds.BluetoothConnecting
             || _state.Media.PairingPeerId is null
             || _state.Media.PairingStartedAt is null)
@@ -544,7 +566,9 @@ public sealed class HuRuntime
             stateBefore: peerId,
             stateAfter: source.Id,
             trigger: action.ToString(),
-            reason: "Automatic pairing completed (lab stub)",
+            reason: UsesRealBluetoothPairing
+                ? "Real BT pairing completed (ACL + BCL session)"
+                : "Automatic pairing completed (lab stub)",
             payloadSummary: source.Label,
             implementation: ImplementationStatus.Partial);
 
@@ -602,6 +626,12 @@ public sealed class HuRuntime
             return;
         }
 
+        // Stop in-flight real connect if UI timed out / failed independently.
+        if (UsesRealBluetoothPairing)
+        {
+            _pairingBackend!.CancelConnect();
+        }
+
         var focus = IndexOfSelectable(_state.Media.Sources, peerId);
         if (focus < 0)
         {
@@ -627,6 +657,7 @@ public sealed class HuRuntime
         {
             Media = _state.Media with
             {
+                Devices = FakeManageDevicesProvider.CreateDevices(null),
                 PairingPeerId = null,
                 PairingPeerLabel = null,
                 PairingStartedAt = null
@@ -656,11 +687,17 @@ public sealed class HuRuntime
 
     private void CancelBluetoothPairing(ControllerAction action, string reason)
     {
+        if (UsesRealBluetoothPairing)
+        {
+            _pairingBackend!.CancelConnect();
+        }
+
         var peer = _state.Media.PairingPeerLabel;
         _state = _state with
         {
             Media = _state.Media with
             {
+                Devices = FakeManageDevicesProvider.CreateDevices(ResolveConnectedDeviceId()),
                 PairingPeerId = null,
                 PairingPeerLabel = null,
                 PairingStartedAt = null
@@ -810,7 +847,11 @@ public sealed class HuRuntime
             implementation: ImplementationStatus.Partial);
     }
 
-    private string ResolveConnectedDeviceId()
+    /// <summary>
+    /// Connected peer for Mobile Geräte = active BT audio source only.
+    /// Do not invent a photo-baseline OnePlus when FM/AM/CD (or nothing) is active.
+    /// </summary>
+    private string? ResolveConnectedDeviceId()
     {
         var active = _state.Media.ActiveSourceId;
         var source = _state.Media.Sources.FirstOrDefault(s =>
@@ -820,8 +861,7 @@ public sealed class HuRuntime
             return source.Id;
         }
 
-        // Photo baseline: OnePlus 12 shown as connected above Bekannte Geräte.
-        return FakeManageDevicesProvider.OnePlus12Id;
+        return null;
     }
 
     private void OpenFmStationList(ControllerAction action, MediaSource source)
