@@ -121,10 +121,10 @@ Line format (UTC ISO-8601): `{"ts":"2026-11-20T14:57:00.1234567Z","event":"sas_l
 
 Counters in listen log: `void=` / `cds=` / `auth=` / `chal=` / `sig_len=` / `verify=` on `etch_tx`.
 
-## Still out of scope
+## Still out of scope (lab stub)
 
-- Field APP_AUTH / F20 credential accept (**Gate B**)
-- Full 5306-B capabilities body / RHMI resource digest store (**blocks stable AAIdrive**)
+- ~~Field APP_AUTH / F20 credential accept (Gate B)~~ → **CLOSED** in bt-analyzer Field B3 2026-11-21 (not in this stub)
+- Full 5306-B capabilities body / RHMI resource digest store (**blocks stable lab AAIdrive**) — fixture source = Field capture
 - Desk mode `(4004 → phone)`
 - Standalone signer / PKCS#12 unwrap (**REJECTED** as next step)
 

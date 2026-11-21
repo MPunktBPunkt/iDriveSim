@@ -60,14 +60,14 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
     - TCP Observe/Strict + `SAS_SIGNED=1` (`--sas-signed`) → `verify=VALID`, `AUTHENTICATED`, `rsa_ok=true`
     - RFCOMM Observe btaz → `verify=INVALID_NO_CERT` (lab phone cert blob), `sig_len=512`, still `AUTHENTICATED`
     Runner: `scripts/lab_sas_verify_matrix.sh`.
-14. **Observe on real OnePlus** — capture `verify=` / `sas.jsonl` against MyBMW wire cert (Gate B still OPEN).  
-   ✅ **2026-11-21 CSR** — `verify=VALID`, `rsa_ok=true`, TouchCommand APP_AUTH leaf signer; evidence [`lab/observe-oneplus-sas-login-valid-20261121.json`](lab/observe-oneplus-sas-login-valid-20261121.json). Gate B still OPEN.
+14. **Observe on real OnePlus** — capture `verify=` / `sas.jsonl` against MyBMW wire cert.  
+   ✅ **2026-11-21 CSR** — `verify=VALID`, `rsa_ok=true`, TouchCommand APP_AUTH leaf signer; evidence [`lab/observe-oneplus-sas-login-valid-20261121.json`](lab/observe-oneplus-sas-login-valid-20261121.json).  
+   ✅ **Field Gate B CLOSED same day** (bt-analyzer B3 on real F20) — lab Observe ≠ Field Accept; both now true for their scopes.
 
-## Out of scope until field auth (Gate B)
+## Out of scope (post Gate B)
 
-- Real F20 APP_AUTH / PKCS7 accept — bt-analyzer `GATE_APP_AUTH_ACCEPTANCE_20261118.md` /
-  `SAS_STATUS_CRYPTO_CLOSED_20261120.md` (crypto CLOSED; F20 credential accept OPEN)
-- Full 5306-B capabilities body / RHMI resource digest store — **blocks stable AAIdrive** (re-login storm)
+- ~~Real F20 APP_AUTH accept~~ → **CLOSED** in bt-analyzer `FIELD_B3_GATEB_20261121T112446Z`
+- Full 5306-B capabilities body / RHMI resource digest store — **still blocks stable lab AAIdrive** (re-login storm); import from Field capture
 - Replacing phone AAIdrive with full phone-sim against real HU
 - Standalone signer (no PKCS#12 unwrap); VIN→key rejected
 

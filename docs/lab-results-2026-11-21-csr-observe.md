@@ -24,7 +24,7 @@ pad_source=APP_AUTH_CertificateType  serial_u32=33554432
 signer=CN=a4a_app_BMWTouchCommand_Connection_00.00.10, OU=bmw-a4a-pki, …
 ```
 
-Gate B (F20 credential *accept*) remains OPEN. Observe only proves our pad + RSA-VERIFY match the wire cert; it does not replace APP_AUTH acceptance.
+Lab Observe proves pad + RSA-VERIFY match the wire cert; it does not by itself prove F20 APP_AUTH acceptance. **Same-day Field Gate B CLOSED** in bt-analyzer `FIELD_B3_GATEB_20261121T112446Z` (live AAIdrive on real F20).
 
 ## AAIdrive flicker = SAS re-login storm (not new)
 
