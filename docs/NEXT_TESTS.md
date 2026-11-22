@@ -94,7 +94,10 @@ Lab implications (hints — implement when touching AV stub):
 | L4 | Do **not** prioritize Home Entry Object-ID or Track A→B ahead of closing the audio plane in the next field/lab music run |
 
 17c. **AV PLAY behavioral stub** — emit/accept Field-ordered `av_*` around Music entry; regression against B3 golden offsets (semantic, not byte-identical bins).  
-17d. **Dual-plane music lab** — when running NP spine / real phone music: record A2DP `Transport.State` alongside BCL (even if idle).
+17d. **Dual-plane music lab** — when running NP spine / real phone music: record A2DP `Transport.State` alongside BCL (even if idle).  
+17e. **Field dual-plane PLAY proof** — follow bt-analyzer [`NEXT_AUDIO_BOUNDARY_PROOF.md`](../../bt-analyzer/docs/evidence/FIELD_B3_GATEB_20261121T112446Z/forensic/NEXT_AUDIO_BOUNDARY_PROOF.md): shared monotonic clock; T0…T6; prove first audio frame after PLAY **or** absence. Post-PLAY 4004 bulk ≠ audio.
+
+Locked field priority: **P0 audio boundary → P1 name transport → P2 HU audible → P3 Track A→B → P4 Home Entry.**
 
 ## P4 — F20 Sufficiency (NEXT)
 
