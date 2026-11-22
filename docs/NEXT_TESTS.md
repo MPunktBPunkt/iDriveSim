@@ -74,6 +74,28 @@ Landed in BCL (unit-tested; lab default remains AcceptAny):
     First fail `133537Z`: 92 KB `setResource` → RFCOMM timeout (**LAB FACT**, not F20).  
     Write-up: [`lab-results-2026-11-21-music-np-spine.md`](lab-results-2026-11-21-music-np-spine.md).
 
+## P3b — Field PLAY anchor / Audio boundary (2026-11-22) — DO NOT SKIP
+
+Field B3 E2E index (bt-analyzer):
+[`F20_CONNECTED_MUSIC_END_TO_END_TIMELINE.md`](../../bt-analyzer/docs/evidence/FIELD_B3_GATEB_20261121T112446Z/forensic/F20_CONNECTED_MUSIC_END_TO_END_TIMELINE.md)
+· PLAY skim: [`PLAY_BOUNDARY_SKIM_20261122.md`](../../bt-analyzer/docs/evidence/FIELD_B3_GATEB_20261121T112446Z/forensic/PLAY_BOUNDARY_SKIM_20261122.md)
+
+**FACT (Field):** `av_playerStateChanged(PLAY)` @ **`P@0x000315a6`** (AV handle 1), after Action 336 → `av_create` → `requestConnection` → `connectionGranted`.  
+**FACT:** Music UI (Handle 23 / Spotify / Halestorm) continues after PLAY.  
+**NOT PROVEN:** audio transport / audible playback (operator: UI visible, no sound).
+
+Lab implications (hints — implement when touching AV stub):
+
+| # | Improvement |
+|---|-------------|
+| L1 | Stub AV sequence matching Field order after Action 336 (create → requestConnection → PLAY), **without** claiming audio |
+| L2 | Dual-plane lab logging: BCL/Etch JSONL **and** BlueZ A2DP transport state (reuse pattern from bt-analyzer `LAB_A2DP_BCL_CORR_*`) |
+| L3 | Current Music NP spine PASS is **UI-only** — missing AV PLAY is a known gap vs Field |
+| L4 | Do **not** prioritize Home Entry Object-ID or Track A→B ahead of closing the audio plane in the next field/lab music run |
+
+17c. **AV PLAY behavioral stub** — emit/accept Field-ordered `av_*` around Music entry; regression against B3 golden offsets (semantic, not byte-identical bins).  
+17d. **Dual-plane music lab** — when running NP spine / real phone music: record A2DP `Transport.State` alongside BCL (even if idle).
+
 ## P4 — F20 Sufficiency (NEXT)
 
 18. **Field caps import** — 5306-B / 176-flag map from B3 → default `listen` ✅ ([`FIELD-CAPS.md`](FIELD-CAPS.md))  

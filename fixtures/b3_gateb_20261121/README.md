@@ -19,6 +19,8 @@ Frozen **expected session behaviour** from the real F20 Field B3 capture
 Raw BCL bins and btmon captures stay in **bt-analyzer** (too large / unsanitized
 for this repo). This tree holds only the **semantic golden** layer.
 
+**2026-11-22 PLAY boundary:** Field Etch PLAY is anchored at `P@0x000315a6`. Post-PLAY bulk on BCL dest 4004 is RHMI-fragment-shaped; **audio transport NOT PROVEN**. Lab NP spine without `av_*` is incomplete vs Field — see `expected/music_state.json` → `av_control_plane` and bt-analyzer `PLAY_BOUNDARY_SKIM_20261122.md`.
+
 ## Layout
 
 ```

@@ -12,20 +12,32 @@
     "position": "2:32",
     "duration": "3:58",
     "progress": 0.63,
-    "playing": true
+    "playing": true,
+    "playing_claim": "Etch av_playerStateChanged(PLAY) OBSERVED at P@0x000315a6 — audible audio NOT OBSERVED / transport NOT PROVEN"
+  },
+  "av_control_plane": {
+    "av_create": "P@0x0001912c id=…music",
+    "av_requestConnection": "P@0x00020bba ENTERTAINMENT",
+    "av_connectionGranted": "H@0x000127bd handle=1",
+    "av_playerStateChanged_PLAY": "P@0x000315a6",
+    "audio_transport": "NOT PROVEN",
+    "see": "bt-analyzer …/forensic/PLAY_BOUNDARY_SKIM_20261122.md"
   },
   "spine_models": {
     "444": "source/app/media",
     "445": "artist",
     "446": "album/title text",
-    "447": "track title"
+    "447": "track title",
+    "456": "cover JPEG (Field FACT)",
+    "458": "NP-adjacent table",
+    "655": "statusbar Spotify text"
   },
   "events": {
-    "660": "multimediaInfo",
-    "661": "statusbar"
+    "660": "multimediaInfo (wire FACT; XML role INFERENCE)",
+    "661": "statusbar (wire FACT; XML role INFERENCE)"
   },
   "actions": {
-    "336": "raAction (combinedAction 335)",
-    "248": "raAction"
+    "336": "wire FACT; entry semantics INFERENCE+XML; HOME_ENTRY_OBJECT_ID NOT OBSERVED",
+    "248": "wire FACT; Apps toolbar INFERENCE+XML"
   }
 }
