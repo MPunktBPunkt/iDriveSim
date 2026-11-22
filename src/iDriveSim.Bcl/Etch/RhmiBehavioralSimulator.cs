@@ -1,7 +1,7 @@
 namespace iDriveSim.Bcl.Etch;
 
 /// <summary>
-/// Behavioral HU model for Music RHMI (Handle 23).
+/// Behavioral HU model for Music RHMI (Handle 23) + Music E2E planes (AV / Audio).
 /// Input → state machine → expected events / setData emissions.
 /// Distinct from raw Trace Replay.
 /// </summary>
@@ -27,9 +27,20 @@ public sealed class RhmiBehavioralSimulator
     public RhmiResourceCache Resources { get; } = new();
     public RhmiApplicationRegistry Apps { get; } = new();
     public AmAppCatalog AmApps { get; } = new();
+
+    public MusicSessionPhase Phase { get; private set; } = MusicSessionPhase.Idle;
+    public AvControlState Av { get; private set; } = AvControlState.Idle;
+    public AudioPlaneStatus Audio { get; private set; } = AudioPlaneStatus.Unknown;
+
     public bool SasLoginAccepted { get; private set; }
     public bool MusicHandleCreated { get; private set; }
     public bool MusicInitialized { get; private set; }
+    public bool CapsSeen { get; private set; }
+    public bool MusicEntryTriggered { get; private set; }
+    public bool AvSetupFollows { get; private set; }
+    public bool PlaylistPathTriggered { get; private set; }
+    public bool PlayerStateObserved { get; private set; }
+    public int? AvHandle { get; private set; }
 
     public int SetDataSeen { get; private set; }
     public int SetPropertySeen { get; private set; }
@@ -38,7 +49,38 @@ public sealed class RhmiBehavioralSimulator
     public IReadOnlyCollection<int> EventsSeen => _eventsSeen;
     public IReadOnlyCollection<int> ModelsTouched => _modelsTouched;
 
-    public void AcceptSasLogin() => SasLoginAccepted = true;
+    public MusicE2eSnapshot Snapshot() => new(
+        Phase,
+        Av,
+        Audio,
+        MusicEntryTriggered,
+        AvSetupFollows,
+        PlaylistPathTriggered,
+        PlayerStateObserved,
+        AvHandle);
+
+    public void AcceptSasLogin()
+    {
+        SasLoginAccepted = true;
+        if (Phase is MusicSessionPhase.Idle or MusicSessionPhase.AuthRejected)
+        {
+            Phase = MusicSessionPhase.Authenticated;
+        }
+    }
+
+    /// <summary>Valid negative state — Strict reject / auth fail.</summary>
+    public void RejectAuth()
+    {
+        SasLoginAccepted = false;
+        Phase = MusicSessionPhase.AuthRejected;
+        Emit("sas", "auth_rejected", claim: "NEGATIVE");
+    }
+
+    public void NoteRhmiCapabilities()
+    {
+        CapsSeen = true;
+        MaybeAdvanceRhmiReady();
+    }
 
     public void ApplySemantic(RhmiSemanticEvent ev)
     {
@@ -46,6 +88,12 @@ public sealed class RhmiBehavioralSimulator
         {
             case "sas_login_accepted":
                 AcceptSasLogin();
+                break;
+            case "auth_rejected":
+                RejectAuth();
+                break;
+            case "rhmi_capabilities":
+                NoteRhmiCapabilities();
                 break;
             case "rhmi_create" when ev.Handle is int h:
                 if (!string.IsNullOrEmpty(ev.AppId))
@@ -56,14 +104,21 @@ public sealed class RhmiBehavioralSimulator
                 if (Apps.IsMusicHandle(h))
                 {
                     MusicHandleCreated = true;
+                    if (Phase is MusicSessionPhase.Authenticated
+                        or MusicSessionPhase.RhmiReady
+                        or MusicSessionPhase.Idle)
+                    {
+                        Phase = MusicSessionPhase.MusicCreated;
+                    }
                 }
 
+                MaybeAdvanceRhmiReady();
                 break;
             case "checkResource":
                 Resources.Check(ev.DigestMd5);
                 break;
             case "initialize" when ev.Handle is int hi && Apps.IsMusicHandle(hi):
-                MusicInitialized = true;
+                NoteMusicInitialize();
                 break;
             case "am_registerApp":
                 AmApps.Register(new AmAppRegistration(
@@ -84,6 +139,24 @@ public sealed class RhmiBehavioralSimulator
             case "ackAction" when ev.ActionId is int aid:
                 ApplyAction(aid);
                 break;
+            case "av_create":
+                OnAvCreate(ev.Handle);
+                break;
+            case "av_requestConnection":
+                OnAvRequestConnection(deny: false);
+                break;
+            case "av_connectionDenied":
+                OnAvRequestConnection(deny: true);
+                break;
+            case "av_connectionGranted":
+                OnAvConnectionGranted(ev.Handle);
+                break;
+            case "av_playerStateChanged":
+                OnAvPlayerStateChanged(ev.Name ?? "PLAY");
+                break;
+            case "audio_transport":
+                ApplyAudioClaim(ev.Claim);
+                break;
         }
     }
 
@@ -97,6 +170,7 @@ public sealed class RhmiBehavioralSimulator
         }
 
         Music.ApplySetData(modelId, value);
+        MaybeMarkMusicDataReady();
         if (Mode == SimulatorMode.BehavioralSim
             && modelId is MusicRhmiSpine.ModelSource
                 or MusicRhmiSpine.ModelArtist
@@ -106,25 +180,182 @@ public sealed class RhmiBehavioralSimulator
         }
     }
 
+    public void NoteMusicInitialize()
+    {
+        MusicInitialized = true;
+        if (MusicHandleCreated
+            && Phase is MusicSessionPhase.MusicCreated
+                or MusicSessionPhase.RhmiReady
+                or MusicSessionPhase.Authenticated)
+        {
+            Phase = MusicSessionPhase.MusicInitialized;
+        }
+
+        MaybeMarkMusicDataReady();
+    }
+
+    /// <summary>
+    /// Action paths stay separate:
+    /// 336 → Music Entry + AV setup follows (name not FACT);
+    /// 248 → Apps/Toolbar → Event 660 playlist-related.
+    /// </summary>
     public void ApplyAction(int actionId)
     {
         _actionsSeen.Add(actionId);
-        if (Mode != SimulatorMode.BehavioralSim)
+        if (Mode is not (SimulatorMode.BehavioralSim or SimulatorMode.StateReplay))
         {
             return;
         }
 
-        // Mirror Field: actions 336/248 are part of the NP interaction path.
-        if (actionId is MusicRhmiSpine.ActionCombined or MusicRhmiSpine.ActionRa)
+        if (actionId == MusicRhmiSpine.ActionCombined)
         {
+            MusicEntryTriggered = true;
+            AvSetupFollows = true;
+            if (Phase is MusicSessionPhase.MusicDataReady
+                or MusicSessionPhase.MusicInitialized
+                or MusicSessionPhase.MusicCreated
+                or MusicSessionPhase.RhmiReady)
+            {
+                Phase = MusicSessionPhase.MusicEntry;
+            }
+
             _emitted.Add(new RhmiSemanticEvent
             {
                 Layer = "rhmi",
-                Event = "action_ack",
+                Event = "music_entry",
                 Handle = MusicRhmiSpine.MusicHandle,
                 ActionId = actionId,
+                Claim = "wire_observed; behavioral_effect=music_entry+av_setup; name=INFERENCE",
+            });
+            return;
+        }
+
+        if (actionId == MusicRhmiSpine.ActionRa)
+        {
+            PlaylistPathTriggered = true;
+            if (_eventsSeen.Add(MusicRhmiSpine.EventMultimediaInfo)
+                && Mode == SimulatorMode.BehavioralSim)
+            {
+                var ev660 = new RhmiSemanticEvent
+                {
+                    Layer = "rhmi",
+                    Event = "triggerEvent",
+                    Handle = MusicRhmiSpine.MusicHandle,
+                    EventId = MusicRhmiSpine.EventMultimediaInfo,
+                    Name = "multimediaInfo",
+                    Claim = "248→660 playlist-related path",
+                };
+                _emitted.Add(ev660);
+            }
+
+            _emitted.Add(new RhmiSemanticEvent
+            {
+                Layer = "rhmi",
+                Event = "playlist_path",
+                Handle = MusicRhmiSpine.MusicHandle,
+                ActionId = actionId,
+                EventId = MusicRhmiSpine.EventMultimediaInfo,
+                Claim = "wire_observed; behavioral_effect=apps_toolbar→660; name=INFERENCE",
             });
         }
+    }
+
+    public void OnAvCreate(int? handle = null)
+    {
+        AvHandle = handle ?? AvHandle ?? 1;
+        if (Av is AvControlState.Idle or AvControlState.Stopped)
+        {
+            Av = AvControlState.Created;
+        }
+
+        Emit("av", "av_create", handle: AvHandle, claim: "FIELD");
+    }
+
+    public void OnAvRequestConnection(bool deny = false)
+    {
+        if (deny)
+        {
+            DenyAvConnection();
+            return;
+        }
+
+        Av = AvControlState.ConnectionRequested;
+        Emit("av", "av_requestConnection", handle: AvHandle, claim: "FIELD");
+
+        // HU behavioural grant (Field order). Wire may still VOID-ack requestConnection.
+        OnAvConnectionGranted(AvHandle);
+    }
+
+    public void OnAvConnectionGranted(int? handle = null)
+    {
+        if (Av == AvControlState.ConnectionDenied)
+        {
+            return;
+        }
+
+        AvHandle = handle ?? AvHandle ?? 1;
+        Av = AvControlState.Connected;
+        if (Phase is MusicSessionPhase.MusicEntry
+            or MusicSessionPhase.MusicDataReady
+            or MusicSessionPhase.PlayRequested)
+        {
+            Phase = MusicSessionPhase.AvConnected;
+        }
+
+        Emit("av", "av_connectionGranted", handle: AvHandle, claim: "FIELD");
+    }
+
+    /// <summary>Valid negative AV path.</summary>
+    public void DenyAvConnection()
+    {
+        Av = AvControlState.ConnectionDenied;
+        Phase = MusicSessionPhase.AvConnectionDenied;
+        Emit("av", "av_connectionDenied", handle: AvHandle, claim: "NEGATIVE");
+    }
+
+    /// <summary>
+    /// Control-plane PLAY observation — never sets audio to Observed.
+    /// </summary>
+    public void OnAvPlayerStateChanged(string stateName)
+    {
+        PlayerStateObserved = true;
+        var play = stateName.Contains("PLAY", StringComparison.OrdinalIgnoreCase);
+        if (play)
+        {
+            Music.EtchPlayObserved = true;
+            Av = AvControlState.PlayingUnknown;
+            Phase = MusicSessionPhase.PlayRequested;
+            Emit("av", "av_playerStateChanged", name: stateName, handle: AvHandle, claim: "FIELD");
+            // Explicit audio boundary — UNKNOWN unless dual-plane later.
+            if (Audio == AudioPlaneStatus.Unknown)
+            {
+                Phase = MusicSessionPhase.AudioUnknown;
+                Emit("audio", "audio_transport", claim: "UNKNOWN");
+            }
+        }
+        else
+        {
+            Av = AvControlState.Stopped;
+            Emit("av", "av_playerStateChanged", name: stateName, handle: AvHandle, claim: "FIELD");
+        }
+    }
+
+    public void MarkAudioObserved()
+    {
+        Audio = AudioPlaneStatus.Observed;
+        Emit("audio", "audio_transport", claim: "OBSERVED");
+    }
+
+    public void MarkAudioNotObserved()
+    {
+        Audio = AudioPlaneStatus.NotObserved;
+        if (Phase is MusicSessionPhase.PlayRequested or MusicSessionPhase.AudioUnknown
+            or MusicSessionPhase.AvConnected)
+        {
+            Phase = MusicSessionPhase.AudioUnknown;
+        }
+
+        Emit("audio", "audio_transport", claim: "NOT_OBSERVED");
     }
 
     /// <summary>
@@ -202,4 +433,89 @@ public sealed class RhmiBehavioralSimulator
         && Music.HasMinimalNowPlayingSpine()
         && MusicRhmiSpine.MinimalEventIds.All(_eventsSeen.Contains)
         && MusicRhmiSpine.MinimalActionIds.All(_actionsSeen.Contains);
+
+    /// <summary>Full Music E2E contract through AUDIO_TRANSPORT_UNKNOWN (no audio claim).</summary>
+    public bool MatchesMusicE2eContract() =>
+        MatchesB3MinimalSpine()
+        && MusicEntryTriggered
+        && AvSetupFollows
+        && Av is AvControlState.PlayingUnknown or AvControlState.Connected
+        && PlayerStateObserved
+        && Audio is AudioPlaneStatus.Unknown or AudioPlaneStatus.NotObserved
+        && Phase is MusicSessionPhase.AudioUnknown or MusicSessionPhase.PlayRequested;
+
+    private void MaybeAdvanceRhmiReady()
+    {
+        if (CapsSeen && MusicHandleCreated
+            && Phase is MusicSessionPhase.Authenticated or MusicSessionPhase.Idle)
+        {
+            Phase = MusicSessionPhase.RhmiReady;
+        }
+        else if (CapsSeen && Phase == MusicSessionPhase.Authenticated)
+        {
+            Phase = MusicSessionPhase.RhmiReady;
+        }
+    }
+
+    private void MaybeMarkMusicDataReady()
+    {
+        if (!Music.HasMinimalNowPlayingSpine())
+        {
+            return;
+        }
+
+        if (Phase is MusicSessionPhase.MusicInitialized
+            or MusicSessionPhase.MusicCreated
+            or MusicSessionPhase.RhmiReady
+            or MusicSessionPhase.Authenticated)
+        {
+            Phase = MusicSessionPhase.MusicDataReady;
+        }
+    }
+
+    private void ApplyAudioClaim(string? claim)
+    {
+        if (string.IsNullOrWhiteSpace(claim))
+        {
+            Audio = AudioPlaneStatus.Unknown;
+            return;
+        }
+
+        if (claim.Contains("NOT", StringComparison.OrdinalIgnoreCase))
+        {
+            MarkAudioNotObserved();
+            return;
+        }
+
+        if (claim.Contains("OBSERVED", StringComparison.OrdinalIgnoreCase)
+            && !claim.Contains("NOT", StringComparison.OrdinalIgnoreCase)
+            && !claim.Contains("UNKNOWN", StringComparison.OrdinalIgnoreCase))
+        {
+            MarkAudioObserved();
+            return;
+        }
+
+        Audio = AudioPlaneStatus.Unknown;
+        if (Phase is MusicSessionPhase.PlayRequested or MusicSessionPhase.AvConnected)
+        {
+            Phase = MusicSessionPhase.AudioUnknown;
+        }
+    }
+
+    private void Emit(
+        string layer,
+        string eventName,
+        int? handle = null,
+        string? name = null,
+        string? claim = null)
+    {
+        _emitted.Add(new RhmiSemanticEvent
+        {
+            Layer = layer,
+            Event = eventName,
+            Handle = handle,
+            Name = name,
+            Claim = claim,
+        });
+    }
 }

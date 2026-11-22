@@ -88,12 +88,13 @@ Lab implications (hints — implement when touching AV stub):
 
 | # | Improvement |
 |---|-------------|
-| L1 | Stub AV sequence matching Field order after Action 336 (create → requestConnection → PLAY), **without** claiming audio |
-| L2 | Dual-plane lab logging: BCL/Etch JSONL **and** BlueZ A2DP transport state (reuse pattern from bt-analyzer `LAB_A2DP_BCL_CORR_*`) |
-| L3 | Current Music NP spine PASS is **UI-only** — missing AV PLAY is a known gap vs Field |
-| L4 | Do **not** prioritize Home Entry Object-ID or Track A→B ahead of closing the audio plane in the next field/lab music run |
+| L1 | Stub AV sequence matching Field order after Action 336 (create → requestConnection → PLAY), **without** claiming audio | ✅ Music E2E SM v1 |
+| L2 | Dual-plane lab logging: BCL/Etch JSONL **and** BlueZ A2DP transport state (reuse pattern from bt-analyzer `LAB_A2DP_BCL_CORR_*`) | OPEN |
+| L3 | Current Music NP spine PASS is **UI-only** — missing AV PLAY is a known gap vs Field | ✅ control-plane PLAY + `AUDIO_TRANSPORT_UNKNOWN` |
+| L4 | Do **not** prioritize Home Entry Object-ID or Track A→B ahead of closing the audio plane in the next field/lab music run | still locked |
 
-17c. **AV PLAY behavioral stub** — emit/accept Field-ordered `av_*` around Music entry; regression against B3 golden offsets (semantic, not byte-identical bins).  
+17c. **AV PLAY behavioral stub** — Field-ordered `av_*` after Action 336; semantic golden + `MusicE2eBehavioralTests` ✅  
+    Contract: [`F20_CONNECTED_MUSIC_BEHAVIORAL_CONTRACT.md`](F20_CONNECTED_MUSIC_BEHAVIORAL_CONTRACT.md).  
 17d. **Dual-plane music lab** — when running NP spine / real phone music: record A2DP `Transport.State` alongside BCL (even if idle).  
 17e. **Field dual-plane PLAY proof** — follow bt-analyzer [`NEXT_AUDIO_BOUNDARY_PROOF.md`](../../bt-analyzer/docs/evidence/FIELD_B3_GATEB_20261121T112446Z/forensic/NEXT_AUDIO_BOUNDARY_PROOF.md): shared monotonic clock; T0…T6; prove first audio frame after PLAY **or** absence. Post-PLAY 4004 bulk ≠ audio.
 

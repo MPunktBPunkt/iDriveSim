@@ -58,6 +58,11 @@ public static class EtchHashes
     public static readonly uint ResultInfoGetSystemInfo = EtchSdbm.BmwRemoting("_result_info_getSystemInfo");
     public static readonly uint AvRequestConnection = EtchSdbm.BmwRemoting("av_requestConnection");
     public static readonly uint ResultAvRequestConnection = EtchSdbm.BmwRemoting("_result_av_requestConnection");
+    public static readonly uint AvConnectionGranted = EtchSdbm.BmwRemoting("av_connectionGranted");
+    public static readonly uint AvPlayerStateChanged = EtchSdbm.BmwRemoting("av_playerStateChanged");
+    public static readonly uint AvRequestPlayerState = EtchSdbm.BmwRemoting("av_requestPlayerState");
+    public static readonly uint ResultAvRequestPlayerState =
+        EtchSdbm.BmwRemoting("_result_av_requestPlayerState");
 
     public static readonly uint MessageId = EtchSdbm.Hash("_messageId");
     public static readonly uint InReplyTo = EtchSdbm.Hash("_inReplyTo");

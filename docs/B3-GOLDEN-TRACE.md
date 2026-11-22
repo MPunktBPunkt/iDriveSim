@@ -38,7 +38,7 @@ Golden Trace
 | `LabStub` | Legacy AcceptAny + void acks; `checkResource`→false unless cache seeded |
 | `TraceReplay` | Regression against B3 method counts / semantic JSONL |
 | `StateReplay` | Fold semantic events → `RhmiMusicState` / AM / resources |
-| `BehavioralSim` | NP spine 444–447; emit events 660/661; action path 336/248 |
+| `BehavioralSim` | NP spine 444–447; emit events 660/661; **separate** action paths 336 (Music Entry→AV) / 248 (playlist→660); AV→PLAY→`AUDIO_UNKNOWN` |
 
 ## Minimal Music spine (Handle 23)
 
@@ -49,7 +49,12 @@ Golden Trace
 | 446 / 447 | title |
 | 660 | `multimediaInfo` |
 | 661 | `statusbar` |
-| 336 / 248 | actions |
+| 336 | Music Entry → AV setup (wire FACT; name INFERENCE) |
+| 248 | Apps/Toolbar → 660 playlist path (do not merge with 336) |
+| 456 / 458 / 655 | cover / playlist / statusbar (optional NP fields) |
+
+E2E contract (AUTH→…→`AUDIO_TRANSPORT_UNKNOWN`):
+[`F20_CONNECTED_MUSIC_BEHAVIORAL_CONTRACT.md`](F20_CONNECTED_MUSIC_BEHAVIORAL_CONTRACT.md).
 
 Spotify ≠ `am_registerApp`. Media UI = `me.hufman.androidautoidrive.music` with
 `active media source = Spotify`.
@@ -91,9 +96,9 @@ seeded digests in Behavioral/Trace modes. Details:
 
 ## Next
 
-1. **F20 sufficiency probe** — synthetic PiDrive strings on minimal spine  
+1. Dual-plane A2DP logging beside BCL (L2 / 17d) — keep `AUDIO_TRANSPORT_UNKNOWN` until Field proof  
+2. **F20 sufficiency probe** — synthetic PiDrive strings on minimal spine  
    → [`F20-RHMI-SUFFICIENCY.md`](F20-RHMI-SUFFICIENCY.md)  
-2. Import Field `_result_rhmi_getCapabilities` (~5306 B) for lab AAIdrive stability  
 3. PiDrive own RHMI client (after Field answer)  
 4. Optional standalone SAS signer  
 

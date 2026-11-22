@@ -3,18 +3,37 @@ namespace iDriveSim.Bcl.Etch;
 /// <summary>
 /// Reconstructed Music Now-Playing state (Handle 23).
 /// Spotify is the active media source — not a separate RHMI/AM application.
+/// Etch control-plane "playing" is separate from <see cref="AudioPlaneStatus"/>.
 /// </summary>
 public sealed class RhmiMusicState
 {
     public string? Source { get; set; }
     public string? Artist { get; set; }
     public string? Title { get; set; }
+    public string? SecondaryTitle { get; set; }
     public string? Album { get; set; }
     public string? Position { get; set; }
     public string? Duration { get; set; }
     public double? Progress { get; set; }
     public int? ProgressGauge { get; set; }
-    public bool Playing { get; set; }
+
+    /// <summary>Cover model 456 observed (bytes may be opaque — presence is enough).</summary>
+    public bool CoverPresent { get; set; }
+
+    /// <summary>Playlist / table model 458 (opaque string or presence marker).</summary>
+    public string? Playlist { get; set; }
+
+    /// <summary>Statusbar provider text model 655.</summary>
+    public string? StatusbarText { get; set; }
+
+    /// <summary>
+    /// Etch/UI progress hint only — does <b>not</b> prove audible audio.
+    /// Prefer <see cref="EtchPlayObserved"/> + audio plane for E2E claims.
+    /// </summary>
+    public bool ProgressSuggestsPlaying { get; set; }
+
+    /// <summary>av_playerStateChanged(PLAY) observed on control plane.</summary>
+    public bool EtchPlayObserved { get; set; }
 
     public IReadOnlyDictionary<int, string?> ModelSnapshot() =>
         new Dictionary<int, string?>
@@ -25,6 +44,9 @@ public sealed class RhmiMusicState
             [MusicRhmiSpine.ModelTitle] = Title,
             [MusicRhmiSpine.ModelCurrentTime] = Position,
             [MusicRhmiSpine.ModelElapsingTime] = Duration,
+            [MusicRhmiSpine.ModelPlaylist] = Playlist,
+            [MusicRhmiSpine.ModelStatusbarText] = StatusbarText,
+            [MusicRhmiSpine.ModelCover] = CoverPresent ? "present" : null,
         };
 
     public void ApplySetData(int modelId, string? value)
@@ -49,6 +71,11 @@ public sealed class RhmiMusicState
                     Title = value;
                 }
 
+                if (string.IsNullOrEmpty(SecondaryTitle))
+                {
+                    SecondaryTitle = value;
+                }
+
                 break;
             case MusicRhmiSpine.ModelTitle:
                 Title = value;
@@ -67,7 +94,7 @@ public sealed class RhmiMusicState
                         out var p))
                 {
                     Progress = p;
-                    Playing = p is > 0 and < 1 || Playing;
+                    ProgressSuggestsPlaying = p is > 0 and < 1 || ProgressSuggestsPlaying;
                 }
 
                 break;
@@ -77,6 +104,16 @@ public sealed class RhmiMusicState
                     ProgressGauge = g;
                 }
 
+                break;
+            case MusicRhmiSpine.ModelCover:
+                // Presence is enough (JPEG bytes stay opaque in lab).
+                CoverPresent = CoverPresent || !string.IsNullOrWhiteSpace(value);
+                break;
+            case MusicRhmiSpine.ModelPlaylist:
+                Playlist = value;
+                break;
+            case MusicRhmiSpine.ModelStatusbarText:
+                StatusbarText = value;
                 break;
         }
     }

@@ -335,10 +335,19 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.RhmiGetCapabilities)
         {
             CapsSent++;
+            Behavioral.NoteRhmiCapabilities();
             LastEvent = CapabilitiesSource == RhmiCapabilitiesSource.FieldB3
                 ? $"rhmi_capabilities_tx field_n={_capabilities.Count}"
                 : $"rhmi_capabilities_tx lab_n={_capabilities.Count}";
             yield return BuildRhmiCapabilitiesPayload(_capabilities, replyTo, NextMsgId());
+            yield break;
+        }
+
+        // Control-plane notify: observe only — no invented audio, no fake _result hash.
+        if (typeHash == EtchHashes.AvPlayerStateChanged)
+        {
+            Behavioral.OnAvPlayerStateChanged("PLAY");
+            LastEvent = "av_playerStateChanged_observed";
             yield break;
         }
 
@@ -353,6 +362,9 @@ public sealed class EtchSasStub
                     break;
                 case "rhmi":
                     RhmiCreateSeen++;
+                    break;
+                case "av":
+                    Behavioral.OnAvCreate(handle);
                     break;
             }
 
@@ -533,6 +545,16 @@ public sealed class EtchSasStub
                 break;
             case "rhmi_initialize":
                 RhmiInitializeSeen++;
+                var initHandle = EtchCodec.TryExtractHandle(msg);
+                if (initHandle is long ih && Behavioral.Apps.IsMusicHandle((int)ih))
+                {
+                    Behavioral.NoteMusicInitialize();
+                }
+                else if (initHandle is null && Behavioral.MusicHandleCreated)
+                {
+                    Behavioral.NoteMusicInitialize();
+                }
+
                 break;
             case "am_addAppEventHandler":
                 AmAddAppEventHandlerSeen++;
@@ -557,6 +579,11 @@ public sealed class EtchSasStub
                     });
                 }
 
+                break;
+            case "av_requestConnection":
+                Behavioral.OnAvRequestConnection(deny: false);
+                break;
+            case "av_requestPlayerState":
                 break;
         }
 
@@ -648,6 +675,13 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.AmRegisterApp) { resultHash = EtchHashes.ResultAmRegisterApp; name = "am_registerApp"; return true; }
         if (typeHash == EtchHashes.AmAddAppEventHandler) { resultHash = EtchHashes.ResultAmAddAppEventHandler; name = "am_addAppEventHandler"; return true; }
         if (typeHash == EtchHashes.AvRequestConnection) { resultHash = EtchHashes.ResultAvRequestConnection; name = "av_requestConnection"; return true; }
+        if (typeHash == EtchHashes.AvRequestPlayerState)
+        {
+            resultHash = EtchHashes.ResultAvRequestPlayerState;
+            name = "av_requestPlayerState";
+            return true;
+        }
+
         if (typeHash == EtchHashes.RhmiAckActionEvent) { resultHash = EtchHashes.ResultRhmiAckActionEvent; name = "rhmi_ackActionEvent"; return true; }
         if (typeHash == EtchHashes.RhmiTriggerEvent) { resultHash = EtchHashes.ResultRhmiTriggerEvent; name = "rhmi_triggerEvent"; return true; }
         if (typeHash == EtchHashes.RhmiAddActionEventHandler)

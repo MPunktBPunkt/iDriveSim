@@ -48,6 +48,7 @@ Phone ──RFCOMM ch6──► Host bridge ──TCP :38306──► idrivesim 
 - **Etch/SAS lab stub** — challenge → login → caps/create/CDS ([`docs/ETCH-SAS-STUB.md`](docs/ETCH-SAS-STUB.md))
 - **SAS Observe/Verify** — pad + RSA-VERIFY without private key; real-phone **VALID** captured
 - **B3 Golden Trace** — semantic Music NP spine (444–447 / 660·661 / 336·248), resource cache hits, AM≠Spotify
+- **Music E2E SM v1** — AUTH→RHMI→Music Entry(336)→AV→PLAY→`AUDIO_TRANSPORT_UNKNOWN` ([contract](docs/F20_CONNECTED_MUSIC_BEHAVIORAL_CONTRACT.md)); 248 separate playlist path
 - **HU preview** — `http://host:38304/` Media/Radio, pairing dialog, FIELD overlays
 - **Solo lab** — unit + TCP etch + eligibility + bt-analyzer RFCOMM phone
 

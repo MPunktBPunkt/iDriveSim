@@ -1,4 +1,5 @@
 {"ts_rel_ms": 0, "layer": "sas", "event": "sas_login_accepted", "claim": "FIELD"}
+{"ts_rel_ms": 5, "layer": "rhmi", "event": "rhmi_capabilities", "claim": "FIELD"}
 {"ts_rel_ms": 10, "layer": "rhmi", "event": "rhmi_create", "handle": 23, "app_id": "me.hufman.androidautoidrive.music", "claim": "STRONG"}
 {"ts_rel_ms": 20, "layer": "rhmi", "event": "checkResource", "handle": 23, "result": true, "digest_md5": "e9e31c31110680e13b7a112a7d77eb55", "claim": "STRONG"}
 {"ts_rel_ms": 30, "layer": "rhmi", "event": "initialize", "handle": 23, "claim": "FIELD"}
@@ -11,9 +12,17 @@
 {"ts_rel_ms": 110, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 445, "value": "Halestorm, I Prevail", "claim": "FIELD"}
 {"ts_rel_ms": 120, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 446, "value": "can u see me in the dark?", "claim": "FIELD"}
 {"ts_rel_ms": 130, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 447, "value": "can u see me in the dark?", "claim": "FIELD"}
+{"ts_rel_ms": 135, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 456, "value": "present", "claim": "FIELD"}
+{"ts_rel_ms": 136, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 458, "value": "NP-adjacent", "claim": "FIELD"}
+{"ts_rel_ms": 137, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 655, "value": "Spotify", "claim": "FIELD"}
 {"ts_rel_ms": 140, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 451, "value": "  2:32", "claim": "FIELD"}
 {"ts_rel_ms": 150, "layer": "rhmi", "event": "setData", "handle": 23, "modelId": 452, "value": "  3:58", "claim": "FIELD"}
 {"ts_rel_ms": 160, "layer": "rhmi", "event": "triggerEvent", "handle": 23, "eventId": 660, "name": "multimediaInfo", "claim": "FIELD"}
 {"ts_rel_ms": 170, "layer": "rhmi", "event": "triggerEvent", "handle": 23, "eventId": 661, "name": "statusbar", "claim": "FIELD"}
 {"ts_rel_ms": 200, "layer": "rhmi", "event": "ackAction", "handle": 23, "actionId": 336, "claim": "FIELD"}
 {"ts_rel_ms": 210, "layer": "rhmi", "event": "ackAction", "handle": 23, "actionId": 248, "claim": "FIELD"}
+{"ts_rel_ms": 220, "layer": "av", "event": "av_create", "handle": 1, "claim": "FIELD"}
+{"ts_rel_ms": 230, "layer": "av", "event": "av_requestConnection", "claim": "FIELD"}
+{"ts_rel_ms": 240, "layer": "av", "event": "av_connectionGranted", "handle": 1, "claim": "FIELD"}
+{"ts_rel_ms": 250, "layer": "av", "event": "av_playerStateChanged", "name": "PLAY", "claim": "FIELD"}
+{"ts_rel_ms": 260, "layer": "audio", "event": "audio_transport", "claim": "UNKNOWN"}

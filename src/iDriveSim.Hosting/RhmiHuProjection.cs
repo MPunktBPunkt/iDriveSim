@@ -44,7 +44,7 @@ public static class RhmiHuProjection
             NowPlayingInfo? np = null;
             if (sim.Music.HasMinimalNowPlayingSpine())
             {
-                np = ToNowPlaying(sim.Music);
+                np = ToNowPlaying(sim.Music, sim.Audio);
             }
 
             runtime.ApplyPhoneConnectedCatalog(sources, np, np?.SourceId);
@@ -53,7 +53,7 @@ public static class RhmiHuProjection
 
         if (sim.Music.HasMinimalNowPlayingSpine())
         {
-            runtime.ApplyMusicNowPlaying(ToNowPlaying(sim.Music));
+            runtime.ApplyMusicNowPlaying(ToNowPlaying(sim.Music, sim.Audio));
         }
     }
 
@@ -77,14 +77,18 @@ public static class RhmiHuProjection
             sim.Music.Position = music.Position;
             sim.Music.Duration = music.Duration;
             sim.Music.Progress = music.Progress;
-            sim.Music.Playing = music.Playing;
+            sim.Music.EtchPlayObserved = music.Playing;
+            sim.Music.ProgressSuggestsPlaying = music.Playing;
         }
 
         // Spotify is not AM — show as active media source via Now Playing only.
         Project(runtime, sim);
     }
 
-    public static NowPlayingInfo ToNowPlaying(RhmiMusicState music)
+    public static NowPlayingInfo ToNowPlaying(RhmiMusicState music) =>
+        ToNowPlaying(music, AudioPlaneStatus.Unknown);
+
+    public static NowPlayingInfo ToNowPlaying(RhmiMusicState music, AudioPlaneStatus audio)
     {
         // Live captures often lack 444; Music RHMI + artist/title ⇒ treat as Spotify (B3).
         // Lab PiDrive wire test sets 444="PiDrive".
@@ -94,20 +98,34 @@ public static class RhmiHuProjection
             : string.Equals(header, "Spotify", StringComparison.OrdinalIgnoreCase)
                 ? FakeMediaSourceProvider.SpotifyId
                 : "app.music";
+
+        // Never claim audible "Playing" from Etch alone — audio plane is UNKNOWN by default.
+        var status = audio switch
+        {
+            AudioPlaneStatus.Observed when music.EtchPlayObserved => "Playing",
+            AudioPlaneStatus.NotObserved => $"{header} · Audio NOT OBSERVED",
+            _ when music.EtchPlayObserved => $"{header} · Audio UNKNOWN",
+            _ => music.StatusbarText ?? header,
+        };
+
         return new NowPlayingInfo(
             SourceId: sourceId,
             HeaderTitle: header,
-            StatusLine: music.Playing ? "Playing" : header,
+            StatusLine: status,
             Artist: music.Artist,
             TrackTitle: music.Title,
-            ArtworkTag: music.Progress is double p
-                ? $"{p:0%}"
-                : music.Position is not null && music.Duration is not null
-                    ? $"{music.Position}/{music.Duration}"
-                    : null,
+            ArtworkTag: music.CoverPresent
+                ? "cover"
+                : music.Progress is double p
+                    ? $"{p:0%}"
+                    : music.Position is not null && music.Duration is not null
+                        ? $"{music.Position}/{music.Duration}"
+                        : null,
             Evidence: EvidenceMetadata.Measured(
                 "B3 Handle-23 Music NP spine",
                 0.9,
-                "RHMI setData 445–447 (444 optional live)"));
+                audio == AudioPlaneStatus.Observed
+                    ? "RHMI NP + audio transport OBSERVED"
+                    : "RHMI setData 445–447; audio_output=UNKNOWN"));
     }
 }

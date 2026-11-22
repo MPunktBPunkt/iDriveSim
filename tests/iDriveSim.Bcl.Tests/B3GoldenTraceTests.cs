@@ -128,8 +128,10 @@ public class B3GoldenTraceTests
     public void Matches_b3_minimal_spine_after_full_semantic_replay()
     {
         var sim = B3GoldenFixture.ReplaySemanticState();
-        // StateReplay does not auto-emit; apply actions/events already in trace.
+        // StateReplay folds semantic events (incl. AV layer) into behavioural planes.
         sim.MatchesB3MinimalSpine().Should().BeTrue();
+        sim.MatchesMusicE2eContract().Should().BeTrue();
+        sim.Audio.Should().Be(AudioPlaneStatus.Unknown);
     }
 
     private static byte[] MinimalRequest(uint typeHash, long msgId) =>

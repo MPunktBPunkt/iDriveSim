@@ -18,11 +18,17 @@ public static class MusicRhmiSpine
     public const int ModelProgressGauge = 440;
     public const int ModelPlaybackProgress = 462;
     public const int ModelPlaylist = 458;
+    /// <summary>Cover JPEG model — Field FACT when present; optional in lab NP.</summary>
+    public const int ModelCover = 456;
+    /// <summary>Statusbar / provider text — Field FACT when present; optional.</summary>
+    public const int ModelStatusbarText = 655;
 
     public const int EventMultimediaInfo = 660;
     public const int EventStatusbar = 661;
 
+    /// <summary>Wire FACT; Music Entry / AV setup behavioural effect (name = INFERENCE).</summary>
     public const int ActionCombined = 336;
+    /// <summary>Wire FACT; Apps/Toolbar → Event 660 playlist-related path (separate from 336).</summary>
     public const int ActionRa = 248;
 
     /// <summary>MD5 fingerprint used by Field <c>checkResource</c> (wire).</summary>
@@ -46,5 +52,5 @@ public static class MusicRhmiSpine
     public static bool IsSpineModel(int modelId) =>
         modelId is ModelSource or ModelArtist or ModelAlbumOrTitle or ModelTitle
             or ModelCurrentTime or ModelElapsingTime or ModelProgressGauge
-            or ModelPlaybackProgress or ModelPlaylist;
+            or ModelPlaybackProgress or ModelPlaylist or ModelCover or ModelStatusbarText;
 }

@@ -72,8 +72,8 @@ iDriveSim.Hosting  (BclSessionRunner, Scenarios, DI, Doctor)
 | Mux/OPEN | Partial tracking | Partial | PARTIAL |
 | Etch/SAS | Lab stub + optional SasPad/Verify | Partial, Enabled=false | PARTIAL |
 | RHMI wire acks + Music NP spine | Partial via EtchSasStub + BehavioralSim | Partial | PARTIAL (Handle 23 spine) |
-| AV control (`av_create`…`playerStateChanged`) | Absent / not Field-ordered yet | — | **GAP vs Field PLAY @ P@0x315a6** |
-| Audio transport (A2DP / other) | Outside Etch stub | — | **NOT IN SCOPE of BCL stub; dual-plane log required** |
+| AV control (`av_create`…`playerStateChanged`) | Stateful behavioural stub + semantic golden | Partial | PARTIAL (PLAY control-plane; see contract) |
+| Audio transport (A2DP / other) | Explicit `AUDIO_TRANSPORT_UNKNOWN` | — | **UNKNOWN — dual-plane log still required** |
 | AM/CDS | Stub replies / VIN event + B3 AM catalog | — | STUB / PARTIAL |
 | RHMI screen graph / full resources | Absent (cache model only) | Partial | PARTIAL / UNKNOWN |
 | AOA / USB MSC | Absent | NotImplemented | NOT_IMPLEMENTED |
