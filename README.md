@@ -56,6 +56,10 @@ Phone ──RFCOMM ch6──► Host bridge ──TCP :38306──► idrivesim 
 
 ## Quick start
 
+[Bluetooth-Diagnose im Debug-Tab](docs/BLUETOOTH-CAPTURE.md): Vor dem Verbinden die Aufnahme starten. Nach dem Stoppen zeigt `diagnose.md`, was am eigenen Adapter und an der HU-Brücke belegt ist.
+
+[Eigene PiDrive-Menüs testen](docs/PIDRIVE-MENU.md): Zwei lokale Prozesse, editierbare JSON-Menüs und Bedienung über die HU-Vorschau, ohne Telefon. Für die davon getrennte Vorschau der von AAIdrive gesendeten Musikdaten: [Handy-Musik](docs/PHONE-MENU.md).
+
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$DOTNET_ROOT:$PATH"
 dotnet build iDriveSim.sln -c Release

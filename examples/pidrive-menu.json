@@ -1,0 +1,24 @@
+{
+  "appId": "pidrive",
+  "label": "PiDrive",
+  "rootPageId": "home",
+  "pages": [
+    {
+      "id": "home",
+      "title": "PiDrive",
+      "items": [
+        { "id": "now-playing", "label": "Aktuelle Wiedergabe", "action": "now-playing", "status": "Keine Wiedergabe aktiv." },
+        { "id": "sources", "label": "Quellen", "targetPageId": "sources" }
+      ]
+    },
+    {
+      "id": "sources",
+      "title": "Quellen",
+      "items": [
+        { "id": "webradio", "label": "Webradio", "action": "webradio", "status": "Webradio ausgewählt." },
+        { "id": "dab", "label": "DAB", "action": "dab", "status": "DAB ausgewählt." },
+        { "id": "bluetooth", "label": "Bluetooth", "enabled": false }
+      ]
+    }
+  ]
+}
