@@ -569,6 +569,28 @@ public class HuRuntimeMediaSourcesTests
     }
 
     [Fact]
+    public void Bluez_progress_only_describes_the_pending_attempt_and_never_completes_pairing()
+    {
+        var diagnostics = new DiagnosticEventCollector();
+        var runtime = new HuRuntime(new FakeClock(DateTimeOffset.UnixEpoch), diagnostics,
+            pairingBackend: new FakeBluetoothPairingBackend());
+        var id = FakeMediaSourceProvider.OnePlus12Id;
+        for (int i = 0; i < 4; i++) runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.Apply(ControllerAction.Press);
+        runtime.ReportBluetoothConnectStep(id, "acl-connected", "BlueZ meldet verbunden.", CancellationToken.None);
+        runtime.ReportBluetoothConnectStep("anderes Gerät", "stray", "Ignorieren", CancellationToken.None);
+        runtime.ReportBluetoothConnectStep(id, "stale", "Ignorieren", new CancellationToken(canceled: true));
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.BluetoothConnecting);
+        runtime.State.Media.Devices.Should().NotContain(d => d.Role == "connected");
+        runtime.Apply(ControllerAction.Back);
+        runtime.ReportBluetoothConnectStep(id, "late", "Ignorieren", CancellationToken.None);
+        var step = Assert.Single(diagnostics.Snapshot(), e => e.EventType == "bt-connect-step");
+        Assert.Equal("acl-connected", step.StateAfter);
+        Assert.Equal("OnePlus 12", step.PayloadSummary);
+        Assert.DoesNotContain(diagnostics.Snapshot(), e => e.EventType == "bt-paired");
+    }
+
+    [Fact]
     public void Real_bt_backend_skips_nearby_timer_until_continue_or_fail()
     {
         var clock = new FakeClock(new DateTimeOffset(2026, 11, 21, 16, 0, 0, TimeSpan.Zero));
