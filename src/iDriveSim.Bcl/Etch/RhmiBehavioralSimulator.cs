@@ -42,6 +42,12 @@ public sealed class RhmiBehavioralSimulator
     public bool PlayerStateObserved { get; private set; }
     public int? AvHandle { get; private set; }
 
+    /// <summary>Handle returned for the Music app create, distinct from the seeded Field handle 23.</summary>
+    public int? RegisteredMusicHandle { get; private set; }
+
+    /// <summary>When set, only <see cref="RegisteredMusicHandle"/> accepts Music setData.</summary>
+    public bool RequireMusicRegistration { get; set; }
+
     public int SetDataSeen { get; private set; }
     public int SetPropertySeen { get; private set; }
     public IReadOnlyList<RhmiSemanticEvent> Emitted => _emitted;
@@ -160,19 +166,69 @@ public sealed class RhmiBehavioralSimulator
         }
     }
 
-    public void ApplySetData(int handle, int modelId, string? value)
+    public void NoteMusicRegistration(int handle)
     {
+        RegisteredMusicHandle = handle;
+        MusicHandleCreated = true;
+        if (Phase is MusicSessionPhase.Idle
+            or MusicSessionPhase.Authenticated
+            or MusicSessionPhase.RhmiReady)
+        {
+            Phase = MusicSessionPhase.MusicCreated;
+        }
+    }
+
+    /// <summary>Drop displayed Music fields. The registered handle stays.</summary>
+    public void ForgetDisplayedContent() => Music.ClearDisplayed();
+
+    public void ApplySetData(int handle, int modelId, string? value) =>
+        ApplySetData(new RhmiSetDataCall(handle, modelId, value, null));
+
+    public void ApplySetData(RhmiSetDataCall call)
+    {
+        ArgumentNullException.ThrowIfNull(call);
         SetDataSeen++;
-        _modelsTouched.Add(modelId);
-        if (!Apps.IsMusicHandle(handle))
+        _modelsTouched.Add(call.ModelId);
+        var accepted = RequireMusicRegistration
+            ? RegisteredMusicHandle == call.Handle
+            : Apps.IsMusicHandle(call.Handle);
+        if (!accepted)
         {
             return;
         }
 
-        Music.ApplySetData(modelId, value);
+        if (call.ModelId == MusicRhmiSpine.ModelCover)
+        {
+            Music.CoverPresent = true;
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.ModelId == MusicRhmiSpine.ModelProgressGauge && call.Gauge is int gauge)
+        {
+            Music.ProgressGauge = gauge;
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.ModelId == MusicRhmiSpine.ModelPlaylist && call.TableRows is not null)
+        {
+            Music.SetPlaylist(call.TableRows);
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.StringValue is null
+            && call.ModelId is MusicRhmiSpine.ModelSource
+                or MusicRhmiSpine.ModelArtist
+                or MusicRhmiSpine.ModelAlbumOrTitle
+                or MusicRhmiSpine.ModelTitle)
+        {
+            return;
+        }
+        else
+        {
+            Music.ApplySetData(call.ModelId, call.StringValue);
+            Music.NoteUpdate(call.ModelId);
+        }
+
         MaybeMarkMusicDataReady();
         if (Mode == SimulatorMode.BehavioralSim
-            && modelId is MusicRhmiSpine.ModelSource
+            && call.ModelId is MusicRhmiSpine.ModelSource
                 or MusicRhmiSpine.ModelArtist
                 or MusicRhmiSpine.ModelTitle)
         {

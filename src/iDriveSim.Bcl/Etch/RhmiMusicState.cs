@@ -23,6 +23,14 @@ public sealed class RhmiMusicState
     /// <summary>Playlist / table model 458 (opaque string or presence marker).</summary>
     public string? Playlist { get; set; }
 
+    /// <summary>Decoded playlist labels. Empty after a source change or an empty table.</summary>
+    public IReadOnlyList<string>? PlaylistRows { get; set; }
+
+    /// <summary>Count of display updates. Opaque non-text values do not increment it.</summary>
+    public int Updates { get; private set; }
+
+    public int? LastModelId { get; private set; }
+
     /// <summary>Statusbar provider text model 655.</summary>
     public string? StatusbarText { get; set; }
 
@@ -54,18 +62,30 @@ public sealed class RhmiMusicState
         switch (modelId)
         {
             case MusicRhmiSpine.ModelSource:
+                if (!string.IsNullOrEmpty(Source)
+                    && !string.Equals(Source, value, StringComparison.Ordinal))
+                {
+                    Artist = null;
+                    Title = null;
+                    SecondaryTitle = null;
+                    Album = null;
+                    Position = null;
+                    Duration = null;
+                    Progress = null;
+                    ProgressGauge = null;
+                    CoverPresent = false;
+                    StatusbarText = null;
+                    Playlist = null;
+                    PlaylistRows = Array.Empty<string>();
+                }
+
                 Source = value;
                 break;
             case MusicRhmiSpine.ModelArtist:
                 Artist = value;
                 break;
             case MusicRhmiSpine.ModelAlbumOrTitle:
-                // Field uses 446 as album/title text; keep Title if 447 already set.
-                if (string.IsNullOrEmpty(Album))
-                {
-                    Album = value;
-                }
-
+                Album = value;
                 if (string.IsNullOrEmpty(Title))
                 {
                     Title = value;
@@ -124,4 +144,37 @@ public sealed class RhmiMusicState
     /// </summary>
     public bool HasMinimalNowPlayingSpine() =>
         !string.IsNullOrEmpty(Artist) && !string.IsNullOrEmpty(Title);
+
+    public void NoteUpdate(int modelId)
+    {
+        Updates++;
+        LastModelId = modelId;
+    }
+
+    public void SetPlaylist(IReadOnlyList<string> rows)
+    {
+        PlaylistRows = rows.ToArray();
+        Playlist = PlaylistRows.Count == 0 ? "" : string.Join("\n", PlaylistRows);
+    }
+
+    public void ClearDisplayed()
+    {
+        Source = null;
+        Artist = null;
+        Title = null;
+        SecondaryTitle = null;
+        Album = null;
+        Position = null;
+        Duration = null;
+        Progress = null;
+        ProgressGauge = null;
+        CoverPresent = false;
+        Playlist = null;
+        PlaylistRows = null;
+        StatusbarText = null;
+        ProgressSuggestsPlaying = false;
+        EtchPlayObserved = false;
+        Updates = 0;
+        LastModelId = null;
+    }
 }

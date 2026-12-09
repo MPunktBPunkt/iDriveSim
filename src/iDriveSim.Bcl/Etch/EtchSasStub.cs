@@ -368,6 +368,20 @@ public sealed class EtchSasStub
                     break;
             }
 
+            if (createKind == "rhmi")
+            {
+                var appId = EtchCodec.TryExtractStringField(msg, EtchSdbm.Hash("id"));
+                if (!string.IsNullOrEmpty(appId))
+                {
+                    Behavioral.Apps.Register(handle, appId);
+                }
+
+                if (string.Equals(appId, MusicRhmiSpine.MusicAppId, StringComparison.Ordinal))
+                {
+                    Behavioral.NoteMusicRegistration(handle);
+                }
+            }
+
             LastEvent = $"handle_created {handle} kind={createKind}";
             yield return BuildCreateHandlePayload(createResult, handle, replyTo, NextMsgId());
             yield break;
@@ -536,7 +550,7 @@ public sealed class EtchSasStub
                 var decoded = RhmiSetDataDecoder.TryDecode(msg);
                 if (decoded is not null)
                 {
-                    Behavioral.ApplySetData(decoded.Handle, decoded.ModelId, decoded.StringValue);
+                    Behavioral.ApplySetData(decoded);
                 }
 
                 break;

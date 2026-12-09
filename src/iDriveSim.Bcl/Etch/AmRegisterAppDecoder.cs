@@ -43,7 +43,11 @@ public static class AmRegisterAppDecoder
             return null;
         }
 
-        var tokens = ExtractPrintableTokens(msg, minLen: 3, maxKeep: 24);
+        var tokens = ExtractUtf8Strings(msg);
+        if (tokens.Count == 0)
+        {
+            tokens = ExtractPrintableTokens(msg, minLen: 3, maxKeep: 24);
+        }
         if (tokens.Count == 0)
         {
             return null;
@@ -78,7 +82,7 @@ public static class AmRegisterAppDecoder
     private static bool IsPlausibleAppName(string t) =>
         t.Length is >= 4 and <= 40
         && char.IsUpper(t[0])
-        && t.All(c => char.IsLetter(c) || c is ' ' or '-' or '&')
+        && t.All(c => char.IsLetter(c) || c is ' ' or '-' or '&' or 'Ω')
         && !KnownCategories.Contains(t, StringComparer.Ordinal)
         && !t.Contains('.', StringComparison.Ordinal);
 
@@ -109,6 +113,33 @@ public static class AmRegisterAppDecoder
         if (cur.Length >= minLen && tokens.Count < maxKeep)
         {
             tokens.Add(cur.ToString());
+        }
+
+        return tokens;
+    }
+
+    /// <summary>
+    /// TC_STRING tokens (type 0x93, compact length 0–31, UTF-8). Names such as
+    /// "Radio Ω" are not ASCII, so the printable-byte scan splits them.
+    /// </summary>
+    private static List<string> ExtractUtf8Strings(ReadOnlySpan<byte> msg)
+    {
+        var tokens = new List<string>();
+        for (var i = 0; i < msg.Length; i++)
+        {
+            if (msg[i] != EtchCodec.TcString || i + 1 >= msg.Length)
+            {
+                continue;
+            }
+
+            var lengthByte = msg[i + 1];
+            if (lengthByte > 31 || i + 2 + lengthByte > msg.Length)
+            {
+                continue;
+            }
+
+            tokens.Add(System.Text.Encoding.UTF8.GetString(msg.Slice(i + 2, lengthByte)));
+            i += 1 + lengthByte;
         }
 
         return tokens;
