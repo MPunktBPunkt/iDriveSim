@@ -88,6 +88,37 @@
             <div class="event-list" id="debug-events" aria-live="polite"></div>
           </article>
 
+          <article class="debug-card debug-card-wide" id="capture-panel">
+            <h2>Bluetooth-Aufzeichnung <span class="muted" id="capture-count"></span></h2>
+            <div class="debug-toolbar">
+              <button type="button" id="capture-start" class="debug-btn">Aufzeichnung starten</button>
+              <button type="button" id="capture-stop" class="debug-btn">Stoppen</button>
+              <span id="capture-issue"></span>
+            </div>
+            <form id="capture-marker-form" class="debug-toolbar">
+              <input id="capture-label" type="text" maxlength="80" placeholder="Marker" />
+              <button type="submit" id="capture-mark" class="debug-btn">Marker</button>
+              <select id="capture-direction" aria-label="Richtung">
+                <option value="">Richtung</option>
+                <option value="RX">RX</option>
+                <option value="TX">TX</option>
+                <option value="internal">internal</option>
+              </select>
+              <select id="capture-layer" aria-label="Schicht">
+                <option value="">Schicht</option>
+                <option>BCL</option>
+                <option>Etch</option>
+                <option>SAS</option>
+                <option>RHMI</option>
+                <option>HCI</option>
+                <option>marker</option>
+                <option>ui</option>
+              </select>
+            </form>
+            <div class="event-list" id="capture-events"></div>
+            <pre id="capture-report"></pre>
+          </article>
+
           <article class="debug-card">
             <h2>TRANSPORT</h2>
             <p class="muted stub">Noch nicht verdrahtet — RFCOMM/BCL Counters kommen später aus Session/Bridge.</p>
@@ -105,5 +136,6 @@
   </div>
   <script src="/preview.js?v=20261120-aaidrive" type="module"></script>
   <script src="/debug.js?v=20261120-aaidrive" type="module"></script>
+  <script src="/capture.js?v=20261209" type="module"></script>
 </body>
 </html>
