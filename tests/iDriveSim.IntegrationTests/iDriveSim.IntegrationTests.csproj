@@ -19,11 +19,14 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="..\..\fixtures\b3_gateb_20261121\rhmi\semantic_trace.jsonl"
+          Link="fixtures\b3-music-trace.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\iDriveSim.Hosting\iDriveSim.Hosting.csproj" />
     <ProjectReference Include="..\..\src\iDriveSim.Web\iDriveSim.Web.csproj" />
+    <ProjectReference Include="..\..\src\iDriveSim.MenuApp\iDriveSim.MenuApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\iDriveSim.Bcl\iDriveSim.Bcl.csproj" />
     <ProjectReference Include="..\..\src\iDriveSim.Transport.InMemory\iDriveSim.Transport.InMemory.csproj" />
   </ItemGroup>
