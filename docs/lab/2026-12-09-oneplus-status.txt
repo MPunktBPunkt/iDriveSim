@@ -1,0 +1,129 @@
+iDriveSim lab log — OnePlus 12 / CSR — 2026-12-09
+Zeiten der Brücke und von bluetoothd: lokal (CET). API-Zeiten: UTC.
+Keine Zertifikate, Signaturen oder Schlüssel. Kein Capture-Lauf, daher kein btsnoop.
+
+Host: 192.168.178.108
+Adapter: hci1 00:1A:7D:DA:71:02 (CSR, BMW 38304), Kanal 6, SPP
+Phone: OnePlus 12 AC:C0:48:5E:CB:20
+Web: 192.168.178.187:38304, IDRIVESIM_REAL_BT=1, BT_ADAPTER=00:1A:7D:DA:71:02
+Brücke: /opt/idrivesim/bt_host_rfcomm_bridge.py, TCP 38306 / Phone-TCP 38307
+
+== Brückenjournal seit 18:38 CET ==
+
+Dec 09 18:38:18 Started idrivesim-rfcomm-bridge.service
+Dec 09 18:38:18 spp_name_warn AccessDenied owning org.idrivesim.SppProfile
+Dec 09 18:38:18 spp_registered channel=6 uuid=00001101-0000-1000-8000-00805f9b34fb name=Serial Port
+Dec 09 18:38:18 tcp_listen 127.0.0.1:38306 phone_tcp_port=38307 spp=true
+Dec 09 18:38:19 tcp_client_connected 127.0.0.1:47982
+Dec 09 18:38:19 rfcomm_listen adapter=C8:C9:A3:CB:7B:0A channel=6
+Dec 09 18:38:19 phone_tcp_listen 127.0.0.1:38307
+Dec 09 18:39:14 stopping / session_finished / unit restarted
+Dec 09 18:39:14 spp_name_warn AccessDenied owning org.idrivesim.SppProfile
+Dec 09 18:39:14 spp_registered channel=6
+Dec 09 18:39:14 tcp_listen 127.0.0.1:38306
+Dec 09 18:39:15 tcp_client_connected 127.0.0.1:57600
+Dec 09 18:39:15 rfcomm_listen_skip errno 98 Address already in use (SPP profile may own channel)
+Dec 09 18:39:15 phone_tcp_listen 127.0.0.1:38307
+Dec 09 18:40:36 spp_newconn /org/bluez/hci1/dev_AC_C0_48_5E_CB_20
+Dec 09 18:40:36 piping kind=spp-profile flap=0
+Dec 09 18:41:58 pipe_closed
+Dec 09 18:41:58 rfcomm_flap_rearm flap=1 note=same HU TCP
+Dec 09 18:41:58 rfcomm_listen_skip errno 98
+Dec 09 18:42:10 spp_newconn /org/bluez/hci1/dev_AC_C0_48_5E_CB_20
+Dec 09 18:42:10 piping kind=spp-profile flap=1
+Dec 09 18:50:34 pipe_closed
+Dec 09 18:50:34 rfcomm_flap_rearm flap=2 note=same HU TCP
+Dec 09 18:50:34 rfcomm_listen_skip errno 98
+Dec 09 21:11:39 spp_newconn /org/bluez/hci1/dev_AC_C0_48_5E_CB_20
+Dec 09 21:11:39 piping kind=spp-profile flap=2
+
+pipe_closed enthält keine Seite, keine Bytezahl und kein BCL-Ziel.
+Nach 21:11:39 kein weiteres pipe_closed.
+
+== bluetoothd ==
+
+Dec 09 18:41:58 ext_io_disconnected Serial Port getpeername errno 107
+Dec 09 18:50:34 ext_io_disconnected Serial Port getpeername errno 107
+Dec 09 21:15:17 /org/bluez/hci1/dev_AC_C0_48_5E_CB_20/fd155 fd(30) ready
+
+Kein HCI-Disconnect in diesem Auszug. errno 107 folgt auf das schon geschlossene Pipe.
+
+== bluetoothctl info AC:C0:48:5E:CB:20, gelesen 21:21 CET ==
+
+Name: OnePlus 12
+Paired: yes
+Bonded: yes
+Trusted: yes
+Connected: yes
+
+== Web-Konsole ==
+
+BCL listen waiting on bridge tcp=38306 adapter=00:1A:7D:DA:71:02
+Real BT BCL listen armed at startup
+BCL listen ended state=WaitInit err=(null) bytesIn=0 bytesOut=0 frames=0
+BCL listen waiting on bridge tcp=38306 adapter=00:1A:7D:DA:71:02
+
+Das Ended-Ereignis ist der Brücken-Neustart 18:39. Danach kein weiteres
+"BCL listen ended". Die TCP-Verbindung blieb über die Pipe-Abbrüche offen,
+deshalb stehen Frames und Flaps nicht in der Konsole.
+
+== /health und /api/capture/status, 20:21:50Z ==
+
+health: status=ok ui=preview runtimeApi=true realBt=true port=38304
+capture: state=idle hci=waiting bridge=waiting dropped=0
+
+== /api/state media.phoneSession, 20:21:50Z ==
+
+sessionId=c37dfaed69f440219563e377197ebdf9
+origin=bluez-bridge
+sas=Authenticated
+verify=VALID
+capabilities=141
+amRegistrations=0
+setDataCount=0
+musicUpdates=0
+musicHandle=null
+lastModelId=null
+apps=0
+nowPlaying=null
+screen=media.sources selected=menu.customize activeSource=source.oneplus-12
+sources=FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, Klang, Mobile Geräte verwalten, Menü anpassen
+
+capabilities zählt rhmi_getCapabilities-Antworten, nicht die Einträge der Antwort.
+Die Eintragszahl der live gesendeten Tabelle steht in diesem Lauf nicht im Log.
+Der Code verlangt das Feldprofil B3. Fehlt die Tabelle zur Laufzeit, fällt die
+Auflösung auf die kleine Labortabelle zurück.
+
+Stichprobe 20:20:35Z → 20:20:44Z: capabilities 129 → 131, dieselbe sessionId,
+sas blieb Authenticated, verify blieb VALID.
+
+== /api/diagnostics, Puffer 10240 Ereignisse, diag-0001 .. diag-10240 ==
+
+17:40:39Z phone-menu-input diag-0001
+17:42:10Z phone-menu-disconnected diag-0729
+17:51:34Z phone-menu-idle diag-9733
+20:11:42Z nächste phone-menu-input nach der neuen Pipe (diag-9734)
+20:21:50Z phone-menu-input diag-10240
+
+Typen gesamt:
+  phone-menu-input 10155
+  controller-action 37
+  selection-changed 24
+  navigation-transition 9
+  bt-connect-step 6
+  bt-pairing-started 2
+  bt-paired 2
+  item-activated 2
+  phone-menu-disconnected 1
+  phone-menu-idle 1
+  selection-unchanged 1
+
+Seit 20:11:00Z: phone-menu-input 424, dazu die UI-Aktionen der Vorschau
+(Rotate/Press/Media) ab 20:15:39Z. Kein phone-menu-disconnected und kein
+phone-menu-idle in diesem zweiten Abschnitt.
+
+phone-menu-input hat in diesem Puffer kein payloadSummary. App-Name, Titel,
+Kanal und Bytezahl stehen dort nicht. Der Sitzungsstand steht nur in /api/state.
+424 Projektionsupdates bei 141 Capability-Antworten: der übrige Teil sind
+Wechsel im Projektionsstand (Anmeldestatus, Prüfergebnis oder Musik-Handle)
+auf derselben Sitzung. Ein Etch-CLOSE ist nicht als eigene Zeile gespeichert.
