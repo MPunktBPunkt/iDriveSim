@@ -14,6 +14,10 @@ public sealed class BclSessionRunnerOptions
     public TimeSpan ReadyTimeout { get; set; } = TimeSpan.FromSeconds(30);
     public int ReadBufferSize { get; set; } = 8192;
     public bool StopWhenActive { get; set; } = true;
+    /// <summary>Do not use the historical B3 handle assignment for live phone data.</summary>
+    public bool RequireMusicRegistration { get; set; }
+    public TimeSpan? ActiveIdleNotice { get; set; }
+    public Action<BclSessionHandler>? OnActiveIdle { get; set; }
     /// <summary>Lab default AcceptAny; Observe logs RSA-VERIFY; Strict rejects INVALID.</summary>
     public SasVerifyMode SasVerifyMode { get; set; } = SasVerifyMode.AcceptAny;
     /// <summary>Default Field B3 caps (~5306 B); set LabStub to reproduce AAIdrive re-login storm.</summary>
@@ -71,6 +75,7 @@ public sealed class BclSessionRunner
         var etchStub = new EtchSasStub(
             verifyMode: _options.SasVerifyMode,
             capabilitiesSource: _options.CapabilitiesSource);
+        etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
         var hu = new BclSessionHandler(BclHandshakePayload.F20Measured(), etchStub: etchStub);
         var eventLog = _options.EventLog;
         eventLog?.WriteMeta(new
@@ -155,7 +160,21 @@ public sealed class BclSessionRunner
         {
             while (!timeoutCts.IsCancellationRequested)
             {
-                var n = await connection.ReadAsync(buffer, timeoutCts.Token).ConfigureAwait(false);
+                var read = connection.ReadAsync(buffer, timeoutCts.Token);
+                int n;
+                if (!read.IsCompleted && hu.State == BclSessionState.Active && _options.ActiveIdleNotice is { } idle)
+                {
+                    // The relay can stay open after RFCOMM closes. Expire preview data,
+                    // but do not cancel the underlying read or disconnect a quiet phone.
+                    var pending = read.AsTask();
+                    try { n = await pending.WaitAsync(idle, timeoutCts.Token).ConfigureAwait(false); }
+                    catch (TimeoutException) when (!pending.IsFaulted)
+                    {
+                        if (!pending.IsCompleted) _options.OnActiveIdle?.Invoke(hu);
+                        n = await pending.ConfigureAwait(false);
+                    }
+                }
+                else n = await read.ConfigureAwait(false);
                 if (n == 0)
                 {
                     T("transport", TraceDirection.Internal, "EOF from peer");
@@ -272,7 +291,7 @@ public sealed class BclSessionRunner
                             ["verify_mode"] = hu.Etch?.VerifyMode.ToString(),
                         });
                         _options.OnBclActive?.Invoke(hu);
-                        // Stay alive: drop ready-timeout; only parent cancellation ends the loop.
+                        // Drop the startup deadline; the idle notice is only for the preview.
                         if (!_options.StopWhenActive)
                         {
                             timeoutCts.CancelAfter(Timeout.InfiniteTimeSpan);

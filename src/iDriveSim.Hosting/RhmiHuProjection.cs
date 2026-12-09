@@ -25,26 +25,12 @@ public static class RhmiHuProjection
                 .Select(g => g.First())
                 .ToList();
 
-            // Spotify ≠ am_registerApp (B3); keep FIELD list entry while Music RHMI is alive.
-            if ((sim.MusicHandleCreated || sim.Music.HasMinimalNowPlayingSpine())
-                && sources.All(s => !string.Equals(s.Id, FakeMediaSourceProvider.SpotifyId, StringComparison.Ordinal)
-                    && !string.Equals(s.Label, "Spotify", StringComparison.OrdinalIgnoreCase)))
-            {
-                sources.Add(new MediaSource(
-                    FakeMediaSourceProvider.SpotifyId,
-                    "Spotify",
-                    "spotify",
-                    "source",
-                    Evidence: EvidenceMetadata.Measured(
-                        "Music RHMI (not AM)",
-                        0.85,
-                        "Spotify via Handle-23 / setData 445–447")));
-            }
-
             NowPlayingInfo? np = null;
             if (sim.Music.HasMinimalNowPlayingSpine())
             {
-                np = ToNowPlaying(sim.Music, sim.Audio);
+                np = ToNowPlaying(sim.Music, sim.Audio) with { Evidence = EvidenceMetadata.Fact("Fixture / Replay") };
+                if (sources.All(s => s.Id != np.SourceId))
+                    sources.Add(new(np.SourceId, np.HeaderTitle, "note", "source", Evidence: np.Evidence));
             }
 
             runtime.ApplyPhoneConnectedCatalog(sources, np, np?.SourceId);
@@ -90,9 +76,8 @@ public static class RhmiHuProjection
 
     public static NowPlayingInfo ToNowPlaying(RhmiMusicState music, AudioPlaneStatus audio)
     {
-        // Live captures often lack 444; Music RHMI + artist/title ⇒ treat as Spotify (B3).
-        // Lab PiDrive wire test sets 444="PiDrive".
-        var header = string.IsNullOrWhiteSpace(music.Source) ? "Spotify" : music.Source;
+        // 655 is a status/provider field, not proof of the source's identity.
+        var header = string.IsNullOrWhiteSpace(music.Source) ? "Handy-Musik" : music.Source.Trim();
         var sourceId = string.Equals(header, "PiDrive", StringComparison.OrdinalIgnoreCase)
             ? FakeMediaSourceProvider.PiDriveId
             : string.Equals(header, "Spotify", StringComparison.OrdinalIgnoreCase)
@@ -121,11 +106,9 @@ public static class RhmiHuProjection
                     : music.Position is not null && music.Duration is not null
                         ? $"{music.Position}/{music.Duration}"
                         : null,
-            Evidence: EvidenceMetadata.Measured(
-                "B3 Handle-23 Music NP spine",
-                0.9,
-                audio == AudioPlaneStatus.Observed
-                    ? "RHMI NP + audio transport OBSERVED"
-                    : "RHMI setData 445–447; audio_output=UNKNOWN"));
+            Evidence: EvidenceMetadata.Fact("Music RHMI setData", "Modelldaten; kein Nachweis hörbarer Wiedergabe."),
+            Album: music.Album, Position: music.Position, Duration: music.Duration,
+            Progress: music.Progress, ProgressGauge: music.ProgressGauge,
+            MenuRows: music.PlaylistRows, ProviderText: music.StatusbarText);
     }
 }

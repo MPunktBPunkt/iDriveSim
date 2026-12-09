@@ -9,6 +9,7 @@ using iDriveSim.Transport.BlueZ;
 using iDriveSim.Transport.InMemory;
 using iDriveSim.Transport.Replay;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace iDriveSim.Hosting;
 
@@ -39,7 +40,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddHuRuntime(this IServiceCollection services)
     {
         services.AddSingleton<DiagnosticEventCollector>();
-        services.AddSingleton<IDiagnosticEventSink>(sp => sp.GetRequiredService<DiagnosticEventCollector>());
+        services.TryAddSingleton<IDiagnosticEventSink>(sp => sp.GetRequiredService<DiagnosticEventCollector>());
         services.AddSingleton<HuRuntime>(sp =>
         {
             var collector = sp.GetRequiredService<DiagnosticEventCollector>();
@@ -51,7 +52,7 @@ public static class ServiceCollectionExtensions
 
             return new HuRuntime(
                 sp.GetRequiredService<IClock>(),
-                collector,
+                sp.GetRequiredService<IDiagnosticEventSink>(),
                 () => collector.NextId(),
                 pairingBackend: backend);
         });

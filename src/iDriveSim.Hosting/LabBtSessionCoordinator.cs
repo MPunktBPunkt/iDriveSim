@@ -4,6 +4,7 @@ using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Runtime;
+using iDriveSim.Hosting.Capture;
 using iDriveSim.Transport.Abstractions;
 using iDriveSim.Transport.BlueZ;
 using Microsoft.Extensions.Logging;
@@ -31,7 +32,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
     private volatile bool _bclActive;
     private volatile int _amRegisterAppSeen;
     private volatile int _rhmiSetDataSeen;
-    private EtchSasStub? _latestEtch;
+    private int _expectedLabTcpGeneration;
 
     public LabBtSessionCoordinator(
         IServiceProvider services,
@@ -78,6 +79,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
     public void CancelConnect()
     {
         Interlocked.Increment(ref _generation);
+        Interlocked.Exchange(ref _expectedLabTcpGeneration, 0);
         CancellationTokenSource? cts;
         lock (_gate)
         {
@@ -103,6 +105,9 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         string peerLabel,
         CancellationToken cancellationToken)
     {
+        void Step(string stage, string description) =>
+            Runtime.ReportBluetoothConnectStep(peerId, stage, description, cancellationToken);
+
         try
         {
             _log.LogInformation("Real BT connect start peer={PeerId} label={Label}", peerId, peerLabel);
@@ -111,6 +116,8 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 || string.Equals(entry?.ConnectMode, "tcp-fake", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(peerId, FakeMediaSourceProvider.BtAnalyzerPhoneId, StringComparison.Ordinal);
 
+            Step("bridge", useLabTcp ? "Labor-TCP: Brücke für das Testtelefon vorbereiten."
+                : "Bluetooth-Brücke für die Verbindung vorbereiten.");
             await EnsureListenAsync(cancellationToken).ConfigureAwait(false);
             await Task.Delay(400, cancellationToken).ConfigureAwait(false);
 
@@ -123,8 +130,10 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 _log.LogInformation(
                     "Lab phone TCP: spawning bt_host_fake_phone → :{Port}",
                     _blueZOptions.PhoneTcpPort);
+                Interlocked.Exchange(ref _expectedLabTcpGeneration, generation);
                 await SpawnLabFakePhoneAsync(cancellationToken).ConfigureAwait(false);
                 aclUp = true; // synthetic peer — no BlueZ ACL required
+                Step("lab-tcp", "Labor-TCP gestartet; kein Bluetooth-Gerät gekoppelt.");
             }
             else
             {
@@ -142,6 +151,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 }
                 else
                 {
+                    Step("connecting", "Bluetooth-Verbindung zum bekannten Gerät anfordern.");
                     _log.LogInformation("ACL connect attempt {Bdaddr} via {Adapter}", bdaddr, _blueZOptions.AdapterAddress);
                     try
                     {
@@ -159,6 +169,10 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 }
             }
 
+            if (!useLabTcp)
+                Step(aclUp ? "acl-connected" : "waiting-peer", aclUp
+                    ? "BlueZ meldet das Gerät verbunden. Warten auf die App-Sitzung."
+                    : "Noch keine bestätigte Bluetooth-Verbindung. Warten auf das Handy.");
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutCts.CancelAfter(LabBtOptions.ConnectTimeout);
             var lastAm = -1;
@@ -179,6 +193,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                     if (aclUp && !loggedAcl)
                     {
                         loggedAcl = true;
+                        Step("acl-connected", "BlueZ meldet das Gerät jetzt verbunden. Warten auf die App-Sitzung.");
                         _log.LogInformation("ACL Connected: yes (phone-initiated) for {Bdaddr}", bdaddr);
                     }
                 }
@@ -202,12 +217,12 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                         peerId,
                         _amRegisterAppSeen,
                         _rhmiSetDataSeen);
-                    ProjectEtchIfPossible();
                     if (generation != Volatile.Read(ref _generation))
                     {
                         return;
                     }
 
+                    Step("bcl-active", "BCL-Sitzung an der Brücke aktiv; kein Nachweis einer Erstkopplung.");
                     Runtime.Apply(ControllerAction.BluetoothPairingContinue);
                     return;
                 }
@@ -226,6 +241,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         }
         catch (Exception ex)
         {
+            Interlocked.CompareExchange(ref _expectedLabTcpGeneration, 0, generation);
             _log.LogWarning(ex, "Real BT connect failed peer={PeerId}", peerId);
             if (generation != Volatile.Read(ref _generation))
             {
@@ -295,17 +311,17 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
 
         await GetControllerAsync(cancellationToken).ConfigureAwait(false);
 
-        var listenCts = new CancellationTokenSource();
         Task listenTask;
         lock (_gate)
         {
+            if (_listenTask is { IsCompleted: false }) return;
+            var listenCts = new CancellationTokenSource();
             _listenCts?.Cancel();
             _listenCts?.Dispose();
             _listenCts = listenCts;
             _bclActive = false;
             _amRegisterAppSeen = 0;
             _rhmiSetDataSeen = 0;
-            _latestEtch = null;
             _listenTask = Task.Run(() => RunListenLoopAsync(listenCts.Token), CancellationToken.None);
             listenTask = _listenTask;
         }
@@ -346,7 +362,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                 try
                 {
                     tcp = await controller.ConnectLocalAsync(cancellationToken).ConfigureAwait(false);
-                    await using var conn = new TcpBridgeConnection(
+                    var inner = new TcpBridgeConnection(
                         tcp,
                         new TransportEndpoint(
                             TransportKind.BlueZRfcomm,
@@ -359,23 +375,21 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                             _blueZOptions.AdapterAddress,
                             _blueZOptions.RfcommChannel));
                     tcp = null; // owned by connection
-
-                    var runner = new BclSessionRunner(new BclSessionRunnerOptions
-                    {
-                        ReadyTimeout = TimeSpan.FromHours(2),
-                        StopWhenActive = false,
-                        SasVerifyMode = SasVerifyMode.Observe,
-                        CapabilitiesSource = RhmiCapabilitiesSource.FieldB3,
-                        OnProgress = OnListenProgress,
-                        OnBclActive = OnListenBclActive,
-                    });
+                    var source = new BridgeSource(this);
+                    var capture = OptionalCapture();
+                    await using ITransportConnection conn = capture == null ? inner : new CaptureTap(inner, capture, source.Current);
 
                     _log.LogInformation(
                         "BCL listen waiting on bridge tcp={Port} adapter={Adapter}",
                         _blueZOptions.TcpPort,
                         _blueZOptions.AdapterAddress);
-                    var result = await runner.RunAsync(conn, "bluez-host-bridge-web", cancellationToken)
-                        .ConfigureAwait(false);
+                    var stream = new PhoneBridgeEpochStream(conn);
+                    BclSessionRunnerResult result;
+                    do
+                    {
+                        source.LabEpoch = false;
+                        result = await RunPhoneEpoch(stream, source, capture, cancellationToken).ConfigureAwait(false);
+                    } while (stream.NextInitPending && !cancellationToken.IsCancellationRequested);
                     _log.LogInformation(
                         "BCL listen ended state={State} err={Error} bytesIn={BytesIn} bytesOut={BytesOut} frames={Frames}",
                         result.BclState,
@@ -429,53 +443,84 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         }
     }
 
-    private void OnListenBclActive(BclSessionHandler hu)
+    private BluetoothCapture? OptionalCapture()
     {
-        _latestEtch = hu.Etch;
-        _bclActive = true;
-        if (hu.Etch is not null)
-        {
-            _amRegisterAppSeen = hu.Etch.AmRegisterAppSeen;
-            _rhmiSetDataSeen = hu.Etch.RhmiSetDataSeen;
-        }
-
-        ProjectEtchIfPossible();
-    }
-
-    private void OnListenProgress(BclSessionHandler hu)
-    {
-        _latestEtch = hu.Etch;
-        if (hu.State == BclSessionState.Active)
-        {
-            _bclActive = true;
-        }
-
-        if (hu.Etch is not null)
-        {
-            _amRegisterAppSeen = hu.Etch.AmRegisterAppSeen;
-            _rhmiSetDataSeen = hu.Etch.RhmiSetDataSeen;
-            if (hu.Etch.AmRegisterAppSeen > 0 || hu.Etch.RhmiSetDataSeen > 0)
-            {
-                ProjectEtchIfPossible();
-            }
-        }
-    }
-
-    private void ProjectEtchIfPossible()
-    {
-        var etch = _latestEtch;
-        if (etch?.Behavioral is null)
-        {
-            return;
-        }
-
-        try
-        {
-            RhmiHuProjection.Project(Runtime, etch.Behavioral);
-        }
+        try { return _services.GetService(typeof(BluetoothCapture)) as BluetoothCapture; }
         catch (Exception ex)
         {
-            _log.LogDebug(ex, "RhmiHuProjection skipped");
+            _log.LogWarning(ex, "Capture unavailable; keeping the bridge connected");
+            return null;
+        }
+    }
+
+    // The HU TCP connection may already be waiting before the synthetic phone is launched.
+    // Read the requested route at I/O completion, then retain it when OnProgress consumes
+    // the generation. The relay does not tell the HU which Bluetooth bearer was used.
+    private sealed class BridgeSource(LabBtSessionCoordinator owner)
+    {
+        internal bool LabEpoch;
+        internal string Current() => LabEpoch || LabBtOptions.ForceLabPhoneTcp
+            || Volatile.Read(ref owner._expectedLabTcpGeneration) != 0 ? "lab-tcp" : "bluez-bridge";
+    }
+
+    private async Task<BclSessionRunnerResult> RunPhoneEpoch(PhoneBridgeEpochStream stream,
+        BridgeSource source, BluetoothCapture? capture, CancellationToken token)
+    {
+        PhoneMenuProjection? projection = null;
+        int observedLogins = 0;
+        var runner = new BclSessionRunner(new BclSessionRunnerOptions
+        {
+            ReadyTimeout = TimeSpan.FromHours(2), StopWhenActive = false,
+            ActiveIdleNotice = TimeSpan.FromSeconds(60), RequireMusicRegistration = true,
+            SasVerifyMode = SasVerifyMode.Observe, CapabilitiesSource = RhmiCapabilitiesSource.FieldB3,
+            OnActiveIdle = hu =>
+            {
+                _bclActive = false;
+                projection?.OnIdle(hu);
+            },
+            OnProgress = hu =>
+            {
+                if (capture != null && hu.Etch is { VerifyMode: SasVerifyMode.Observe, LastVerify: { } verdict } sas
+                    && sas.LoginsSeen > observedLogins)
+                {
+                    observedLogins = sas.LoginsSeen;
+                    // This is the HU verifier's observed result, not a wire verdict or an access decision.
+                    string label = verdict.Verdict switch
+                    {
+                        "VALID" => "valid", "INVALID" => "invalid", "INVALID_NO_CERT" => "invalid_no_cert",
+                        "MISSING_CERT_OR_SIG" => "missing_cert_or_sig", _ => "unknown"
+                    };
+                    try { capture.Observe(new(DateTimeOffset.UtcNow, "internal", "sas", "sas_verify_observed_" + label,
+                        "", stream.ConnectionId, Origin: "hu-observe/1:" + source.Current())); }
+                    catch (Exception) { /* Observability only; do not interrupt the BCL session. */ }
+                }
+                // The existing explicitly requested lab peer uses the historical
+                // handle without create. Do not mix those results with phone data.
+                if (projection == null && hu.Etch is { } etch)
+                {
+                    var expected = Volatile.Read(ref _expectedLabTcpGeneration);
+                    var labTcp = LabBtOptions.ForceLabPhoneTcp || expected != 0;
+                    etch.Behavioral.RequireMusicRegistration = !labTcp;
+                    if (hu.State == BclSessionState.Active)
+                    {
+                        projection = new PhoneMenuProjection(Runtime, labTcp ? "lab-tcp" : "bluez-bridge");
+                        source.LabEpoch = labTcp;
+                        Interlocked.CompareExchange(ref _expectedLabTcpGeneration, 0, expected);
+                    }
+                }
+                projection?.OnProgress(hu);
+                _bclActive = hu.State == BclSessionState.Active;
+                if (_bclActive) stream.MarkActive();
+                _amRegisterAppSeen = hu.Etch?.AmRegisterAppSeen ?? 0;
+                _rhmiSetDataSeen = hu.Etch?.RhmiSetDataSeen ?? 0;
+            }
+        });
+        try { return await runner.RunAsync(stream, "bluez-host-bridge-web", token).ConfigureAwait(false); }
+        finally
+        {
+            _bclActive = false;
+            _amRegisterAppSeen = _rhmiSetDataSeen = 0;
+            projection?.Dispose();
         }
     }
 

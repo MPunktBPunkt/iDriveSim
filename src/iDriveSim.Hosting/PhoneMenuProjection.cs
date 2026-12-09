@@ -1,0 +1,52 @@
+using iDriveSim.Bcl;
+using iDriveSim.Bcl.Etch;
+using iDriveSim.Core.Evidence;
+using iDriveSim.Core.Media;
+using iDriveSim.Core.Runtime;
+
+namespace iDriveSim.Hosting;
+
+/// <summary>One input stream, one projection. No demo seed, UI injection or hardware IO.</summary>
+public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDisposable
+{
+    private readonly string _session = Guid.NewGuid().ToString("N");
+    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates)? _last;
+    private bool _ended;
+
+    public void OnIdle(BclSessionHandler hu)
+    {
+        if (_ended || _last == null || hu.Etch == null) return;
+        runtime.EndPhoneSession(_session, inactive: true);
+        hu.Etch.Behavioral.ForgetDisplayedContent();
+        _last = null;
+    }
+
+    public void OnProgress(BclSessionHandler hu)
+    {
+        if (_ended || hu.State != BclSessionState.Active || hu.Etch is not { } etch) return;
+        var sim = etch.Behavioral;
+        var version = (etch.AuthState, etch.LastVerify?.Verdict, etch.CapsSent, etch.AmRegisterAppSeen,
+            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates);
+        if (_last == version) return; // Watchdog/ACKs are not menu updates.
+        var apps = sim.AmApps.Apps.Select(app =>
+            FakeMediaSourceProvider.FromConnectedApp(app.Name, app.Package, app.Category) with
+            { Evidence = EvidenceMetadata.Fact("AM am_registerApp", origin) }).ToArray();
+        var music = sim.Music.Updates > 0 ? RhmiHuProjection.ToNowPlaying(sim.Music, sim.Audio) : null;
+        if (music != null)
+        {
+            var registered = apps.FirstOrDefault(a => string.Equals(a.Label, music.HeaderTitle, StringComparison.OrdinalIgnoreCase));
+            if (registered != null) music = music with { SourceId = registered.Id };
+        }
+        runtime.ApplyPhoneSession(new(_session, origin, etch.AuthState.ToString(), etch.LastVerify?.Verdict,
+            etch.CapsSent, apps, etch.AmRegisterAppSeen, etch.RhmiSetDataSeen,
+            sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music));
+        _last = version;
+    }
+
+    public void Dispose()
+    {
+        if (_ended) return;
+        _ended = true;
+        if (_last != null) runtime.EndPhoneSession(_session);
+    }
+}
