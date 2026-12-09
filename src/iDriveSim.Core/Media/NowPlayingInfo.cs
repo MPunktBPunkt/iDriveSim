@@ -13,4 +13,11 @@ public sealed record NowPlayingInfo(
     string? Artist = null,
     string? TrackTitle = null,
     string? ArtworkTag = null,
-    EvidenceMetadata? Evidence = null);
+    EvidenceMetadata? Evidence = null,
+    string? Album = null,
+    string? Position = null,
+    string? Duration = null,
+    double? Progress = null,
+    int? ProgressGauge = null,
+    IReadOnlyList<string>? MenuRows = null,
+    string? ProviderText = null);

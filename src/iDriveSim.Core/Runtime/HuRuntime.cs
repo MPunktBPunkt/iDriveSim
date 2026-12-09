@@ -13,7 +13,7 @@ namespace iDriveSim.Core.Runtime;
 /// Phase-2 vertical slice: ControllerAction → Navigation/Media state → ScreenModel + diagnostics.
 /// Does not touch BCL/transport. List edge semantics: clamp (no wrap) — UNKNOWN on real HU.
 /// </summary>
-public sealed class HuRuntime
+public sealed partial class HuRuntime
 {
     private readonly IClock _clock;
     private readonly IDiagnosticEventSink _diagnostics;
@@ -81,6 +81,7 @@ public sealed class HuRuntime
         lock (_gate)
         {
             AdvanceBluetoothPairingIfDue();
+            ExpireLabReply();
             return _state.Navigation.CurrentScreenId switch
             {
                 ScreenIds.HomeTiles => HomeTilesScreenProjector.Project(_state),
@@ -119,6 +120,9 @@ public sealed class HuRuntime
                 ScreenIds.BluetoothNewDeviceHint => NewDeviceDisconnectHintScreenProjector.Project(_state),
                 ScreenIds.MediaDevices => ManageDevicesScreenProjector.Project(_state),
                 ScreenIds.Communication => CommunicationScreenProjector.Project(_state),
+                ScreenIds.LabMenu => ProjectLabMenu(),
+                ScreenIds.PhoneMusic => PhoneMusicScreenProjector.Project(_state),
+                ScreenIds.PhonePlaylist => PhoneMusicScreenProjector.ProjectPlaylist(_state),
                 _ => null
             };
         }
@@ -137,6 +141,12 @@ public sealed class HuRuntime
                 trigger: action.ToString(),
                 payloadSummary: action.ToString(),
                 implementation: ImplementationStatus.Implemented);
+
+            if (TryHandleLab(action))
+            {
+                _state = _state with { LastUpdate = _clock.UtcNow };
+                return;
+            }
 
             switch (action)
             {
@@ -373,6 +383,15 @@ public sealed class HuRuntime
             ScreenIds.BluetoothMediaDevices => ProjectBluetoothMediaDevices().Items
                 .Select(i => (i.Id, i.Enabled, i.Selectable))
                 .ToList(),
+            ScreenIds.LabMenu => LabEntries(),
+            ScreenIds.PhoneMusic =>
+            [
+                (PhoneMusicScreenProjector.ListId, true, true),
+                (PhoneMusicScreenProjector.TrackId, true, true)
+            ],
+            ScreenIds.PhonePlaylist => PhoneMusicScreenProjector.ProjectPlaylist(_state).Items
+                .Select(item => (item.Id, item.Enabled, item.Selectable))
+                .ToList(),
             _ => null
         };
 
@@ -470,6 +489,11 @@ public sealed class HuRuntime
             return;
         }
 
+        if (TryOpenPhonePlaylist(action))
+        {
+            return;
+        }
+
         if (_state.Navigation.CurrentScreenId != ScreenIds.MediaSources)
         {
             Publish(
@@ -521,6 +545,11 @@ public sealed class HuRuntime
         if (string.Equals(source.Id, FakeMediaSourceProvider.FmId, StringComparison.Ordinal))
         {
             OpenFmStationList(action, source);
+            return;
+        }
+
+        if (TryOpenPhoneMusic(action))
+        {
             return;
         }
 
@@ -1630,7 +1659,7 @@ public sealed class HuRuntime
         ArgumentNullException.ThrowIfNull(phoneApps);
         lock (_gate)
         {
-            var sources = FakeMediaSourceProvider.MergeLabWithPhoneApps(phoneApps);
+            var sources = WithLabMenu(FakeMediaSourceProvider.MergeLabWithPhoneApps(phoneApps));
             var active = activeSourceId
                 ?? nowPlaying?.SourceId
                 ?? _state.Media.ActiveSourceId;
@@ -1752,9 +1781,9 @@ public sealed class HuRuntime
             return;
         }
 
-        var sources = connected
+        var sources = WithLabMenu(connected
             ? FakeMediaSourceProvider.CreateAaidriveConnectedSources()
-            : FakeMediaSourceProvider.CreateDefaultSources();
+            : FakeMediaSourceProvider.CreateDefaultSources());
         var active = _state.Media.ActiveSourceId;
         if (active is not null && sources.All(s => !string.Equals(s.Id, active, StringComparison.Ordinal)))
         {

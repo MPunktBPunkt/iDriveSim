@@ -20,4 +20,7 @@ public static class ScreenIds
     public const string BluetoothMediaDevices = "bluetooth.media.devices";
     public const string BluetoothConnecting = "bluetooth.connecting";
     public const string BluetoothNewDeviceHint = "bluetooth.new-device-hint";
+    public const string LabMenu = "lab.menu";
+    public const string PhoneMusic = "phone.music";
+    public const string PhonePlaylist = "phone.playlist";
 }
