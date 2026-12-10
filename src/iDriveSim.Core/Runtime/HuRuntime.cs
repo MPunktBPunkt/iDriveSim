@@ -19,7 +19,11 @@ public sealed partial class HuRuntime
     private readonly IDiagnosticEventSink _diagnostics;
     private readonly Func<string> _nextDiagnosticId;
     private readonly IBluetoothPairingBackend? _pairingBackend;
+    private readonly IPhoneAvControl? _phoneAv;
     private readonly object _gate = new();
+    private string? _phoneMenuSignature;
+    private string? _openedPhoneAppLabel;
+    private string? _pinnedSourceId;
 
     private HuRuntimeState _state;
 
@@ -31,12 +35,14 @@ public sealed partial class HuRuntime
         IDiagnosticEventSink diagnostics,
         Func<string>? nextDiagnosticId = null,
         HuRuntimeState? initial = null,
-        IBluetoothPairingBackend? pairingBackend = null)
+        IBluetoothPairingBackend? pairingBackend = null,
+        IPhoneAvControl? phoneAv = null)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
         _nextDiagnosticId = nextDiagnosticId ?? (() => $"diag-{Guid.NewGuid():N}");
         _pairingBackend = pairingBackend;
+        _phoneAv = phoneAv;
         _state = initial ?? CreateDefaultState(clock.UtcNow);
     }
 
@@ -97,8 +103,7 @@ public sealed partial class HuRuntime
                 ScreenIds.SpotifyApps or ScreenIds.SpotifyBrowse
                     or ScreenIds.SpotifyActions or ScreenIds.SpotifyShuffle =>
                     SpotifySubmenuScreenProjector.Project(_state),
-                ScreenIds.YoutubeNowPlaying => ConnectedAppShellScreenProjector.Project(
-                    _state,
+                ScreenIds.YoutubeNowPlaying => ProjectAppShellOrLayout(
                     ScreenIds.YoutubeNowPlaying,
                     "YouTube",
                     "YouTube",
@@ -108,8 +113,7 @@ public sealed partial class HuRuntime
                         "Pictures/media-radio-screen-mirroring-auswahl.jpg",
                         notes: "YouTube AAIdrive shell (Partial)")),
                 ScreenIds.YoutubeBrowse => ProjectYoutubeBrowse(),
-                ScreenIds.BluetoothMedia => ConnectedAppShellScreenProjector.Project(
-                    _state,
+                ScreenIds.BluetoothMedia => ProjectAppShellOrLayout(
                     ScreenIds.BluetoothMedia,
                     "Bluetooth",
                     "Bluetooth",
@@ -119,6 +123,15 @@ public sealed partial class HuRuntime
                         "Pictures/media-radio-screen-mirroring-auswahl.jpg",
                         notes: "Bluetooth AAIdrive shell (Partial)")),
                 ScreenIds.BluetoothMediaDevices => ProjectBluetoothMediaDevices(),
+                ScreenIds.PhoneApp => ProjectAppShellOrLayout(
+                    ScreenIds.PhoneApp,
+                    _openedPhoneAppLabel ?? "App",
+                    _openedPhoneAppLabel ?? "App",
+                    ConnectedAppShellScreenProjector.PhoneAppNav,
+                    "phone.app.now",
+                    EvidenceMetadata.Fact(
+                        "am_onAppEvent AM_APP_START",
+                        "Phone app shell; RHMI description stays on the phone")),
                 ScreenIds.BluetoothConnecting => BluetoothConnectingScreenProjector.Project(_state),
                 ScreenIds.BluetoothNewDeviceHint => NewDeviceDisconnectHintScreenProjector.Project(_state),
                 ScreenIds.MediaDevices => ManageDevicesScreenProjector.Project(_state),
@@ -377,15 +390,20 @@ public sealed partial class HuRuntime
                     .Select(i => (i.Id, i.Enabled, i.Selectable))
                     .ToList(),
             ScreenIds.YoutubeNowPlaying =>
-                ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.YoutubeNav),
+                RenderedEntries(ScreenIds.YoutubeNowPlaying, "YouTube")
+                ?? ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.YoutubeNav),
             ScreenIds.YoutubeBrowse => ProjectYoutubeBrowse().Items
                 .Select(i => (i.Id, i.Enabled, i.Selectable))
                 .ToList(),
             ScreenIds.BluetoothMedia =>
-                ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.BluetoothNav),
+                RenderedEntries(ScreenIds.BluetoothMedia, "Bluetooth")
+                ?? ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.BluetoothNav),
             ScreenIds.BluetoothMediaDevices => ProjectBluetoothMediaDevices().Items
                 .Select(i => (i.Id, i.Enabled, i.Selectable))
                 .ToList(),
+            ScreenIds.PhoneApp =>
+                RenderedEntries(ScreenIds.PhoneApp, _openedPhoneAppLabel ?? "App")
+                ?? ConnectedAppShellScreenProjector.SelectableNav(ConnectedAppShellScreenProjector.PhoneAppNav),
             ScreenIds.LabMenu => LabEntries(),
             ScreenIds.PhoneMusic =>
             [
@@ -427,6 +445,11 @@ public sealed partial class HuRuntime
 
         if (_state.Navigation.CurrentScreenId == ScreenIds.YoutubeNowPlaying)
         {
+            if (PublishRenderedRow(action))
+            {
+                return;
+            }
+
             ActivateYoutubeNav(action);
             return;
         }
@@ -447,7 +470,23 @@ public sealed partial class HuRuntime
 
         if (_state.Navigation.CurrentScreenId == ScreenIds.BluetoothMedia)
         {
+            if (PublishRenderedRow(action))
+            {
+                return;
+            }
+
             ActivateBluetoothMediaNav(action);
+            return;
+        }
+
+        if (_state.Navigation.CurrentScreenId == ScreenIds.PhoneApp)
+        {
+            if (PublishRenderedRow(action))
+            {
+                return;
+            }
+
+            ActivatePhoneAppNav(action);
             return;
         }
 
@@ -553,6 +592,13 @@ public sealed partial class HuRuntime
 
         if (TryOpenPhoneMusic(action))
         {
+            return;
+        }
+
+        // am_registerApp rows (app.youtube, …). source.youtube is the manual catalog entry below.
+        if (source.Id.StartsWith("app.", StringComparison.Ordinal))
+        {
+            OpenRegisteredPhoneApp(action, source.Id);
             return;
         }
 
@@ -1052,6 +1098,38 @@ public sealed partial class HuRuntime
     private void ActivateSpotifySubmenu(ControllerAction action)
     {
         var id = _state.Navigation.SelectedItemId;
+        if (id is "spotify.action.next" or "spotify.action.prev")
+        {
+            var next = id == "spotify.action.next";
+            var sent = _phoneAv?.SkipTrack(next) == true;
+            Publish(
+                "item-activated",
+                "runtime",
+                DiagnosticSeverity.Info,
+                stateBefore: id,
+                trigger: action.ToString(),
+                reason: sent
+                    ? (next
+                        ? "av_multimediaButtonEvent AV_EVENT_SKIP_UP"
+                        : "av_multimediaButtonEvent AV_EVENT_SKIP_DOWN")
+                    : "kein AV-Client für av_multimediaButtonEvent",
+                payloadSummary: id,
+                implementation: sent ? ImplementationStatus.Implemented : ImplementationStatus.Partial);
+            return;
+        }
+
+        if (id is not null && IsPhoneMusicRow(id))
+        {
+            OpenLiveMusicFromApps(action);
+            return;
+        }
+
+        if (id is not null && id.StartsWith("app.", StringComparison.Ordinal))
+        {
+            OpenRegisteredPhoneApp(action, id);
+            return;
+        }
+
         // Selectable actions: acknowledge; meta rows no-op; no fake wire toggles.
         Publish(
             "item-activated",
@@ -1061,6 +1139,343 @@ public sealed partial class HuRuntime
             trigger: action.ToString(),
             reason: "Spotify submenu item (local FIELD stub / live AM list)",
             payloadSummary: id,
+            implementation: ImplementationStatus.Partial);
+    }
+
+    private bool IsPhoneMusicRow(string id)
+    {
+        if (string.Equals(id, "app.music", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var music = _state.Media.PhoneSession?.Music;
+        return music is not null
+            && string.Equals(id, music.SourceId, StringComparison.Ordinal)
+            && !id.StartsWith("app.", StringComparison.Ordinal);
+    }
+
+    private void OpenLiveMusicFromApps(ControllerAction action)
+    {
+        var before = _state.Navigation.CurrentScreenId;
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != ScreenIds.SpotifyApps)
+        {
+            stack = stack.Append(ScreenIds.SpotifyApps).ToList();
+        }
+
+        _pinnedSourceId = null;
+        var musicId = _state.Media.PhoneSession?.Music?.SourceId ?? _state.Media.ActiveSourceId;
+        _state = _state with
+        {
+            Media = _state.Media with { ActiveSourceId = musicId },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = ScreenIds.SpotifyNowPlaying,
+                Stack = stack,
+                SelectedItemId = SpotifyNowPlayingScreenProjector.NavNowPlaying,
+                FocusIndex = 2,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: ScreenIds.SpotifyNowPlaying,
+            trigger: action.ToString(),
+            reason: "Handy-Musik → Spotify-Menü mit Cover",
+            payloadSummary: _state.Media.NowPlaying?.TrackTitle,
+            implementation: ImplementationStatus.Implemented);
+    }
+
+    private ScreenModel ProjectAppShellOrLayout(
+        string screenId,
+        string title,
+        string header,
+        IReadOnlyList<ConnectedAppShellScreenProjector.NavSpec> shellNav,
+        string selectedFallback,
+        EvidenceMetadata shellEvidence)
+    {
+        var menu = MatchMenu(_state.Media.PhoneSession?.Menus, title);
+        if (menu is not null)
+        {
+            return ProjectRenderedMenu(screenId, title, menu);
+        }
+
+        return ConnectedAppShellScreenProjector.Project(
+            _state,
+            screenId,
+            title,
+            header,
+            shellNav,
+            selectedFallback,
+            shellEvidence);
+    }
+
+    private ScreenModel ProjectRenderedMenu(string screenId, string label, RhmiMenu menu)
+    {
+        var items = menu.Rows.Select(row => new MenuItem(
+            Id: RenderedRowId(screenId, row),
+            Label: row.Label,
+            Type: row.Selectable ? "rhmi" : "section",
+            Enabled: row.Enabled,
+            Selectable: row.Selectable && row.Enabled)).ToList();
+        var selected = _state.Navigation.SelectedItemId;
+        if (items.All(item => item.Id != selected))
+        {
+            selected = items.FirstOrDefault(item => item.Selectable)?.Id;
+        }
+
+        var parent = _state.Navigation.Stack.Count > 0 ? _state.Navigation.Stack[^1] : null;
+        return new ScreenModel(
+            Id: screenId,
+            Title: string.IsNullOrWhiteSpace(menu.Title) ? label : menu.Title,
+            Layout: "list",
+            ParentScreenId: parent,
+            Items: items,
+            SelectedItemId: selected,
+            NavigationHints: new ScreenNavigationHints(ShowBack: true),
+            Evidence: EvidenceMetadata.Fact(
+                "rhmi_setResource DESCRIPTION",
+                "Menü aus dem übertragenen Layout"));
+    }
+
+    private IReadOnlyList<(string Id, bool Enabled, bool Selectable)>? RenderedEntries(string screenId, string label)
+    {
+        var menu = MatchMenu(_state.Media.PhoneSession?.Menus, label);
+        if (menu is null)
+        {
+            return null;
+        }
+
+        return menu.Rows
+            .Select(row => (RenderedRowId(screenId, row), row.Enabled, row.Selectable && row.Enabled))
+            .ToList();
+    }
+
+    private NavigationState AlignRenderedSelection(NavigationState nav, PhoneMediaSession session)
+    {
+        var label = nav.CurrentScreenId switch
+        {
+            ScreenIds.YoutubeNowPlaying => "YouTube",
+            ScreenIds.BluetoothMedia => "Bluetooth",
+            ScreenIds.PhoneApp => _openedPhoneAppLabel,
+            _ => null
+        };
+        var menu = MatchMenu(session.Menus, label);
+        if (menu is null)
+        {
+            return nav;
+        }
+
+        var index = IndexOfSelectableRow(menu);
+        if (index < 0)
+        {
+            return nav;
+        }
+
+        var rowId = RenderedRowId(nav.CurrentScreenId, menu.Rows[index]);
+        if (nav.SelectedItemId is not null
+            && menu.Rows.Any(row => RenderedRowId(nav.CurrentScreenId, row) == nav.SelectedItemId))
+        {
+            return nav;
+        }
+
+        return nav with { SelectedItemId = rowId, FocusIndex = index };
+    }
+
+    private bool PublishRenderedRow(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        if (id is null || !id.Contains(".rhmi.", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: id,
+            trigger: action.ToString(),
+            reason: "Menüzeile aus dem Handy-Layout, ohne Aktion",
+            payloadSummary: id,
+            implementation: ImplementationStatus.Partial);
+        return true;
+    }
+
+    private static RhmiMenu? MatchMenu(IReadOnlyList<RhmiMenu>? menus, string? label)
+    {
+        if (menus is null || menus.Count == 0 || string.IsNullOrWhiteSpace(label))
+        {
+            return null;
+        }
+
+        var needles = label
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(word => word.Length >= 4)
+            .ToArray();
+        if (needles.Length == 0)
+        {
+            return null;
+        }
+
+        foreach (var menu in menus)
+        {
+            if (menu.Rows.Count == 0)
+            {
+                continue;
+            }
+
+            if (Hits(menu.Title, needles) || Hits(menu.AppId, needles))
+            {
+                return menu;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Hits(string? text, string[] needles)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        if (text.Contains(string.Concat(needles), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        foreach (var needle in needles)
+        {
+            if (text.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int IndexOfSelectableRow(RhmiMenu menu)
+    {
+        for (var i = 0; i < menu.Rows.Count; i++)
+        {
+            if (menu.Rows[i].Selectable && menu.Rows[i].Enabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string RenderedRowId(string screenId, RhmiMenuRow row) =>
+        screenId + ".rhmi." + row.Id;
+
+    private void OpenRegisteredPhoneApp(ControllerAction action, string id)
+    {
+        var label = _state.Media.Sources
+            .FirstOrDefault(source => string.Equals(source.Id, id, StringComparison.Ordinal))
+            ?.Label ?? id;
+        var sent = _phoneAv?.StartApp(id) == true;
+        var before = _state.Navigation.CurrentScreenId;
+        _pinnedSourceId = id;
+        string screenId;
+        string selected;
+        int focus;
+        if (id.Contains("youtube", StringComparison.OrdinalIgnoreCase)
+            || label.Contains("youtube", StringComparison.OrdinalIgnoreCase))
+        {
+            _openedPhoneAppLabel = null;
+            screenId = ScreenIds.YoutubeNowPlaying;
+            selected = "youtube.nav.now";
+            focus = 2;
+        }
+        else if (id.Contains("bluetooth", StringComparison.OrdinalIgnoreCase)
+            || label.Contains("bluetooth", StringComparison.OrdinalIgnoreCase))
+        {
+            _openedPhoneAppLabel = null;
+            screenId = ScreenIds.BluetoothMedia;
+            selected = "bluetooth.nav.now";
+            focus = 1;
+        }
+        else
+        {
+            _openedPhoneAppLabel = label;
+            screenId = ScreenIds.PhoneApp;
+            selected = "phone.app.now";
+            focus = 0;
+        }
+
+        var rendered = MatchMenu(_state.Media.PhoneSession?.Menus, label);
+        if (rendered is not null)
+        {
+            var rowIndex = IndexOfSelectableRow(rendered);
+            if (rowIndex >= 0)
+            {
+                selected = RenderedRowId(screenId, rendered.Rows[rowIndex]);
+                focus = rowIndex;
+            }
+        }
+
+        var stack = _state.Navigation.Stack;
+        if (stack.Count == 0 || stack[^1] != before)
+        {
+            stack = stack.Append(before).ToList();
+        }
+
+        _state = _state with
+        {
+            Media = _state.Media with { ActiveSourceId = id },
+            Navigation = _state.Navigation with
+            {
+                CurrentScreenId = screenId,
+                Stack = stack,
+                SelectedItemId = selected,
+                FocusIndex = focus,
+                ActiveArea = "media"
+            },
+            LastUpdate = _clock.UtcNow
+        };
+
+        Publish(
+            "navigation-transition",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: before,
+            stateAfter: screenId,
+            trigger: action.ToString(),
+            reason: sent
+                ? $"am_onAppEvent AM_APP_START {label}"
+                : $"App-Ansicht ohne AM-Client ({label})",
+            payloadSummary: id,
+            implementation: sent ? ImplementationStatus.Implemented : ImplementationStatus.Partial);
+    }
+
+    private void ActivatePhoneAppNav(ControllerAction action)
+    {
+        var id = _state.Navigation.SelectedItemId;
+        if (string.Equals(id, "phone.app.back", StringComparison.Ordinal))
+        {
+            NavigateBack(action);
+            return;
+        }
+
+        Publish(
+            "item-activated",
+            "runtime",
+            DiagnosticSeverity.Info,
+            stateBefore: id,
+            trigger: action.ToString(),
+            reason: "Phone-App Wiedergabe (shell)",
+            payloadSummary: _openedPhoneAppLabel,
             implementation: ImplementationStatus.Partial);
     }
 
@@ -1560,6 +1975,17 @@ public sealed partial class HuRuntime
 
         var parent = stack[^1];
         var remaining = stack.Take(stack.Count - 1).ToList();
+        if (restorePeerId is null && parent == ScreenIds.MediaSources)
+        {
+            var active = _state.Media.ActiveSourceId;
+            var index = active is null ? -1 : IndexOfSelectable(_state.Media.Sources, active);
+            if (index >= 0)
+            {
+                restorePeerId = active;
+                restoreFocus = index;
+            }
+        }
+
         var before = _state.Navigation.CurrentScreenId;
         _state = _state with
         {

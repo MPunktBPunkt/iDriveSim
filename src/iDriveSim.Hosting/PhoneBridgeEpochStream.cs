@@ -5,22 +5,26 @@ using iDriveSim.Transport.Abstractions;
 namespace iDriveSim.Hosting;
 
 /// <summary>
-/// The existing relay keeps TCP open across RFCOMM disconnects. Feed each BCL runner one
-/// epoch, retaining the next INIT for its successor. Only inspect frame boundaries;
-/// 12 34 56 78 inside metadata or artwork is not a new connection.
+/// The relay keeps the HU TCP open across RFCOMM disconnects. Each BCL runner gets one
+/// epoch. The next INIT at a frame boundary ends that epoch, even when the previous
+/// attempt never reached Active, and is retained for the successor. Magic bytes inside
+/// a frame payload are not a new connection.
 /// </summary>
 public sealed class PhoneBridgeEpochStream(ITransportConnection inner) : ITransportConnection
 {
     private readonly byte[] _header = new byte[BclConstants.HeaderSize];
     private int _payloadRemaining;
-    private bool _active;
+    private bool _epochOpen;
     public bool NextInitPending { get; private set; }
     public string ConnectionId => inner.ConnectionId;
     public TransportEndpoint Local => inner.Local;
     public TransportEndpoint? Remote => inner.Remote;
     public bool IsConnected => inner.IsConnected;
 
-    public void MarkActive() => _active = true;
+    /// <summary>A live session used to be required before a new INIT could split the epoch.</summary>
+    public void MarkActive()
+    {
+    }
     public ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken token = default) =>
         inner.WriteAsync(data, token);
     public ValueTask DisposeAsync() => ValueTask.CompletedTask; // owned by coordinator
@@ -31,7 +35,7 @@ public sealed class PhoneBridgeEpochStream(ITransportConnection inner) : ITransp
         if (NextInitPending)
         {
             NextInitPending = false;
-            _active = false;
+            _epochOpen = true;
             BclConstants.InitMagic.AsMemory().CopyTo(buffer);
             return BclConstants.InitMagic.Length;
         }
@@ -44,11 +48,13 @@ public sealed class PhoneBridgeEpochStream(ITransportConnection inner) : ITransp
         if (!await ReadHeaderPart(0, 4, token).ConfigureAwait(false)) return 0;
         if (_header.AsSpan(0, 4).SequenceEqual(BclConstants.InitMagic))
         {
-            if (_active)
+            if (_epochOpen)
             {
                 NextInitPending = true;
                 return 0;
             }
+
+            _epochOpen = true;
             _header.AsMemory(0, 4).CopyTo(buffer);
             return 4;
         }
@@ -57,6 +63,7 @@ public sealed class PhoneBridgeEpochStream(ITransportConnection inner) : ITransp
             && _header.AsSpan(4, 2).SequenceEqual(BclConstants.KnockEnvelopeTag);
         _payloadRemaining = knock ? BclConstants.KnockEnvelopeSize - _header.Length
             : BinaryPrimitives.ReadUInt16BigEndian(_header.AsSpan(6));
+        _epochOpen = true;
         _header.AsMemory().CopyTo(buffer);
         return _header.Length;
     }

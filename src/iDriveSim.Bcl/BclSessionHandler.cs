@@ -24,6 +24,8 @@ public sealed class BclSessionHandler
     private readonly BclEncoder _encoder = new(maxPayload: BclConstants.MaxPayloadField);
     private readonly BclHandshakePayload _huProfile;
     private readonly List<byte[]> _outbound = new();
+    private readonly object _outboundGate = new();
+    private readonly SemaphoreSlim _outboundReady = new(0);
     private readonly bool _echoWatchdog;
     private readonly bool _sendDataAck;
     private readonly EtchSasStub? _etch;
@@ -74,7 +76,7 @@ public sealed class BclSessionHandler
         if (feed.SessionInits > 0 && State == BclSessionState.WaitInit)
         {
             SessionInitsSeen += feed.SessionInits;
-            _outbound.Add(_encoder.EncodeHandshake(_huProfile));
+            EnqueueOutbound(_encoder.EncodeHandshake(_huProfile));
             State = BclSessionState.WaitHandshake;
             LastTransportEvent = "handshake_sent";
         }
@@ -90,21 +92,76 @@ public sealed class BclSessionHandler
 
     public byte[]? DequeueOutbound()
     {
-        if (_outbound.Count == 0)
+        lock (_outboundGate)
         {
-            return null;
-        }
+            if (_outbound.Count == 0)
+            {
+                return null;
+            }
 
-        var bytes = _outbound[0];
-        _outbound.RemoveAt(0);
-        return bytes;
+            var bytes = _outbound[0];
+            _outbound.RemoveAt(0);
+            return bytes;
+        }
     }
 
     public IReadOnlyList<byte[]> DrainOutbound()
     {
-        var copy = _outbound.ToList();
-        _outbound.Clear();
-        return copy;
+        lock (_outboundGate)
+        {
+            if (_outbound.Count == 0)
+            {
+                return [];
+            }
+
+            var copy = _outbound.ToList();
+            _outbound.Clear();
+            return copy;
+        }
+    }
+
+    /// <summary>Completes when <see cref="TrySendAvSkip"/> has queued a frame.</summary>
+    public Task WaitOutboundAsync(CancellationToken cancellationToken) =>
+        _outboundReady.WaitAsync(cancellationToken);
+
+    /// <summary>
+    /// Queue <c>av_multimediaButtonEvent</c> on the AV client's BCL source.
+    /// False until <c>av_create</c> has been seen.
+    /// </summary>
+    public bool TrySendAvSkip(bool next)
+    {
+        if (_etch?.TryCreateMultimediaButton(next, out var src, out var body) != true)
+        {
+            return false;
+        }
+
+        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        _outboundReady.Release();
+        return true;
+    }
+
+    /// <summary>
+    /// Queue <c>am_onAppEvent</c> AM_APP_START on the AM client that registered
+    /// <paramref name="previewId"/>. False until that registration is complete.
+    /// </summary>
+    public bool TryStartApp(string previewId)
+    {
+        if (_etch?.TryCreateAppStart(previewId, out var src, out var body) != true)
+        {
+            return false;
+        }
+
+        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        _outboundReady.Release();
+        return true;
+    }
+
+    private void EnqueueOutbound(byte[] frame)
+    {
+        lock (_outboundGate)
+        {
+            _outbound.Add(frame);
+        }
     }
 
     private void HandleFrame(BclFrame frame)
@@ -156,7 +213,7 @@ public sealed class BclSessionHandler
                 if (_echoWatchdog && frame.Dest == BclDestinations.Watchdog)
                 {
                     // F20 Dummy: echo DATA with swapped src/dest, same payload (ping/pong).
-                    _outbound.Add(_encoder.Encode(
+                    EnqueueOutbound(_encoder.Encode(
                         BclCommand.Data,
                         frame.Dest,
                         frame.Src,
@@ -170,7 +227,7 @@ public sealed class BclSessionHandler
                     foreach (var etchBody in replies)
                     {
                         // Pair(src,dest) = (phone_src, 4004) — F20 wire / BclMultiplexer.
-                        _outbound.Add(_encoder.Encode(
+                        EnqueueOutbound(_encoder.Encode(
                             BclCommand.Data,
                             frame.Src,
                             BclDestinations.Etch,
@@ -207,6 +264,6 @@ public sealed class BclSessionHandler
             return;
         }
 
-        _outbound.Add(_encoder.EncodeDataAck(8 + frame.Payload.Length));
+        EnqueueOutbound(_encoder.EncodeDataAck(8 + frame.Payload.Length));
     }
 }

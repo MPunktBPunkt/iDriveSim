@@ -36,6 +36,7 @@ public sealed class RhmiBehavioralSimulator
     public RhmiResourceCache Resources { get; } = new();
     public RhmiApplicationRegistry Apps { get; } = new();
     public AmAppCatalog AmApps { get; } = new();
+    public RhmiLayoutBook Layouts { get; } = new();
 
     public MusicSessionPhase Phase { get; private set; } = MusicSessionPhase.Idle;
     public AvControlState Av { get; private set; } = AvControlState.Idle;
@@ -284,6 +285,7 @@ public sealed class RhmiBehavioralSimulator
         ArgumentNullException.ThrowIfNull(call);
         SetDataSeen++;
         _modelsTouched.Add(call.ModelId);
+        Layouts.NoteModel(call.Handle, call.ModelId, call.StringValue, call.TableRows);
         // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
         // rhmi_create, the first now-playing model still identifies the music handle.
         if (RequireMusicRegistration

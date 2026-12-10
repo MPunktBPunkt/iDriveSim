@@ -9,6 +9,7 @@ const galleryEl = document.getElementById("phone-graphics");
 const galleryGrid = document.getElementById("phone-graphics-grid");
 const galleryCount = document.getElementById("phone-graphics-count");
 let galleryKey = "";
+let phoneMusic = null;
 const stageEl = document.querySelector(".stage");
 const huEl = document.getElementById("hu");
 /** Faster poll while HU auto-pairs (server Tick settles success/fail). */
@@ -38,6 +39,12 @@ const ICONS = {
   track: `<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6.6" width="1.7" height="10.2" rx="0.3"/><rect x="15.3" y="5.4" width="1.7" height="10.2" rx="0.3"/><path d="M7 6.6h10.2l-.4 2.1H7.4z"/><ellipse cx="5.8" cy="17.2" rx="2.6" ry="1.95" transform="rotate(-30 5.8 17.2)"/><ellipse cx="14.1" cy="16" rx="2.6" ry="1.95" transform="rotate(-30 14.1 16)"/></svg>`,
   "star-plus": `<svg viewBox="0 0 24 24"><path d="M12 3.5l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4L7.5 17.2l.9-5L4.8 8.7l5-.7z"/><path d="M19 4v4M17 6h4"/></svg>`,
   note: `<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg>`,
+  apps: `<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h10"/></svg>`,
+  search: `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>`,
+  broadcast: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></svg>`,
+  shuffle: `<svg viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l4-4M14 7h6M17 4l3 3-3 3"/></svg>`,
+  back: `<svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/><path d="M8 6v12"/></svg>`,
+  "spotify-logo": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.2 10c2.6-.9 5.4-.7 8 .7M7.6 13c2.1-.6 4.4-.5 6.5.5M8.2 15.7c1.6-.4 3.3-.3 4.8.4"/></svg>`,
   phone: `<svg viewBox="0 0 24 24"><path d="M8 3h3l1 5-2 1a12 12 0 0 0 5 5l1-2 5 1v3a2 2 0 0 1-2 2A14 14 0 0 1 6 5a2 2 0 0 1 2-2z"/></svg>`,
   globe: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a14 14 0 0 1 0 16M12 4a14 14 0 0 0 0 16"/></svg>`,
   car: `<svg viewBox="0 0 24 24"><path d="M4 14l2-5h12l2 5"/><path d="M3 14h18v4H3z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/></svg>`,
@@ -166,6 +173,13 @@ function renderScreen(screen) {
     return;
   }
 
+  if (screen.id === "spotify.now-playing") {
+    backHintEl.hidden = true;
+    if (screen.status === screen.title) statusTagEl.textContent = "";
+    renderSpotifyPhoto(screen);
+    return;
+  }
+
   if (isAppShell) {
     renderSpotifyNowPlaying(screen);
     return;
@@ -212,6 +226,77 @@ function renderScreen(screen) {
     li.querySelector(".label").textContent = item.label;
     listEl.appendChild(li);
   }
+}
+
+function renderSpotifyPhoto(screen) {
+  const nav = (screen.items ?? []).filter((i) => i.type === "nav");
+  const track = (screen.items ?? []).find((i) => i.type === "track");
+  const meta = { ...(track?.metadata ?? {}) };
+  if (phoneMusic) {
+    if (!meta.position && phoneMusic.position) meta.position = phoneMusic.position;
+    if (!meta.duration && phoneMusic.duration) meta.duration = phoneMusic.duration;
+    if (meta.progress == null && phoneMusic.progress != null) meta.progress = String(phoneMusic.progress);
+    if (!meta.artwork && phoneMusic.artworkUrl) meta.artwork = phoneMusic.artworkUrl;
+  }
+  const railIcon = {
+    "spotify.nav.apps": "apps",
+    "spotify.nav.browse": "search",
+    "spotify.nav.now-playing": "note",
+    "spotify.nav.actions": "broadcast",
+    "spotify.nav.shuffle": "shuffle",
+    "spotify.nav.back": "back"
+  };
+  const wrap = document.createElement("li");
+  wrap.className = "spotify-shell spotify-photo";
+  wrap.innerHTML = `
+    <ul class="spotify-rail"></ul>
+    <div class="spotify-back" aria-hidden="true">&lt;</div>
+    <div class="spotify-stage">
+      <div class="spotify-cover-row">
+        <div class="np-art"><span class="np-art-tag"></span></div>
+        <span class="spotify-mark">${iconFor("spotify-logo")}</span>
+      </div>
+      <div class="spotify-meta-line"><span class="item-icon">${iconFor("artist")}</span><span class="np-artist"></span></div>
+      <div class="spotify-meta-line"><span class="item-icon">${iconFor("track")}</span><span class="np-title"></span></div>
+      <div class="spotify-times"><span class="spotify-pos"></span><span class="spotify-dur"></span></div>
+      <div class="spotify-progress"><span></span></div>
+    </div>
+  `;
+  const rail = wrap.querySelector(".spotify-rail");
+  for (const item of nav) {
+    const li = document.createElement("li");
+    if (item.id === screen.selectedItemId) li.classList.add("selected");
+    li.innerHTML = `<span class="item-icon">${iconFor(railIcon[item.id] || item.icon)}</span>`;
+    li.querySelector(".item-icon").setAttribute("title", item.label ?? "");
+    rail.appendChild(li);
+  }
+  paintArt(wrap, "", meta.artwork);
+  wrap.querySelector(".np-artist").textContent = screen.subtitle ?? track?.secondaryLabel ?? "";
+  wrap.querySelector(".np-title").textContent = track?.label ?? "";
+  wrap.querySelector(".spotify-pos").textContent = meta.position ?? "";
+  wrap.querySelector(".spotify-dur").textContent = meta.duration ?? "";
+  const fraction = progressFraction(meta.progress, meta.position, meta.duration);
+  wrap.querySelector(".spotify-progress > span").style.width = `${Math.round(fraction * 100)}%`;
+  wrap.querySelector(".spotify-back").addEventListener("click", () => sendAction("Back"));
+  listEl.appendChild(wrap);
+}
+
+function progressFraction(raw, position, duration) {
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed)) {
+    if (parsed > 1 && parsed <= 100) return parsed / 100;
+    return Math.min(Math.max(parsed, 0), 1);
+  }
+  const start = clockToSeconds(position);
+  const end = clockToSeconds(duration);
+  if (start == null || end == null || end <= 0) return 0;
+  return Math.min(Math.max(start / end, 0), 1);
+}
+
+function clockToSeconds(value) {
+  if (!value || !/^\d+:\d{2}$/.test(value)) return null;
+  const [minutes, seconds] = value.split(":").map(Number);
+  return minutes * 60 + seconds;
 }
 
 function renderSpotifyNowPlaying(screen) {
@@ -281,15 +366,24 @@ function renderTiles(screen) {
     const card = document.createElement("article");
     card.className = `tile${focused ? " is-focused" : ""}${focused ? "" : " is-peek"}`;
     card.dataset.id = item.id;
+    const liveTrack = md.kind === "media" && phoneMusic
+      && (phoneMusic.artist || phoneMusic.trackTitle);
+    const line1 = liveTrack
+      ? (phoneMusic.artist || md.line1 || item.secondaryLabel || "")
+      : (md.line1 || item.secondaryLabel || "");
+    const line2 = liveTrack
+      ? (phoneMusic.trackTitle || md.line2 || "")
+      : (md.line2 || "");
+    const artworkUrl = liveTrack ? (phoneMusic.artworkUrl || md.artworkUrl || "") : (md.artworkUrl || "");
     const hero = md.hero
       ? `<div class="tile-hero">${escapeHtml(md.hero)}</div>`
-      : md.artwork
-        ? `<div class="tile-art"><span>${escapeHtml(md.artwork)}</span></div>`
-        : md.kind === "connecteddrive"
-          ? `<div class="tile-hero globe-hero">${iconFor("globe")}</div>`
-          : "";
-    const line1 = md.line1 || item.secondaryLabel || "";
-    const line2 = md.line2 || "";
+      : artworkUrl
+        ? `<div class="tile-art tile-art-photo"><img alt="" src="${escapeAttr(artworkUrl)}"></div>`
+        : !liveTrack && md.artwork
+          ? `<div class="tile-art"><span>${escapeHtml(md.artwork)}</span></div>`
+          : md.kind === "connecteddrive"
+            ? `<div class="tile-hero globe-hero">${iconFor("globe")}</div>`
+            : "";
     const line1Icon = md.kind === "media" ? iconFor("artist") : "";
     const line2Icon = md.kind === "media" ? iconFor("track") : "";
     card.innerHTML = `
@@ -356,6 +450,15 @@ function setPairingPoll(active) {
 async function refresh() {
   try {
     const res = await fetch("/api/screens/current");
+    try {
+      const stateRes = await fetch("/api/state");
+      if (stateRes.ok) {
+        const state = await stateRes.json();
+        phoneMusic = state.media?.nowPlaying ?? state.media?.phoneSession?.music ?? null;
+      }
+    } catch {
+      /* playback times stay on the screen payload */
+    }
     try {
       const graphicsRes = await fetch("/api/phone-graphics");
       if (graphicsRes.ok && galleryEl) renderGallery(await graphicsRes.json());

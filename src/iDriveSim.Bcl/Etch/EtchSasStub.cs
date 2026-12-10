@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using iDriveSim.Core.Media;
 
 namespace iDriveSim.Bcl.Etch;
 
@@ -18,6 +19,10 @@ public sealed class EtchSasStub
     private byte[]? _lastLoginSig;
     private int _msgSeq = 200;
     private int _nextHandle = 10;
+    private volatile AvClient? _avClient;
+    private readonly object _amGate = new();
+    private readonly Dictionary<ushort, AmEndpoint> _amEndpoints = new();
+    private readonly List<AmRegistration> _amApps = [];
 
     public EtchSasStub(
         byte[]? challenge = null,
@@ -98,6 +103,10 @@ public sealed class EtchSasStub
     public IReadOnlyList<string> LastAppHintStrings { get; private set; } = Array.Empty<string>();
     public int AmCreateSeen { get; private set; }
     public int RhmiCreateSeen { get; private set; }
+    public int MultimediaButtonsSent { get; private set; }
+    public int MultimediaButtonResults { get; private set; }
+    public int AppEventsSent { get; private set; }
+    public int AppEventResults { get; private set; }
     public int UnhandledSeen { get; private set; }
     /// <summary>Histogram of unhandled Etch type hashes (hex → count).</summary>
     public IReadOnlyDictionary<string, int> UnhandledTypeHashes => _unhandledTypeHashes;
@@ -175,7 +184,7 @@ public sealed class EtchSasStub
         var replies = new List<byte[]>();
         foreach (var msg in ch.Feed(payload))
         {
-            replies.AddRange(HandleMessage(msg));
+            replies.AddRange(HandleMessage(msg, phoneSrc));
         }
 
         return replies;
@@ -280,6 +289,92 @@ public sealed class EtchSasStub
     public static byte[] BuildCreateHandlePayload(uint resultTypeHash, int handle, long inReplyTo, long msgId) =>
         BuildIntResult(resultTypeHash, handle, inReplyTo, msgId);
 
+    /// <summary>
+    /// HU → phone <c>av_multimediaButtonEvent</c>. SKIP_UP is the next track,
+    /// SKIP_DOWN the previous one. The event value is the enumerator name set to true.
+    /// </summary>
+    public static byte[] BuildMultimediaButtonEvent(int handle, uint eventMemberHash, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            EtchHashes.AvMultimediaButtonEvent,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+                (EtchHashes.Event, EtchCodec.EncodeEnum(EtchHashes.AvButtonEvent, eventMemberHash)),
+            ]);
+
+    /// <summary>
+    /// Build a skip for the AV client that called <c>av_create</c>.
+    /// False until that client exists.
+    /// </summary>
+    public bool TryCreateMultimediaButton(bool next, out ushort phoneSrc, out byte[] etchBody)
+    {
+        var av = _avClient;
+        if (av is null)
+        {
+            phoneSrc = 0;
+            etchBody = [];
+            return false;
+        }
+
+        phoneSrc = av.Src;
+        var member = next ? EtchHashes.AvEventSkipUp : EtchHashes.AvEventSkipDown;
+        etchBody = BuildMultimediaButtonEvent(av.Handle, member, NextMsgId());
+        MultimediaButtonsSent++;
+        LastEvent = next
+            ? "av_multimediaButtonEvent SKIP_UP"
+            : "av_multimediaButtonEvent SKIP_DOWN";
+        return true;
+    }
+
+    /// <summary>
+    /// HU → phone <c>am_onAppEvent</c> with <c>AM_APP_START</c>.
+    /// The phone looks the app id up on the client that registered it.
+    /// </summary>
+    public static byte[] BuildAppEvent(int handle, string ident, string appId, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            EtchHashes.AmOnAppEvent,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+                (EtchHashes.Ident, EtchCodec.EncodeString(ident)),
+                (EtchHashes.AppId, EtchCodec.EncodeString(appId)),
+                (EtchHashes.Event, EtchCodec.EncodeEnum(EtchHashes.AmEvent, EtchHashes.AmAppStart)),
+            ]);
+
+    /// <summary>
+    /// Build AM_APP_START for the preview id (<c>app.youtube</c>).
+    /// False until that app's AM client has a handle, an ident, and a wire app id.
+    /// </summary>
+    public bool TryCreateAppStart(string previewId, out ushort phoneSrc, out byte[] etchBody)
+    {
+        string ident;
+        int handle;
+        string wireAppId;
+        lock (_amGate)
+        {
+            var app = _amApps.LastOrDefault(a =>
+                string.Equals(a.PreviewId, previewId, StringComparison.OrdinalIgnoreCase));
+            if (app is null
+                || !_amEndpoints.TryGetValue(app.Src, out var endpoint)
+                || string.IsNullOrEmpty(endpoint.Ident))
+            {
+                phoneSrc = 0;
+                etchBody = [];
+                return false;
+            }
+
+            phoneSrc = endpoint.Src;
+            handle = endpoint.Handle;
+            ident = endpoint.Ident;
+            wireAppId = app.WireAppId;
+        }
+
+        etchBody = BuildAppEvent(handle, ident, wireAppId, NextMsgId());
+        AppEventsSent++;
+        LastEvent = $"am_onAppEvent AM_APP_START {previewId}";
+        return true;
+    }
+
     public static byte[] BuildCdsPropertyEvent(
         int handle,
         string propertyName,
@@ -296,7 +391,7 @@ public sealed class EtchSasStub
                 (EtchHashes.PropertyValue, EtchCodec.EncodeString(valueJson)),
             ]);
 
-    private IEnumerable<byte[]> HandleMessage(byte[] msg)
+    private IEnumerable<byte[]> HandleMessage(byte[] msg, ushort phoneSrc)
     {
         var typeHash = EtchCodec.TryExtractTypeHash(msg);
         var replyTo = EtchCodec.TryExtractMessageId(msg) ?? 1;
@@ -378,12 +473,14 @@ public sealed class EtchSasStub
             {
                 case "am":
                     AmCreateSeen++;
+                    RememberAmCreate(phoneSrc, handle);
                     break;
                 case "rhmi":
                     RhmiCreateSeen++;
                     break;
                 case "av":
                     Behavioral.OnAvCreate(handle);
+                    _avClient = new AvClient(phoneSrc, handle);
                     break;
             }
 
@@ -421,9 +518,14 @@ public sealed class EtchSasStub
         {
             var digest = TryExtractResourceDigest(msg);
             // AAIdrive registers Spotify/YouTube only after checkResource returns.
-            // A miss starts a DESCRIPTION/TEXTDB/IMAGEDB upload and never reaches
-            // am_registerApp. The field car answered every probe as a cache hit.
-            if (digest is not null && CapabilitiesSource != RhmiCapabilitiesSource.LabStub)
+            // A miss on TEXTDB, IMAGEDB or the seeded music DESCRIPTION starts an
+            // upload that stalls am_registerApp on this RFCOMM link. An unknown
+            // DESCRIPTION is the one miss we want: the phone then uploads that layout.
+            var asksForDescription = ContainsHash(msg, EtchHashes.RhmiResourceType)
+                && ContainsHash(msg, EtchHashes.ResourceDescription);
+            if (digest is not null
+                && CapabilitiesSource != RhmiCapabilitiesSource.LabStub
+                && !asksForDescription)
             {
                 Behavioral.Resources.SeedAvailable(digest);
             }
@@ -461,7 +563,16 @@ public sealed class EtchSasStub
             var digest = TryExtractResourceDigest(msg) ?? MusicRhmiSpine.DescriptionMd5Hex;
             Behavioral.Resources.MarkUploaded(digest);
             Behavioral.NoteImages(msg, "Ressource", "resource");
-            LastEvent = "rhmi_set_resource_ok";
+            var layout = false;
+            if (EtchCodec.TryExtractHandle(msg) is long resourceHandle
+                && RhmiDescription.TryExtractXml(msg, out var xml)
+                && RhmiDescription.TryParse(xml, out var apps))
+            {
+                Behavioral.Layouts.Remember((int)resourceHandle, apps);
+                layout = true;
+            }
+
+            LastEvent = layout ? "rhmi_set_resource_ok layout" : "rhmi_set_resource_ok";
             yield return BuildVoidResult(EtchHashes.ResultRhmiSetResource, replyTo, NextMsgId());
             yield break;
         }
@@ -480,7 +591,7 @@ public sealed class EtchSasStub
         if (TryMapVoid(typeHash, out var voidResult, out var voidName))
         {
             VoidAcksSent++;
-            NoteVoidMethod(voidName, msg);
+            NoteVoidMethod(voidName, msg, phoneSrc);
             yield return BuildVoidResult(voidResult, replyTo, NextMsgId());
             yield break;
         }
@@ -514,6 +625,20 @@ public sealed class EtchSasStub
                     (EtchHashes.Result, EtchCodec.EncodeStringMap(
                         new Dictionary<string, string> { ["build"] = "F20_LabSim" })),
                 ]);
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.ResultAvMultimediaButtonEvent)
+        {
+            MultimediaButtonResults++;
+            LastEvent = "av_multimediaButtonEvent_result";
+            yield break;
+        }
+
+        if (typeHash == EtchHashes.ResultAmOnAppEvent)
+        {
+            AppEventResults++;
+            LastEvent = "am_onAppEvent_result";
             yield break;
         }
 
@@ -599,7 +724,7 @@ public sealed class EtchSasStub
         return false;
     }
 
-    private void NoteVoidMethod(string voidName, byte[] msg)
+    private void NoteVoidMethod(string voidName, byte[] msg, ushort phoneSrc)
     {
         switch (voidName)
         {
@@ -615,6 +740,13 @@ public sealed class EtchSasStub
                     }
 
                     Behavioral.AmApps.Register(app);
+                    var wireAppId = EtchCodec.TryExtractStringField(msg, EtchHashes.AppId);
+                    if (!string.IsNullOrEmpty(wireAppId))
+                    {
+                        var preview = FakeMediaSourceProvider.FromConnectedApp(
+                            app.Name, app.Package, app.Category);
+                        RememberAmApp(phoneSrc, preview.Id, wireAppId);
+                    }
                 }
                 else
                 {
@@ -647,6 +779,7 @@ public sealed class EtchSasStub
                 break;
             case "rhmi_setProperty":
                 RhmiSetPropertySeen++;
+                NoteLayoutProperty(msg);
                 break;
             case "rhmi_initialize":
                 RhmiInitializeSeen++;
@@ -663,6 +796,7 @@ public sealed class EtchSasStub
                 break;
             case "am_addAppEventHandler":
                 AmAddAppEventHandlerSeen++;
+                RememberAmIdent(phoneSrc, EtchCodec.TryExtractStringField(msg, EtchHashes.Ident));
                 break;
             case "rhmi_ackActionEvent":
                 var actionId = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.ActionId);
@@ -710,6 +844,28 @@ public sealed class EtchSasStub
         {
             LastEvent = $"{voidName}_void_ok";
         }
+    }
+
+    private void NoteLayoutProperty(byte[] msg)
+    {
+        var handle = EtchCodec.TryExtractHandle(msg);
+        var target = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.ComponentId);
+        var property = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.PropertyId);
+        var value = EtchCodec.TryExtractBoolField(msg, EtchHashes.Value)
+            ?? EtchCodec.TryExtractBoolField(msg, EtchSdbm.Hash("propertyValue"));
+        if (handle is null || target is null || property is null || value is null)
+        {
+            return;
+        }
+
+        Behavioral.Layouts.NoteProperty((int)handle, (int)target, (int)property, value.Value);
+    }
+
+    private static bool ContainsHash(ReadOnlySpan<byte> msg, uint hash)
+    {
+        Span<byte> needle = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(needle, hash);
+        return msg.IndexOf(needle) >= 0;
     }
 
     private static string? TryExtractResourceDigest(byte[] msg)
@@ -811,7 +967,66 @@ public sealed class EtchSasStub
         return false;
     }
 
-    private int NextMsgId() => ++_msgSeq;
+    private int NextMsgId() => Interlocked.Increment(ref _msgSeq);
+
+    private void RememberAmCreate(ushort src, int handle)
+    {
+        lock (_amGate)
+        {
+            if (_amEndpoints.TryGetValue(src, out var endpoint))
+            {
+                endpoint.Handle = handle;
+                return;
+            }
+
+            _amEndpoints[src] = new AmEndpoint(src, handle);
+        }
+    }
+
+    private void RememberAmIdent(ushort src, string? ident)
+    {
+        if (string.IsNullOrEmpty(ident))
+        {
+            return;
+        }
+
+        lock (_amGate)
+        {
+            if (_amEndpoints.TryGetValue(src, out var endpoint))
+            {
+                endpoint.Ident = ident;
+            }
+        }
+    }
+
+    private void RememberAmApp(ushort src, string previewId, string wireAppId)
+    {
+        lock (_amGate)
+        {
+            var index = _amApps.FindIndex(app =>
+                app.Src == src && string.Equals(app.PreviewId, previewId, StringComparison.Ordinal));
+            var entry = new AmRegistration(src, previewId, wireAppId);
+            if (index >= 0)
+            {
+                _amApps[index] = entry;
+            }
+            else
+            {
+                _amApps.Add(entry);
+            }
+        }
+    }
+
+    private sealed record AvClient(ushort Src, int Handle);
+
+    private sealed class AmEndpoint(ushort src, int handle)
+    {
+        public ushort Src { get; } = src;
+        public int Handle { get; set; } = handle;
+        public string? Ident { get; set; }
+    }
+
+    private sealed record AmRegistration(ushort Src, string PreviewId, string WireAppId);
 
     /// <summary>
     /// AcceptAny → true. Observe → always true (logs verify). Strict → true only if VALID.

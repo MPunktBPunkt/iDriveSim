@@ -23,4 +23,5 @@ public static class ScreenIds
     public const string LabMenu = "lab.menu";
     public const string PhoneMusic = "phone.music";
     public const string PhonePlaylist = "phone.playlist";
+    public const string PhoneApp = "phone.app";
 }

@@ -58,11 +58,18 @@ public static class ServiceCollectionExtensions
                 backend = sp.GetService<IBluetoothPairingBackend>();
             }
 
+            IPhoneAvControl? phoneAv = null;
+            if (LabBtOptions.IsRealBtEnabled)
+            {
+                phoneAv = sp.GetService<IPhoneAvControl>();
+            }
+
             return new HuRuntime(
                 sp.GetRequiredService<IClock>(),
                 sp.GetRequiredService<IDiagnosticEventSink>(),
                 () => collector.NextId(),
-                pairingBackend: backend);
+                pairingBackend: backend,
+                phoneAv: phoneAv);
         });
         return services;
     }
@@ -75,6 +82,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<LabPeerCatalog>();
         services.AddSingleton<LabBtSessionCoordinator>();
         services.AddSingleton<IBluetoothPairingBackend>(sp =>
+            sp.GetRequiredService<LabBtSessionCoordinator>());
+        services.AddSingleton<IPhoneAvControl>(sp =>
             sp.GetRequiredService<LabBtSessionCoordinator>());
         services.AddHostedService<LabBtSessionHostedService>();
         return services;

@@ -302,6 +302,69 @@ public class EtchSasStubTests
     }
 
     [Fact]
+    public void Unknown_description_is_a_cache_miss_and_textdb_stays_a_hit()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var unknown = Enumerable.Repeat((byte)0xCD, 16).ToArray();
+        stub.OnEtchData(10, ResourceCheck(unknown, EtchHashes.ResourceDescription, msgId: 6));
+        stub.RhmiCheckResourceFalse.Should().Be(1);
+        stub.Behavioral.Resources.Lookup(Convert.ToHexString(unknown).ToLowerInvariant())
+            .Should().Be(RhmiResourceStatus.Missing);
+
+        var music = Convert.FromHexString(MusicRhmiSpine.DescriptionMd5Hex);
+        stub.OnEtchData(10, ResourceCheck(music, EtchHashes.ResourceDescription, msgId: 7));
+        stub.RhmiCheckResourceTrue.Should().Be(1);
+
+        var textdb = Enumerable.Repeat((byte)0x11, 16).ToArray();
+        stub.OnEtchData(10, ResourceCheck(textdb, EtchHashes.ResourceTextDb, msgId: 8));
+        stub.RhmiCheckResourceTrue.Should().Be(2);
+        stub.RhmiCheckResourceFalse.Should().Be(1);
+    }
+
+    [Fact]
+    public void SetResource_xml_and_setData_render_the_phone_menu()
+    {
+        var stub = new EtchSasStub(FixedChallenge);
+        var xml = """
+            <pluginApps>
+              <pluginApp applicationType="Multimedia">
+                <models>
+                  <raDataModel id="10"/>
+                  <raListModel id="20"/>
+                </models>
+                <hmiStates>
+                  <hmiState id="1" textModel="10">
+                    <components>
+                      <label id="2" model="10"/>
+                      <list id="3" model="20"/>
+                    </components>
+                  </hmiState>
+                </hmiStates>
+              </pluginApp>
+            </pluginApps>
+            """;
+        var request = EtchCodec.EncodeTopStruct(
+            EtchHashes.RhmiSetResource,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(6, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(40)),
+                (EtchHashes.Data, EncodeBytes(System.Text.Encoding.UTF8.GetBytes(xml))),
+            ]);
+        stub.OnEtchData(10, request);
+        stub.LastEvent.Should().Be("rhmi_set_resource_ok layout");
+        stub.Behavioral.Apps.Register(40, "androidautoidrive.com.audible.application");
+        stub.Behavioral.ApplySetData(new RhmiSetDataCall(40, 10, "Bibliothek", null));
+        stub.Behavioral.ApplySetData(new RhmiSetDataCall(
+            40, 20, null, null, ["Weiterhören", "Meine Bibliothek"]));
+
+        var menu = stub.Behavioral.Layouts.Render(stub.Behavioral.Apps.GetAppId)
+            .Should().ContainSingle().Subject;
+        menu.Title.Should().Be("Bibliothek");
+        menu.AppId.Should().Be("androidautoidrive.com.audible.application");
+        menu.Rows.Select(row => row.Label).Should().Equal("Weiterhören", "Meine Bibliothek");
+    }
+
+    [Fact]
     public void Field_caps_seed_music_description_cache_hit()
     {
         FieldCapabilities.ClearCache();
@@ -333,6 +396,15 @@ public class EtchSasStubTests
         body.Add(0x81);
         return EtchCodec.Wrap(body.ToArray());
     }
+
+    private static byte[] ResourceCheck(byte[] hash, uint member, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            EtchHashes.RhmiCheckResource,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Hash, EncodeBytes(hash)),
+                (EtchSdbm.Hash("type"), EtchCodec.EncodeEnum(EtchHashes.RhmiResourceType, member)),
+            ]);
 
     private static byte[] EncodeBytes(byte[] data)
     {

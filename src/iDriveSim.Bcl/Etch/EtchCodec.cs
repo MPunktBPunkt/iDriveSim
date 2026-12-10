@@ -189,6 +189,62 @@ public static class EtchCodec
         return afterTag.Slice(consumed.Value, (int)len.Value).ToArray();
     }
 
+    public static bool? TryExtractBoolField(ReadOnlySpan<byte> msg, uint fieldHash)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return null;
+        }
+
+        var needle = new byte[5];
+        needle[0] = TcInt;
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        var idx = IndexOf(body, needle);
+        if (idx < 0 || idx + 5 >= body.Length)
+        {
+            return null;
+        }
+
+        return body[idx + 5] switch
+        {
+            TcBoolTrue => true,
+            TcBoolFalse => false,
+            _ => null
+        };
+    }
+
+    /// <summary>Every TC_STRING in the message whose text is short enough to be a menu label.</summary>
+    public static List<string> ExtractUtf8Strings(ReadOnlySpan<byte> msg)
+    {
+        var rows = new List<string>();
+        for (var i = 0; i < msg.Length; i++)
+        {
+            if (msg[i] != TcString || i + 1 >= msg.Length)
+            {
+                continue;
+            }
+
+            var len = TryReadIntValue(msg[(i + 1)..]);
+            var consumed = IntValueByteCount(msg[(i + 1)..]);
+            if (len is null or < 1 or > 240 || consumed is null
+                || i + 1 + consumed.Value + (int)len.Value > msg.Length)
+            {
+                continue;
+            }
+
+            var text = Encoding.UTF8.GetString(msg.Slice(i + 1 + consumed.Value, (int)len.Value));
+            i += consumed.Value + (int)len.Value;
+            if (text.Any(char.IsControl))
+            {
+                continue;
+            }
+
+            rows.Add(text);
+        }
+
+        return rows;
+    }
+
     public static byte[] EncodeBytes(ReadOnlySpan<byte> data)
     {
         var len = EncodeIntValue(data.Length);
@@ -313,13 +369,30 @@ public static class EtchCodec
     }
 
     /// <summary>
+    /// Etch enum value. The Java binding exports one field whose name is the
+    /// enumerator and whose value is boolean true
+    /// (<c>vf.vm</c> <c>exportValue</c> for <c>isEnumx</c>).
+    /// </summary>
+    public static byte[] EncodeEnum(uint typeHash, uint memberFieldHash) =>
+        EncodeCustomStruct(typeHash, [(memberFieldHash, EncodeBool(true))]);
+
+    /// <summary>
+    /// Nested custom value (TC_CUSTOM). Etch enums and <c>_Etch_Map</c> use this.
+    /// </summary>
+    public static byte[] EncodeCustomStruct(uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields) =>
+        EncodeTaggedStruct(TcCustom, typeHash, fields);
+
+    /// <summary>
     /// Nested struct value (TC_STRUCT). BMWRemoting structs such as VersionInfo
     /// use this on the wire; exceptions and RHMI* types use <see cref="TcCustom"/>.
     /// </summary>
-    public static byte[] EncodeNestedStruct(uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields)
+    public static byte[] EncodeNestedStruct(uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields) =>
+        EncodeTaggedStruct(TcStruct, typeHash, fields);
+
+    private static byte[] EncodeTaggedStruct(byte tag, uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields)
     {
         var fieldList = fields.ToList();
-        var body = new List<byte> { TcStruct, TcInt };
+        var body = new List<byte> { tag, TcInt };
         var th = new byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(th, typeHash);
         body.AddRange(th);
@@ -359,12 +432,15 @@ public static class EtchCodec
         }
 
         var tag = span[0];
-        if (tag <= 0x1F)
+        // Apache Etch tiny int: the byte is the value, from -64 (0xC0) through 127 (0x7F).
+        // Type codes occupy 0x80..0xBF. Lengths 32..127 are a single byte on the phone,
+        // so a 49-character app id is 0x93 0x31, not a tagged BYTE.
+        if (tag <= 0x7F)
         {
             return tag;
         }
 
-        if (tag >= 0xE0)
+        if (tag >= 0xC0)
         {
             return (sbyte)tag;
         }
@@ -387,7 +463,7 @@ public static class EtchCodec
         }
 
         var tag = span[0];
-        if (tag <= 0x1F || tag >= 0xE0)
+        if (tag <= 0x7F || tag >= 0xC0)
         {
             return 1;
         }

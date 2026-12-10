@@ -10,7 +10,7 @@ namespace iDriveSim.Hosting;
 public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDisposable
 {
     private readonly string _session = Guid.NewGuid().ToString("N");
-    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates, int Images)? _last;
+    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates, int Images, int Apps, int Layout)? _last;
     private bool _ended;
 
     public void OnIdle(BclSessionHandler hu)
@@ -26,7 +26,8 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
         if (_ended || hu.State != BclSessionState.Active || hu.Etch is not { } etch) return;
         var sim = etch.Behavioral;
         var version = (etch.AuthState, etch.LastVerify?.Verdict, etch.CapsSent, etch.AmRegisterAppSeen,
-            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates, sim.ImageCount);
+            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates, sim.ImageCount,
+            sim.Apps.Apps.Count, sim.Layouts.Revision);
         if (_last == version) return; // Watchdog/ACKs are not menu updates.
         foreach (var image in sim.Images)
         {
@@ -46,9 +47,10 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
             var registered = apps.FirstOrDefault(a => string.Equals(a.Label, music.HeaderTitle, StringComparison.OrdinalIgnoreCase));
             if (registered != null) music = music with { SourceId = registered.Id };
         }
+        var menus = sim.Layouts.Render(sim.Apps.GetAppId);
         runtime.ApplyPhoneSession(new(_session, origin, etch.AuthState.ToString(), etch.LastVerify?.Verdict,
             etch.CapsSent, apps, etch.AmRegisterAppSeen, etch.RhmiSetDataSeen,
-            sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music));
+            sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music, menus));
         _last = version;
     }
 

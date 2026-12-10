@@ -13,4 +13,5 @@ public sealed record PhoneMediaSession(
     int? MusicHandle,
     int MusicUpdates,
     int? LastModelId,
-    NowPlayingInfo? Music);
+    NowPlayingInfo? Music,
+    IReadOnlyList<RhmiMenu>? Menus = null);

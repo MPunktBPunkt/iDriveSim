@@ -30,7 +30,12 @@ public static class RhmiSetDataDecoder
         var value = EtchCodec.TryExtractStringField(msg, EtchHashes.Value);
         var msgId = EtchCodec.TryExtractMessageId(msg);
         var model = (int)modelId.Value;
-        IReadOnlyList<string>? rows = model == MusicRhmiSpine.ModelPlaylist ? ExtractStrings(msg) : null;
+        // Playlist keeps the short-string scan. Any other model with more than one
+        // string is a list the layout renderer can show.
+        var wide = EtchCodec.ExtractUtf8Strings(msg);
+        IReadOnlyList<string>? rows = model == MusicRhmiSpine.ModelPlaylist
+            ? ExtractStrings(msg)
+            : wide.Count > 1 ? wide : null;
         int? gauge = model == MusicRhmiSpine.ModelProgressGauge
             ? ExtractGauge(msg) ?? (int.TryParse(value, out var parsed) ? parsed : null)
             : null;

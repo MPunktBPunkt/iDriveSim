@@ -29,6 +29,12 @@ public static class ConnectedAppShellScreenProjector
         new("bluetooth.nav.back", "Zurück", "default")
     ];
 
+    public static IReadOnlyList<NavSpec> PhoneAppNav { get; } =
+    [
+        new("phone.app.now", "Wiedergabe", "note"),
+        new("phone.app.back", "Zurück", "default")
+    ];
+
     public static ScreenModel Project(
         HuRuntimeState state,
         string screenId,
@@ -40,6 +46,10 @@ public static class ConnectedAppShellScreenProjector
     {
         ArgumentNullException.ThrowIfNull(state);
         var np = state.Media.NowPlaying;
+        if (np is not null && !BelongsToThisApp(np, title))
+        {
+            np = null;
+        }
         var selected = state.Navigation.SelectedItemId;
         if (string.IsNullOrEmpty(selected) || !nav.Any(n => n.Id == selected))
         {
@@ -74,6 +84,22 @@ public static class ConnectedAppShellScreenProjector
             Status: status,
             NavigationHints: new ScreenNavigationHints(ShowBack: true),
             Evidence: np?.Evidence ?? evidence);
+    }
+
+    private static bool BelongsToThisApp(NowPlayingInfo np, string title)
+    {
+        if (string.Equals(np.HeaderTitle, title, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrEmpty(np.SourceId) || string.IsNullOrEmpty(title))
+        {
+            return false;
+        }
+
+        var token = title.ToLowerInvariant().Replace(' ', '-');
+        return np.SourceId.Contains(token, StringComparison.OrdinalIgnoreCase);
     }
 
     public static IReadOnlyList<(string Id, bool Enabled, bool Selectable)> SelectableNav(

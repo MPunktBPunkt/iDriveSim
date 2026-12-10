@@ -16,6 +16,10 @@ public static class EtchHashes
     public static readonly uint ResultRhmiCheckResource = EtchSdbm.BmwRemoting("_result_rhmi_checkResource");
     public static readonly uint RhmiSetResource = EtchSdbm.BmwRemoting("rhmi_setResource");
     public static readonly uint ResultRhmiSetResource = EtchSdbm.BmwRemoting("_result_rhmi_setResource");
+    public static readonly uint RhmiResourceType = EtchSdbm.BmwRemoting("RHMIResourceType");
+    public static readonly uint ResourceDescription = EtchSdbm.Hash("DESCRIPTION");
+    public static readonly uint ResourceTextDb = EtchSdbm.Hash("TEXTDB");
+    public static readonly uint ResourceImageDb = EtchSdbm.Hash("IMAGEDB");
     public static readonly uint RhmiSetData = EtchSdbm.BmwRemoting("rhmi_setData");
     public static readonly uint ResultRhmiSetData = EtchSdbm.BmwRemoting("_result_rhmi_setData");
     public static readonly uint RhmiSetProperty = EtchSdbm.BmwRemoting("rhmi_setProperty");
@@ -74,6 +78,16 @@ public static class EtchHashes
     public static readonly uint AvRequestPlayerState = EtchSdbm.BmwRemoting("av_requestPlayerState");
     public static readonly uint ResultAvRequestPlayerState =
         EtchSdbm.BmwRemoting("_result_av_requestPlayerState");
+    public static readonly uint AvMultimediaButtonEvent = EtchSdbm.BmwRemoting("av_multimediaButtonEvent");
+    public static readonly uint ResultAvMultimediaButtonEvent =
+        EtchSdbm.BmwRemoting("_result_av_multimediaButtonEvent");
+    public static readonly uint AvButtonEvent = EtchSdbm.BmwRemoting("AVButtonEvent");
+    public static readonly uint AvEventSkipDown = EtchSdbm.Hash("AV_EVENT_SKIP_DOWN");
+    public static readonly uint AvEventSkipUp = EtchSdbm.Hash("AV_EVENT_SKIP_UP");
+    public static readonly uint AmOnAppEvent = EtchSdbm.BmwRemoting("am_onAppEvent");
+    public static readonly uint ResultAmOnAppEvent = EtchSdbm.BmwRemoting("_result_am_onAppEvent");
+    public static readonly uint AmEvent = EtchSdbm.BmwRemoting("AMEvent");
+    public static readonly uint AmAppStart = EtchSdbm.Hash("AM_APP_START");
 
     public static readonly uint MessageId = EtchSdbm.Hash("_messageId");
     public static readonly uint InReplyTo = EtchSdbm.Hash("_inReplyTo");
@@ -89,7 +103,9 @@ public static class EtchHashes
     public static readonly uint PropertyId = EtchSdbm.Hash("propertyId");
     public static readonly uint ActionId = EtchSdbm.Hash("actionId");
     public static readonly uint EventId = EtchSdbm.Hash("eventId");
+    public static readonly uint Event = EtchSdbm.Hash("event");
     public static readonly uint Ident = EtchSdbm.Hash("ident");
+    public static readonly uint AppId = EtchSdbm.Hash("appId");
     public static readonly uint Major = EtchSdbm.Hash("major");
     public static readonly uint Minor = EtchSdbm.Hash("minor");
     public static readonly uint Revision = EtchSdbm.Hash("revision");

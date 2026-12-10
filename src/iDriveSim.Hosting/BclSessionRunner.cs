@@ -155,33 +155,53 @@ public sealed class BclSessionRunner
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(_options.ReadyTimeout);
+        using var wakeCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token);
+        Task<int>? readTask = null;
+        Task? outboundTask = null;
 
         try
         {
             while (!timeoutCts.IsCancellationRequested)
             {
-                var read = connection.ReadAsync(buffer, timeoutCts.Token);
-                int n;
-                if (!read.IsCompleted && hu.State == BclSessionState.Active && _options.ActiveIdleNotice is { } idle)
+                readTask ??= connection.ReadAsync(buffer, timeoutCts.Token).AsTask();
+                outboundTask ??= hu.WaitOutboundAsync(wakeCts.Token);
+                if (!readTask.IsCompleted && hu.State == BclSessionState.Active && _options.ActiveIdleNotice is { } idle)
                 {
                     // The relay can stay open after RFCOMM closes. Expire preview data,
                     // but do not cancel the underlying read or disconnect a quiet phone.
-                    var pending = read.AsTask();
-                    try { n = await pending.WaitAsync(idle, timeoutCts.Token).ConfigureAwait(false); }
-                    catch (TimeoutException) when (!pending.IsFaulted)
+                    // A queued skip completes the same wait without waiting for the next phone frame.
+                    var gate = Task.WhenAny(readTask, outboundTask);
+                    try { await gate.WaitAsync(idle, timeoutCts.Token).ConfigureAwait(false); }
+                    catch (TimeoutException) when (!readTask.IsFaulted)
                     {
-                        if (!pending.IsCompleted) _options.OnActiveIdle?.Invoke(hu);
-                        n = await pending.ConfigureAwait(false);
+                        if (!readTask.IsCompleted) _options.OnActiveIdle?.Invoke(hu);
+                        await gate.ConfigureAwait(false);
                     }
                 }
-                else n = await read.ConfigureAwait(false);
-                if (n == 0)
+                else
                 {
-                    T("transport", TraceDirection.Internal, "EOF from peer");
-                    break;
+                    await Task.WhenAny(readTask, outboundTask).WaitAsync(timeoutCts.Token).ConfigureAwait(false);
                 }
 
-                bytesIn += n;
+                var readDone = readTask.IsCompleted;
+                if (outboundTask.IsCompleted)
+                {
+                    await outboundTask.ConfigureAwait(false);
+                    outboundTask = null;
+                }
+
+                var n = 0;
+                if (readDone)
+                {
+                    n = await readTask.ConfigureAwait(false);
+                    readTask = null;
+                    if (n == 0)
+                    {
+                        T("transport", TraceDirection.Internal, "EOF from peer");
+                        break;
+                    }
+
+                    bytesIn += n;
                 var slice = buffer.AsSpan(0, n).ToArray();
                 T("bcl", TraceDirection.In, $"rx {n} bytes", slice);
 
@@ -266,6 +286,7 @@ public sealed class BclSessionRunner
                     T("transport", TraceDirection.Internal,
                         $"state={hu.State} event={hu.LastTransportEvent} wd_echo={hu.WatchdogEchoes}");
                 }
+                }
 
                 foreach (var chunk in hu.DrainOutbound())
                 {
@@ -327,6 +348,10 @@ public sealed class BclSessionRunner
             sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
         }
 
+        wakeCts.Cancel();
+        ForgetPending(outboundTask);
+        ForgetPending(readTask);
+
         eventLog?.Emit("session", "session_end", new Dictionary<string, object?>
         {
             ["session"] = session.Id,
@@ -356,5 +381,25 @@ public sealed class BclSessionRunner
             Error = error,
             Traces = collect.Events
         };
+    }
+
+    private static void ForgetPending(Task? task)
+    {
+        if (task is null)
+        {
+            return;
+        }
+
+        if (task.IsCompleted)
+        {
+            _ = task.Exception;
+            return;
+        }
+
+        _ = task.ContinueWith(
+            t => { _ = t.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default);
     }
 }

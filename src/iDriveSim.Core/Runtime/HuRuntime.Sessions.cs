@@ -138,15 +138,36 @@ public sealed partial class HuRuntime
         {
             var sources = WithLabMenu(ComposePhoneSources(session));
             var nav = _state.Navigation;
-            if (session.Music is not null && nav.CurrentScreenId == ScreenIds.MediaSources)
+            if (nav.CurrentScreenId == ScreenIds.MediaSources)
             {
-                var focus = IndexOfSelectable(sources, session.Music.SourceId);
-                nav = nav with
+                // A new music row may take the highlight once. Later ticks must leave
+                // the cursor where the user moved it, or up/down snaps back to Handy-Musik.
+                var previousMusicId = _state.Media.PhoneSession?.Music?.SourceId;
+                var nextMusicId = session.Music?.SourceId;
+                var followMusic = nextMusicId is not null
+                    && !string.Equals(previousMusicId, nextMusicId, StringComparison.Ordinal)
+                    && (previousMusicId is null
+                        || string.Equals(nav.SelectedItemId, previousMusicId, StringComparison.Ordinal));
+                var targetId = followMusic ? nextMusicId : nav.SelectedItemId;
+                var focus = targetId is null ? -1 : IndexOfSelectable(sources, targetId);
+                if (focus < 0)
                 {
-                    SelectedItemId = session.Music.SourceId,
-                    FocusIndex = Math.Max(focus, 0)
-                };
+                    var held = _pinnedSourceId;
+                    targetId = held is not null && IndexOfSelectable(sources, held) >= 0
+                        ? held
+                        : nextMusicId is not null && IndexOfSelectable(sources, nextMusicId) >= 0
+                            ? nextMusicId
+                            : FakeMediaSourceProvider.FmId;
+                    focus = Math.Max(IndexOfSelectable(sources, targetId), 0);
+                }
+
+                if (!string.Equals(nav.SelectedItemId, targetId, StringComparison.Ordinal) || nav.FocusIndex != focus)
+                {
+                    nav = nav with { SelectedItemId = targetId, FocusIndex = focus };
+                }
             }
+
+            nav = AlignRenderedSelection(nav, session);
 
             _state = _state with
             {
@@ -155,16 +176,42 @@ public sealed partial class HuRuntime
                     Sources = sources,
                     PhoneSession = session,
                     NowPlaying = session.Music,
-                    ActiveSourceId = session.Music?.SourceId ?? _state.Media.ActiveSourceId
+                    ActiveSourceId = _pinnedSourceId is { } pinned && sources.Any(source => source.Id == pinned)
+                        ? pinned
+                        : session.Music?.SourceId ?? _state.Media.ActiveSourceId
                 },
                 Navigation = nav,
                 LastUpdate = _clock.UtcNow
             };
+            var signature = PhoneMenuSignature(session);
+            if (string.Equals(signature, _phoneMenuSignature, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _phoneMenuSignature = signature;
             Publish("phone-menu-input", "runtime", DiagnosticSeverity.Info,
                 trigger: session.Origin,
                 payloadSummary: session.Music?.HeaderTitle,
                 implementation: ImplementationStatus.Implemented);
         }
+    }
+
+    /// <summary>
+    /// Apps plus the track identity. Position, progress and cover change on every
+    /// tick and must not open another diagnostic row.
+    /// </summary>
+    private static string PhoneMenuSignature(PhoneMediaSession session)
+    {
+        var music = session.Music;
+        var apps = string.Join('\n', session.Apps.Select(app => app.Id));
+        var menus = session.Menus is null || session.Menus.Count == 0
+            ? ""
+            : string.Join(
+                '\n',
+                session.Menus.Select(menu =>
+                    menu.Key + "|" + menu.Title + "|" + string.Join(',', menu.Rows.Select(row => row.Label))));
+        return string.Join('\u001e', apps, music?.HeaderTitle, music?.Artist, music?.TrackTitle, music?.Album, menus);
     }
 
     public void EndPhoneSession(string sessionId, bool inactive = false)
@@ -192,6 +239,7 @@ public sealed partial class HuRuntime
                 active = FakeMediaSourceProvider.FmId;
             }
 
+            _pinnedSourceId = null;
             _state = _state with
             {
                 Media = _state.Media with
@@ -204,6 +252,7 @@ public sealed partial class HuRuntime
                 Navigation = nav,
                 LastUpdate = _clock.UtcNow
             };
+            _phoneMenuSignature = null;
             Publish(inactive ? "phone-menu-idle" : "phone-menu-disconnected", "runtime", DiagnosticSeverity.Info,
                 trigger: current.Origin,
                 implementation: ImplementationStatus.Implemented);
@@ -384,21 +433,29 @@ public sealed partial class HuRuntime
             stack = stack.Append(ScreenIds.MediaSources).ToList();
         }
 
+        _pinnedSourceId = null;
         _state = _state with
         {
+            Media = _state.Media with
+            {
+                ActiveSourceId = music.SourceId,
+                NowPlaying = music
+            },
             Navigation = _state.Navigation with
             {
-                CurrentScreenId = ScreenIds.PhoneMusic,
+                CurrentScreenId = ScreenIds.SpotifyNowPlaying,
                 Stack = stack,
-                SelectedItemId = PhoneMusicScreenProjector.TrackId,
-                FocusIndex = 1,
+                SelectedItemId = SpotifyNowPlayingScreenProjector.NavNowPlaying,
+                FocusIndex = 2,
                 ActiveArea = "media"
             }
         };
         Publish("navigation-transition", "runtime", DiagnosticSeverity.Info,
             stateBefore: ScreenIds.MediaSources,
-            stateAfter: ScreenIds.PhoneMusic,
+            stateAfter: ScreenIds.SpotifyNowPlaying,
             trigger: action.ToString(),
+            reason: "Handy-Musik → Spotify-Menü mit Cover",
+            payloadSummary: music.TrackTitle,
             implementation: ImplementationStatus.Implemented);
         return true;
     }

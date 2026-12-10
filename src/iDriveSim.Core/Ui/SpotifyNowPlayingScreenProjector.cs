@@ -27,12 +27,12 @@ public static class SpotifyNowPlayingScreenProjector
         var trackEvidence = np?.Evidence ?? FieldEvidence;
         return
         [
-            new(NavApps, "Apps", "nav", true, true, Icon: "spotify", Evidence: FieldEvidence),
-            new(NavBrowse, "Durchsuchen", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
+            new(NavApps, "Apps", "nav", true, true, Icon: "apps", Evidence: FieldEvidence),
+            new(NavBrowse, "Durchsuchen", "nav", true, true, Icon: "search", Evidence: FieldEvidence),
             new(NavNowPlaying, "Aktuelle Wiedergabe", "nav", true, true, Icon: "note", Evidence: FieldEvidence),
-            new(NavActions, "Aktionen", "nav", true, true, Icon: "customize", Evidence: FieldEvidence),
-            new(NavShuffle, "Zufallswiedergabe", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
-            new(NavBack, "Zurück", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
+            new(NavActions, "Aktionen", "nav", true, true, Icon: "broadcast", Evidence: FieldEvidence),
+            new(NavShuffle, "Zufallswiedergabe", "nav", true, true, Icon: "shuffle", Evidence: FieldEvidence),
+            new(NavBack, "Zurück", "nav", true, true, Icon: "back", Evidence: FieldEvidence),
             new(
                 "spotify.track",
                 np?.TrackTitle ?? "Warte auf Metadaten…",
