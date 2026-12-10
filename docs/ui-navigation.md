@@ -1,7 +1,9 @@
 # UI Navigation Model
 
 **Status:** Concept + Phase-2 slice (`media.sources` via `HuRuntime`)  
-**Date:** 2026-11-19 (updated)
+**Date:** 2026-11-19 (updated 2026-12-10)
+
+**Erweiterter Bild-Katalog & F20-Baum:** siehe `docs/pictures-menu-catalog.md` (Dez 2026 HU + AAIdrive Screenshots).
 
 **Phase-2 list edge:** Clamp at first/last selectable item (no wrap). Simulator assumption — BMW wrap UNKNOWN. See `ui-state-model.md`.
 
