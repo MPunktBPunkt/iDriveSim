@@ -6,6 +6,7 @@ source: FIELD_B3_GATEB_20261121T112446Z/raw/hu_to_phone.bin
 fixture: fixtures/b3_gateb_20261121/rhmi/field_capabilities.json
 wrapped_size_field: 5306
 entries: 176 (123 × iva_*)
+detail: docs/ideas/capabilities.md
 ```
 
 ## Why

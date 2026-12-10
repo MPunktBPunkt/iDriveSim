@@ -40,6 +40,20 @@ public class RhmiBehavioralSimulatorTests
     }
 
     [Fact]
+    public void Scrolling_suffix_does_not_replace_the_full_title()
+    {
+        var music = new RhmiMusicState();
+        music.ApplySetData(MusicRhmiSpine.ModelArtist, "Botanik Outdoors Shorts");
+        music.ApplySetData(MusicRhmiSpine.ModelTitle, "Ein geheimes Versteck im Stumpf einer jahrhundertealten Eiche");
+        music.ApplySetData(MusicRhmiSpine.ModelTitle, "mes Versteck im Stumpf einer jahrhundertealten Eiche");
+
+        music.Title.Should().Be("Ein geheimes Versteck im Stumpf einer jahrhundertealten Eiche");
+        music.ApplySetData(MusicRhmiSpine.ModelTitle, "Ein anderer Film");
+        music.Artist.Should().Be("Botanik Outdoors Shorts");
+        music.Title.Should().Be("Ein anderer Film");
+    }
+
+    [Fact]
     public void Music_NP_spine_ok_without_model_444_source()
     {
         var music = new RhmiMusicState

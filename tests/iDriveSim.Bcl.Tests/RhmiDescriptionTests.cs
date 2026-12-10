@@ -45,6 +45,35 @@ public class RhmiDescriptionTests
     }
 
     [Fact]
+    public void Music_layout_exposes_the_toolbar_and_the_pages_the_phone_fills()
+    {
+        var apps = MusicLayoutSeed.Load();
+        apps.Should().NotBeEmpty();
+        var book = new RhmiLayoutBook();
+        book.Remember(4, apps);
+        book.NoteModel(4, 464, "Apps", null);
+        book.NoteModel(4, 466, "Durchsuchen", null);
+        book.NoteModel(4, 468, "Aktuelle Wiedergabe", null);
+        book.NoteModel(4, 470, "Aktionen", null);
+        book.NoteModel(4, 515, null, ["Audible", "YouTube"]);
+        book.NoteModel(4, 556, null, ["Weiterhören", "Kanäle"]);
+        book.NoteModel(4, 570, null, ["Lesezeichen"]);
+
+        var toolbar = book.RenderToolbar(_ => MusicRhmiSpine.MusicAppId).Should().ContainSingle().Subject;
+        toolbar.Rows.Select(row => row.Label).Should().Contain("Apps", "Durchsuchen", "Aktionen");
+        toolbar.Rows.Should().Contain(row => row.Id.EndsWith(".apps"));
+        toolbar.Rows.Should().Contain(row => row.Id.EndsWith(".browse"));
+
+        var pages = book.RenderMusicPages(_ => MusicRhmiSpine.MusicAppId);
+        pages.Should().Contain(menu => menu.Key.EndsWith(":page:apps")
+            && menu.Rows.Select(row => row.Label).Contains("YouTube"));
+        pages.Should().Contain(menu => menu.Key.EndsWith(":page:browse")
+            && menu.Rows.Select(row => row.Label).Contains("Kanäle"));
+        pages.Should().Contain(menu => menu.Key.EndsWith(":page:actions")
+            && menu.Rows.Select(row => row.Label).Contains("Lesezeichen"));
+    }
+
+    [Fact]
     public void SetData_with_several_strings_is_a_list_for_any_model()
     {
         var msg = EtchCodec.EncodeTopStruct(

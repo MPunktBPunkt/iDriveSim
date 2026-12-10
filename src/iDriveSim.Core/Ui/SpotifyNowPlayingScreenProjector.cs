@@ -46,15 +46,21 @@ public static class SpotifyNowPlayingScreenProjector
         ];
     }
 
-    public static ScreenModel Project(HuRuntimeState state)
+    public static ScreenModel Project(HuRuntimeState state, IReadOnlyList<MenuItem>? nav = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         var np = state.Media.NowPlaying;
-        var selected = state.Navigation.SelectedItemId;
-        if (string.IsNullOrEmpty(selected)
-            || selected.StartsWith("spotify.track", StringComparison.Ordinal))
+        var items = nav ?? CreateNavItems(np);
+        if (nav is not null)
         {
-            selected = NavNowPlaying;
+            items = items.Concat(CreateNavItems(np).Where(item => item.Type == "track")).ToList();
+        }
+
+        var selected = state.Navigation.SelectedItemId;
+        if (string.IsNullOrEmpty(selected) || items.All(item => item.Id != selected))
+        {
+            selected = nav?.FirstOrDefault(item => PhoneMusicMenus.Role(item.Id) == "now")?.Id
+                ?? NavNowPlaying;
         }
 
         return new ScreenModel(
@@ -62,7 +68,7 @@ public static class SpotifyNowPlayingScreenProjector
             Title: "Spotify",
             Layout: "app-shell",
             ParentScreenId: ScreenIds.MediaSources,
-            Items: CreateNavItems(np),
+            Items: items,
             SelectedItemId: selected,
             Subtitle: np?.Artist,
             Status: "Spotify",

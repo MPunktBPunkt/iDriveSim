@@ -7,6 +7,8 @@
 
 ## 1. Screen Tree (belegt / inferiert)
 
+Der erweiterte Baum (Mein Fahrzeug, Nummer wählen, Apps, Audible, Mitteilungen) steht in `docs/pictures-menu-catalog.md` und wird hier nicht wiederholt. Die Zeilen unten bleiben die ältere Media-/Home-Skizze.
+
 ```
 home.tiles                          [FIELD — MENU; Reihenfolge L→R Operator]
 │   Media/Radio → Kommunikation → ConnectedDrive → Mein Fahrzeug → Mitteilungen

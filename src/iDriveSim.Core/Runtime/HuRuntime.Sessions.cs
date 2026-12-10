@@ -434,6 +434,9 @@ public sealed partial class HuRuntime
         }
 
         _pinnedSourceId = null;
+        var selected = SpotifyNowPlayingScreenProjector.NavNowPlaying;
+        var focus = 2;
+        SelectToolbarRow(ref selected, ref focus);
         _state = _state with
         {
             Media = _state.Media with
@@ -445,8 +448,8 @@ public sealed partial class HuRuntime
             {
                 CurrentScreenId = ScreenIds.SpotifyNowPlaying,
                 Stack = stack,
-                SelectedItemId = SpotifyNowPlayingScreenProjector.NavNowPlaying,
-                FocusIndex = 2,
+                SelectedItemId = selected,
+                FocusIndex = focus,
                 ActiveArea = "media"
             }
         };

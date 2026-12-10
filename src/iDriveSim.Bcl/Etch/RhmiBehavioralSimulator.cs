@@ -265,6 +265,7 @@ public sealed class RhmiBehavioralSimulator
     public void NoteMusicRegistration(int handle)
     {
         RegisteredMusicHandle = handle;
+        Layouts.EnsureMusicLayout(handle);
         MusicHandleCreated = true;
         if (Phase is MusicSessionPhase.Idle
             or MusicSessionPhase.Authenticated

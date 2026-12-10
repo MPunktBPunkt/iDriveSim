@@ -34,14 +34,14 @@ public class HuRuntimeMediaSourcesTests
 
         state.Media.Sources.Select(s => s.Label).Should().Equal(
             "FM", "AM", "CD", "BT-Analyzer-Phone", "OnePlus 12",
-            "Klang", "Mobile Geräte verwalten", "Menü anpassen");
+            "Klang", "Mobile Geräte verwalten", "Menü anpassen", "Apps");
 
         screen.Id.Should().Be(ScreenIds.MediaSources);
-        screen.Items.Should().HaveCount(8);
+        screen.Items.Should().HaveCount(9);
         screen.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
         screen.Items.Single(i => i.Id == FakeMediaSourceProvider.FmId).Status.Should().Be("active");
         screen.Items.Where(i => i.Status == "active").Should().ContainSingle();
-        screen.Items.Count(i => i.Type == "menu").Should().Be(3);
+        screen.Items.Count(i => i.Type == "menu").Should().Be(4);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class HuRuntimeMediaSourcesTests
     {
         var (runtime, _, _) = CreateSut();
 
-        // FM → AM → CD → BT-Analyzer-Phone → OnePlus 12 → Klang → Geräte → Menü anpassen → clamp
+        // FM → AM → CD → BT-Analyzer-Phone → OnePlus 12 → Klang → Geräte → Menü anpassen → Apps → clamp
         for (var i = 0; i < 7; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
@@ -94,7 +94,9 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
 
         runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.AppsMenuId);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.AppsMenuId);
         runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.FmId);
     }
 
@@ -111,8 +113,8 @@ public class HuRuntimeMediaSourcesTests
 
         runtime.AddMediaSource(extra);
 
-        // Move selection to appended end (lab list length 8 → index 8)
-        for (var i = 0; i < 8; i++)
+        // Move selection to appended end (lab list length 9 → index 9)
+        for (var i = 0; i < 9; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
         }
@@ -121,7 +123,7 @@ public class HuRuntimeMediaSourcesTests
         var screen = runtime.ProjectMediaSources();
         screen.Items.Should().Contain(i => i.Id == "source.test-extra" && i.Label == "Test Extra");
         screen.SelectedItemId.Should().Be("source.test-extra");
-        screen.Items.Should().HaveCount(9);
+        screen.Items.Should().HaveCount(10);
     }
 
     [Fact]
@@ -772,8 +774,57 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Media.ActiveSourceId.Should().Be("app.youtube");
         var screen = runtime.ProjectCurrentScreen()!;
         screen.Title.Should().Be("YouTube");
-        screen.Items.Select(item => item.Label).Should().Contain("Startseite", "Suche", "Wiedergabe", "Mediathek", "Zurück");
-        screen.Items.Should().Contain(item => item.Type == "track" && item.Label == "Warte auf Metadaten…");
+        screen.Items.Select(item => item.Label).Should().Contain("Warte auf das Menü vom Handy");
+        screen.Items.Select(item => item.Label).Should().NotContain("Startseite");
+        screen.Items.Should().Contain(item => item.Type == "track" && item.Label == "Darkness Always Wins");
+        screen.Subtitle.Should().Be("Halestorm");
+    }
+
+    [Fact]
+    public void Connected_app_shell_uses_the_phone_toolbar_and_its_browse_page()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var youtube = FakeMediaSourceProvider.FromConnectedApp("YouTube", null, "Multimedia");
+        var toolbar = new RhmiMenu(
+            "9:toolbar:24",
+            "Menü",
+            PhoneMusicMenus.MusicAppId,
+            [
+                new("644.apps", "Apps", true),
+                new("645.browse", "Bibliothek", true),
+                new("647.actions", "Mehr", true)
+            ]);
+        var browse = new RhmiMenu(
+            "9:page:browse",
+            "Bibliothek",
+            PhoneMusicMenus.MusicAppId,
+            [new("84.0", "Abos", true), new("84.1", "Verlauf", true)]);
+        var sources = FakeMediaSourceProvider.CreateDefaultSources().ToList();
+        sources.Insert(3, youtube);
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            initial: new HuRuntimeState(
+                clock.UtcNow,
+                new NavigationState(ScreenIds.YoutubeNowPlaying, "music.645.browse", [ScreenIds.MediaSources], "media"),
+                new MediaState(
+                    sources,
+                    youtube.Id,
+                    PhoneSession: new PhoneMediaSession(
+                        "session", "test", "Authenticated", null, 1,
+                        [youtube], 1, 1, 9, 1, null, null, [toolbar, browse])),
+                new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+                new HomeState(FakeHomeTileProvider.CreateDefaultTiles())));
+
+        var shell = runtime.ProjectCurrentScreen()!;
+        shell.Items.Select(item => item.Label).Should().Contain("Apps", "Bibliothek", "Mehr");
+        shell.Items.Select(item => item.Label).Should().NotContain("Startseite");
+
+        runtime.Apply(ControllerAction.Press);
+        var page = runtime.ProjectCurrentScreen()!;
+        page.Id.Should().Be(ScreenIds.YoutubeBrowse);
+        page.Title.Should().Be("Bibliothek");
+        page.Items.Select(item => item.Label).Should().Equal("Abos", "Verlauf");
     }
 
     [Fact]
@@ -792,7 +843,7 @@ public class HuRuntimeMediaSourcesTests
         av.Apps.Should().Equal("app.youtube");
         runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.YoutubeNowPlaying);
         runtime.ProjectCurrentScreen()!.Items.Select(item => item.Label)
-            .Should().Contain("Startseite", "Suche", "Wiedergabe", "Mediathek", "Zurück");
+            .Should().Contain("Warte auf das Menü vom Handy");
 
         runtime.ApplyPhoneSession(session with
         {
@@ -837,7 +888,7 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Navigation.SelectedItemId.Should().Be(audible.Id);
         runtime.Apply(ControllerAction.Press);
 
-        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.PhoneApp);
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.AudibleNowPlaying);
         var screen = runtime.ProjectCurrentScreen()!;
         screen.Layout.Should().Be("list");
         screen.Title.Should().Be("Bibliothek");

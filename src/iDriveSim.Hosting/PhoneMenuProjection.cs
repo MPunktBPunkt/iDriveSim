@@ -47,7 +47,10 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
             var registered = apps.FirstOrDefault(a => string.Equals(a.Label, music.HeaderTitle, StringComparison.OrdinalIgnoreCase));
             if (registered != null) music = music with { SourceId = registered.Id };
         }
-        var menus = sim.Layouts.Render(sim.Apps.GetAppId);
+        var menus = sim.Layouts.Render(sim.Apps.GetAppId)
+            .Concat(sim.Layouts.RenderToolbar(sim.Apps.GetAppId))
+            .Concat(sim.Layouts.RenderMusicPages(sim.Apps.GetAppId))
+            .ToArray();
         runtime.ApplyPhoneSession(new(_session, origin, etch.AuthState.ToString(), etch.LastVerify?.Verdict,
             etch.CapsSent, apps, etch.AmRegisterAppSeen, etch.RhmiSetDataSeen,
             sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music, menus));

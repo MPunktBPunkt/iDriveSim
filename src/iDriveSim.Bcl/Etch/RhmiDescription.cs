@@ -193,6 +193,8 @@ public static class RhmiDescription
                     node.Name.LocalName,
                     AttrInt(node, "model"),
                     AttrInt(node, "textModel"),
+                    AttrInt(node, "tooltipModel"),
+                    bucket == "toolbarComponents",
                     Flag(node, PropertyVisible),
                     Flag(node, PropertySelectable),
                     Flag(node, PropertyEnabled)));
@@ -288,6 +290,8 @@ public sealed class RhmiParsedComponent
         string kind,
         int? model,
         int? textModel,
+        int? tooltipModel,
+        bool toolbar,
         bool? visible,
         bool? selectable,
         bool? enabled)
@@ -296,6 +300,8 @@ public sealed class RhmiParsedComponent
         Kind = kind;
         Model = model;
         TextModel = textModel;
+        TooltipModel = tooltipModel;
+        Toolbar = toolbar;
         Visible = visible;
         Selectable = selectable;
         Enabled = enabled;
@@ -305,6 +311,8 @@ public sealed class RhmiParsedComponent
     internal string Kind { get; }
     internal int? Model { get; }
     internal int? TextModel { get; }
+    internal int? TooltipModel { get; }
+    internal bool Toolbar { get; }
     internal bool? Visible { get; }
     internal bool? Selectable { get; }
     internal bool? Enabled { get; }
@@ -391,6 +399,11 @@ public sealed class RhmiLayoutBook
             }
 
             var registryId = appIdFor(handle);
+            if (string.Equals(registryId, MusicRhmiSpine.MusicAppId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             for (var index = 0; index < slot.Apps.Count; index++)
             {
                 var menu = Build(handle, index, slot, registryId);
@@ -404,6 +417,184 @@ public sealed class RhmiLayoutBook
         return menus;
     }
 
+    /// <summary>
+    /// Toolbar labels AAIdrive writes onto the shared music layout.
+    /// The row id ends with the button's role (apps, browse, now, actions, prev, next, …).
+    /// </summary>
+    public IReadOnlyList<RhmiMenu> RenderToolbar(Func<int, string?> appIdFor)
+    {
+        var menus = new List<RhmiMenu>();
+        foreach (var (handle, slot) in _slots)
+        {
+            if (!string.Equals(appIdFor(handle), MusicRhmiSpine.MusicAppId, StringComparison.Ordinal)
+                && slot.Apps.All(app => app.ApplicationType != "Multimedia"))
+            {
+                continue;
+            }
+
+            foreach (var app in slot.Apps.Where(app => app.ApplicationType is null or "Multimedia"))
+            {
+                var audio = app.States.FirstOrDefault(state => state.Kind == "audioHmiState");
+                var toolbar = app.States.FirstOrDefault(state => state.Kind == "toolbarHmiState");
+                var state = audio ?? toolbar;
+                if (state is null)
+                {
+                    continue;
+                }
+
+                var roles = state.Kind == "audioHmiState" ? AudioRoles : ToolbarRoles;
+                var rows = new List<RhmiMenuRow>();
+                var buttons = state.Components.Where(component => component.Toolbar).ToList();
+                for (var i = 0; i < buttons.Count; i++)
+                {
+                    var button = buttons[i];
+                    if (!Shown(slot, button))
+                    {
+                        continue;
+                    }
+
+                    var text = TextFor(slot, button.TooltipModel);
+                    if (text is null)
+                    {
+                        continue;
+                    }
+
+                    var role = i < roles.Length ? roles[i] : "item" + i;
+                    rows.Add(new RhmiMenuRow(
+                        button.Id + "." + role,
+                        text,
+                        role == "now" || Selectable(slot, button),
+                        role == "now" || Enabled(slot, button)));
+                }
+
+                if (rows.Count > 0)
+                {
+                    menus.Add(new RhmiMenu(handle + ":toolbar:" + state.Id, "Menü", MusicRhmiSpine.MusicAppId, rows));
+                }
+            }
+        }
+
+        return menus;
+    }
+
+    /// <summary>Apps, browse and actions pages of the shared music layout, one menu per role.</summary>
+    public IReadOnlyList<RhmiMenu> RenderMusicPages(Func<int, string?> appIdFor)
+    {
+        var menus = new List<RhmiMenu>();
+        foreach (var (handle, slot) in _slots)
+        {
+            if (!string.Equals(appIdFor(handle), MusicRhmiSpine.MusicAppId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var app = slot.Apps.FirstOrDefault(candidate => candidate.ApplicationType is null or "Multimedia");
+            if (app is null)
+            {
+                continue;
+            }
+
+            AddPage(menus, handle, slot, app, "apps", [11]);
+            AddPage(menus, handle, slot, app, "browse", [16, 20, 21, 22]);
+            AddPage(menus, handle, slot, app, "actions", [18]);
+        }
+
+        return menus;
+    }
+
+    public void EnsureMusicLayout(int handle)
+    {
+        if (_slots.TryGetValue(handle, out var slot) && slot.Apps.Count > 0)
+        {
+            return;
+        }
+
+        var apps = MusicLayoutSeed.Load();
+        if (apps.Count > 0)
+        {
+            Remember(handle, apps);
+        }
+    }
+
+    private void AddPage(
+        List<RhmiMenu> menus,
+        int handle,
+        Slot slot,
+        RhmiParsedApp app,
+        string role,
+        int[] stateIds)
+    {
+        RhmiMenu? best = null;
+        foreach (var stateId in stateIds)
+        {
+            var state = app.States.FirstOrDefault(candidate => candidate.Id == stateId);
+            if (state is null)
+            {
+                continue;
+            }
+
+            var menu = BuildState(handle, role, slot, state);
+            if (menu.Rows.Count == 0)
+            {
+                continue;
+            }
+
+            if (best is null || menu.Rows.Count > best.Rows.Count)
+            {
+                best = menu;
+            }
+        }
+
+        if (best is not null)
+        {
+            menus.Add(best);
+        }
+    }
+
+    private static RhmiMenu BuildState(int handle, string role, Slot slot, RhmiParsedState state)
+    {
+        var title = TextFor(slot, state.TextModel) ?? role switch
+        {
+            "apps" => "Apps",
+            "browse" => "Durchsuchen",
+            "actions" => "Aktionen",
+            _ => "Menü"
+        };
+        var rows = new List<RhmiMenuRow>();
+        foreach (var component in state.Components)
+        {
+            if (component.Toolbar)
+            {
+                continue;
+            }
+
+            // The template marks page lists hidden until the car focuses that state.
+            // A live rhmi_setProperty still hides a row. Filled models are the page.
+            if (slot.Visible.TryGetValue(component.Id, out var liveVisible) && !liveVisible)
+            {
+                continue;
+            }
+
+            if (component.Kind == "list")
+            {
+                var list = RowsFor(slot, component.Model);
+                for (var row = 0; row < list.Count; row++)
+                {
+                    rows.Add(new RhmiMenuRow(
+                        component.Id + "." + row,
+                        list[row],
+                        Selectable(slot, component),
+                        Enabled(slot, component)));
+                }
+            }
+        }
+
+        return new RhmiMenu(handle + ":page:" + role, title, MusicRhmiSpine.MusicAppId, rows);
+    }
+
+    private static readonly string[] AudioRoles = ["apps", "browse", "now", "actions", "shuffle", "repeat"];
+    private static readonly string[] ToolbarRoles = ["apps", "browse", "now", "extra", "actions", "shuffle", "prev", "next"];
+
     private static RhmiMenu Build(int handle, int index, Slot slot, string? registryId)
     {
         var app = slot.Apps[index];
@@ -413,7 +604,7 @@ public sealed class RhmiLayoutBook
         var rows = new List<RhmiMenuRow>();
         foreach (var component in state.Components)
         {
-            if (!Shown(slot, component))
+            if (component.Toolbar || !Shown(slot, component))
             {
                 continue;
             }

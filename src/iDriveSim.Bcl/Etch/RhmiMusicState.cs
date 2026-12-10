@@ -86,10 +86,10 @@ public sealed class RhmiMusicState
                 Source = value;
                 break;
             case MusicRhmiSpine.ModelArtist:
-                Artist = value;
+                Artist = KeepUnscrolled(Artist, value);
                 break;
             case MusicRhmiSpine.ModelAlbumOrTitle:
-                Album = value;
+                Album = KeepUnscrolled(Album, value);
                 if (string.IsNullOrEmpty(Title))
                 {
                     Title = value;
@@ -102,7 +102,7 @@ public sealed class RhmiMusicState
 
                 break;
             case MusicRhmiSpine.ModelTitle:
-                Title = value;
+                Title = KeepUnscrolled(Title, value);
                 break;
             case MusicRhmiSpine.ModelCurrentTime:
                 Position = value?.Trim();
@@ -148,6 +148,27 @@ public sealed class RhmiMusicState
     /// </summary>
     public bool HasMinimalNowPlayingSpine() =>
         !string.IsNullOrEmpty(Artist) && !string.IsNullOrEmpty(Title);
+
+    /// <summary>
+    /// AAIdrive scrolls a line by sending a shorter suffix of the same text.
+    /// That marquee must not replace the full title already stored.
+    /// </summary>
+    private static string? KeepUnscrolled(string? current, string? incoming)
+    {
+        if (string.IsNullOrEmpty(incoming))
+        {
+            return incoming;
+        }
+
+        if (!string.IsNullOrEmpty(current)
+            && current.Length > incoming.Length
+            && current.EndsWith(incoming, StringComparison.Ordinal))
+        {
+            return current;
+        }
+
+        return incoming;
+    }
 
     public void NoteUpdate(int modelId)
     {
