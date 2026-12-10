@@ -18,6 +18,7 @@ curl -s -X POST http://127.0.0.1:38304/api/commands -H 'content-type: applicatio
 
 ## UI architecture docs
 
+- `docs/pictures-menu-catalog.md` — alle `Pictures/`-Dateien, ScreenId-Mapping, F20/AAIdrive-Fakten, Erweiterungsvorschläge
 - `docs/ui-concept.md`
 - `docs/ui-evidence.md`
 - `docs/ui-navigation.md`
