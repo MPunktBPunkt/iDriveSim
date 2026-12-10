@@ -23,6 +23,7 @@ public static class EtchCodec
     public const byte TcArray = 0x91;
     public const byte TcEmptyString = 0x92;
     public const byte TcString = 0x93;
+    public const byte TcStruct = 0x94;
     public const byte TcCustom = 0x95;
     public const byte TcAny = 0x96;
 
@@ -309,6 +310,31 @@ public static class EtchCodec
 
         body.Add(TcNone);
         return Wrap(body.ToArray());
+    }
+
+    /// <summary>
+    /// Nested struct value (TC_STRUCT). BMWRemoting structs such as VersionInfo
+    /// use this on the wire; exceptions and RHMI* types use <see cref="TcCustom"/>.
+    /// </summary>
+    public static byte[] EncodeNestedStruct(uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields)
+    {
+        var fieldList = fields.ToList();
+        var body = new List<byte> { TcStruct, TcInt };
+        var th = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(th, typeHash);
+        body.AddRange(th);
+        body.AddRange(EncodeIntValue(fieldList.Count));
+        foreach (var (fh, val) in fieldList)
+        {
+            body.Add(TcInt);
+            var fb = new byte[4];
+            BinaryPrimitives.WriteUInt32BigEndian(fb, fh);
+            body.AddRange(fb);
+            body.AddRange(val);
+        }
+
+        body.Add(TcNone);
+        return body.ToArray();
     }
 
     private static long? TryExtractIntField(ReadOnlySpan<byte> body, uint fieldHash)

@@ -32,6 +32,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
     private volatile bool _bclActive;
     private volatile int _amRegisterAppSeen;
     private volatile int _rhmiSetDataSeen;
+    private string? _lastLoggedEtchEvent;
     private int _expectedLabTcpGeneration;
 
     public LabBtSessionCoordinator(
@@ -509,6 +510,24 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                     }
                 }
                 projection?.OnProgress(hu);
+                var etchEvent = hu.Etch?.LastEvent;
+                if (etchEvent is not null && etchEvent != _lastLoggedEtchEvent)
+                {
+                    _lastLoggedEtchEvent = etchEvent;
+                    var unhandled = hu.Etch?.UnhandledTypeHashes is { Count: > 0 } hashes
+                        ? string.Join(',', hashes.Select(kv => $"{kv.Key}:{kv.Value}"))
+                        : "";
+                    _log.LogInformation(
+                        "Etch event {Event} caps={Caps} handles={Handles} am_reg={AmReg} setData={SetData} unhandled={Unhandled} hashes={Hashes}",
+                        etchEvent,
+                        hu.Etch?.CapsSent ?? 0,
+                        hu.Etch?.HandlesCreated ?? 0,
+                        hu.Etch?.AmRegisterAppSeen ?? 0,
+                        hu.Etch?.RhmiSetDataSeen ?? 0,
+                        hu.Etch?.UnhandledSeen ?? 0,
+                        unhandled);
+                }
+
                 _bclActive = hu.State == BclSessionState.Active;
                 if (_bclActive) stream.MarkActive();
                 _amRegisterAppSeen = hu.Etch?.AmRegisterAppSeen ?? 0;

@@ -29,6 +29,17 @@ public class RhmiBehavioralSimulatorTests
     }
 
     [Fact]
+    public void Spine_setData_binds_the_music_handle_when_create_did_not()
+    {
+        var sim = new RhmiBehavioralSimulator { RequireMusicRegistration = true };
+        sim.RegisteredMusicHandle.Should().BeNull();
+        sim.ApplySetData(30, MusicRhmiSpine.ModelTitle, "Hit That");
+        sim.RegisteredMusicHandle.Should().Be(30);
+        sim.Music.Title.Should().Be("Hit That");
+        sim.Music.Updates.Should().Be(1);
+    }
+
+    [Fact]
     public void Music_NP_spine_ok_without_model_444_source()
     {
         var music = new RhmiMusicState

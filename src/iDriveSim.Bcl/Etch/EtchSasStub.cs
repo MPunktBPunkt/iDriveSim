@@ -237,6 +237,25 @@ public sealed class EtchSasStub
                 (EtchHashes.Result, EtchCodec.EncodeIntValue(value)),
             ]);
 
+    /// <summary>
+    /// <c>_result_ver_getVersion</c> / <c>_result_cds_getVersion</c> as VersionInfo 4.0.0.
+    /// A bare int fails AAIdrive's Etch decode and the keepalive drops the session.
+    /// </summary>
+    public static byte[] BuildVersionInfoResult(uint resultTypeHash, long inReplyTo, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Result, EtchCodec.EncodeNestedStruct(
+                    EtchHashes.VersionInfo,
+                    [
+                        (EtchHashes.Major, EtchCodec.EncodeIntValue(4)),
+                        (EtchHashes.Minor, EtchCodec.EncodeIntValue(0)),
+                        (EtchHashes.Revision, EtchCodec.EncodeIntValue(0)),
+                    ])),
+            ]);
+
     public static byte[] BuildStringResult(uint resultTypeHash, string value, long inReplyTo, long msgId) =>
         EtchCodec.EncodeTopStruct(
             resultTypeHash,
@@ -371,6 +390,17 @@ public sealed class EtchSasStub
             if (createKind == "rhmi")
             {
                 var appId = EtchCodec.TryExtractStringField(msg, EtchSdbm.Hash("id"));
+                if (string.IsNullOrEmpty(appId)
+                    || !appId.Contains("androidautoidrive", StringComparison.Ordinal))
+                {
+                    var hinted = ExtractPrintableTokens(msg, minLen: 12, maxKeep: 16)
+                        .FirstOrDefault(t => t.Contains(MusicRhmiSpine.MusicAppId, StringComparison.Ordinal));
+                    if (!string.IsNullOrEmpty(hinted))
+                    {
+                        appId = MusicRhmiSpine.MusicAppId;
+                    }
+                }
+
                 if (!string.IsNullOrEmpty(appId))
                 {
                     Behavioral.Apps.Register(handle, appId);
@@ -390,8 +420,16 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.RhmiCheckResource)
         {
             var digest = TryExtractResourceDigest(msg);
-            // Prefer explicit wire digest; else use seeded Music DESCRIPTION when available
-            // (Behavioral/Trace modes). LabStub without seed → false (legacy storm behaviour).
+            // AAIdrive registers Spotify/YouTube only after checkResource returns.
+            // A miss starts a DESCRIPTION/TEXTDB/IMAGEDB upload and never reaches
+            // am_registerApp. The field car answered every probe as a cache hit.
+            if (digest is not null && CapabilitiesSource != RhmiCapabilitiesSource.LabStub)
+            {
+                Behavioral.Resources.SeedAvailable(digest);
+            }
+
+            // No digest: seeded Music DESCRIPTION when available.
+            // LabStub without seed stays false.
             string? probe = digest;
             if (probe is null
                 && Behavioral.Resources.Lookup(MusicRhmiSpine.DescriptionMd5Hex)
@@ -453,22 +491,28 @@ public sealed class EtchSasStub
             yield break;
         }
 
-        if (typeHash == EtchHashes.VerGetVersion)
+        if (typeHash == EtchHashes.VerGetVersion || typeHash == EtchHashes.CdsGetVersion)
         {
-            // Minimal: int major as result stand-in (full VersionInfo struct later).
-            LastEvent = "ver_getVersion";
-            yield return BuildIntResult(EtchHashes.ResultVerGetVersion, 4, replyTo, NextMsgId());
+            var cds = typeHash == EtchHashes.CdsGetVersion;
+            LastEvent = cds ? "cds_getVersion VersionInfo 4.0.0" : "ver_getVersion VersionInfo 4.0.0";
+            yield return BuildVersionInfoResult(
+                cds ? EtchHashes.ResultCdsGetVersion : EtchHashes.ResultVerGetVersion,
+                replyTo,
+                NextMsgId());
             yield break;
         }
 
         if (typeHash == EtchHashes.InfoGetSystemInfo)
         {
             LastEvent = "info_getSystemInfo";
-            yield return BuildStringResult(
+            yield return EtchCodec.EncodeTopStruct(
                 EtchHashes.ResultInfoGetSystemInfo,
-                "F20_LabSim",
-                replyTo,
-                NextMsgId());
+                [
+                    (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(replyTo, forceI64: true)),
+                    (EtchHashes.MessageId, EtchCodec.EncodeIntValue(NextMsgId(), forceI64: true)),
+                    (EtchHashes.Result, EtchCodec.EncodeStringMap(
+                        new Dictionary<string, string> { ["build"] = "F20_LabSim" })),
+                ]);
             yield break;
         }
 
@@ -508,11 +552,33 @@ public sealed class EtchSasStub
             valueJson = JsonSerializer.Serialize(new Dictionary<string, int> { [leaf] = 0 });
         }
 
+        // AAIdrive resolves cds_onPropertyChangedEvent by ident, not by propertyName.
+        // ident "0" is dropped, so vehicle.language never arrives and the default
+        // "prefer car language" setting never starts Music/AM registration.
+        var ident = EtchCodec.TryExtractStringField(msg, EtchHashes.Ident);
+        if (string.IsNullOrEmpty(ident))
+        {
+            ident = KnownCdsIdent(prop);
+        }
+
         var handle = (int)(EtchCodec.TryExtractHandle(msg) ?? 10);
         CdsEventsSent++;
-        LastEvent = $"cds_property_tx {prop}";
-        yield return BuildCdsPropertyEvent(handle, prop, valueJson, "0", NextMsgId());
+        LastEvent = $"cds_property_tx {prop} ident={ident}";
+        yield return BuildCdsPropertyEvent(handle, prop, valueJson, ident, NextMsgId());
     }
+
+    /// <summary>IDriveConnectKit CDSProperty idents, used when a request omits the field.</summary>
+    private static string KnownCdsIdent(string propertyName) => propertyName switch
+    {
+        "vehicle.country" => "82",
+        "vehicle.language" => "83",
+        "vehicle.type" => "84",
+        "vehicle.unitSpeed" => "85",
+        "vehicle.units" => "86",
+        "vehicle.VIN" => "87",
+        "hmi.iDrive" => "95",
+        _ => "0",
+    };
 
     private static bool TryMapCreate(uint? typeHash, out uint resultHash, out string kind)
     {
@@ -624,7 +690,8 @@ public sealed class EtchSasStub
     private static string? TryExtractResourceDigest(byte[] msg)
     {
         // Wire carries MD5 as TC_BYTES or hex/ascii in printable tokens.
-        var bytes = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
+        var bytes = EtchCodec.TryExtractBytesField(msg, EtchHashes.Hash)
+                    ?? EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
         if (bytes is { Length: 16 })
         {
             return Convert.ToHexString(bytes).ToLowerInvariant();
@@ -688,6 +755,10 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.RhmiInitialize) { resultHash = EtchHashes.ResultRhmiInitialize; name = "rhmi_initialize"; return true; }
         if (typeHash == EtchHashes.AmRegisterApp) { resultHash = EtchHashes.ResultAmRegisterApp; name = "am_registerApp"; return true; }
         if (typeHash == EtchHashes.AmAddAppEventHandler) { resultHash = EtchHashes.ResultAmAddAppEventHandler; name = "am_addAppEventHandler"; return true; }
+        if (typeHash == EtchHashes.AmShowLoadingHint) { resultHash = EtchHashes.ResultAmShowLoadingHint; name = "am_showLoadingHint"; return true; }
+        if (typeHash == EtchHashes.AmShowLoadedSuccessHint) { resultHash = EtchHashes.ResultAmShowLoadedSuccessHint; name = "am_showLoadedSuccessHint"; return true; }
+        if (typeHash == EtchHashes.AmShowLoadedFailHint) { resultHash = EtchHashes.ResultAmShowLoadedFailHint; name = "am_showLoadedFailHint"; return true; }
+        if (typeHash == EtchHashes.SasLogout) { resultHash = EtchHashes.ResultSasLogout; name = "sas_logout"; return true; }
         if (typeHash == EtchHashes.AvRequestConnection) { resultHash = EtchHashes.ResultAvRequestConnection; name = "av_requestConnection"; return true; }
         if (typeHash == EtchHashes.AvRequestPlayerState)
         {

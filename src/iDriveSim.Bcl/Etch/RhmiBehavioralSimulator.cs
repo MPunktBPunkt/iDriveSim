@@ -189,6 +189,16 @@ public sealed class RhmiBehavioralSimulator
         ArgumentNullException.ThrowIfNull(call);
         SetDataSeen++;
         _modelsTouched.Add(call.ModelId);
+        // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
+        // rhmi_create, the first now-playing model still identifies the music handle.
+        if (RequireMusicRegistration
+            && RegisteredMusicHandle is null
+            && MusicRhmiSpine.IsSpineModel(call.ModelId))
+        {
+            Apps.Register(call.Handle, MusicRhmiSpine.MusicAppId);
+            NoteMusicRegistration(call.Handle);
+        }
+
         var accepted = RequireMusicRegistration
             ? RegisteredMusicHandle == call.Handle
             : Apps.IsMusicHandle(call.Handle);
