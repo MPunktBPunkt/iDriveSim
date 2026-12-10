@@ -66,6 +66,13 @@ public static class SpotifySubmenuScreenProjector
 
     private static ScreenModel ProjectBrowse(HuRuntimeState state)
     {
+        var live = PhoneMusicMenus.PageScreen(
+            state, ScreenIds.SpotifyBrowse, "browse", "Durchsuchen", ScreenIds.SpotifyNowPlaying);
+        if (live is not null)
+        {
+            return live;
+        }
+
         var np = state.Media.NowPlaying;
         var items = new List<MenuItem>
         {
@@ -104,6 +111,13 @@ public static class SpotifySubmenuScreenProjector
 
     private static ScreenModel ProjectActions(HuRuntimeState state)
     {
+        var live = PhoneMusicMenus.PageScreen(
+            state, ScreenIds.SpotifyActions, "actions", "Aktionen", ScreenIds.SpotifyNowPlaying);
+        if (live is not null)
+        {
+            return live;
+        }
+
         var np = state.Media.NowPlaying;
         var items = new List<MenuItem>
         {

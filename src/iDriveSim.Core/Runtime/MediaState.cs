@@ -22,4 +22,5 @@ public sealed record MediaState(
     /// <summary>BT peer id while HU auto-pairs (connecting dialog).</summary>
     string? PairingPeerId = null,
     string? PairingPeerLabel = null,
-    DateTimeOffset? PairingStartedAt = null);
+    DateTimeOffset? PairingStartedAt = null,
+    PhoneMediaSession? PhoneSession = null);

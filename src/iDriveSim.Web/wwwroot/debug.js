@@ -95,10 +95,12 @@ function renderEvents(events) {
   const filtered = clearedAfter
     ? events.filter((e) => new Date(e.timestamp) > clearedAfter)
     : events;
-  eventCountEl.textContent = `(${filtered.length})`;
+  const menuInputs = filtered.filter((e) => e.eventType === "phone-menu-input");
+  const shown = filtered.filter((e) => e.eventType !== "phone-menu-input");
+  eventCountEl.textContent = `(${shown.length})`;
   eventsEl.innerHTML = "";
 
-  if (filtered.length === 0) {
+  if (shown.length === 0 && menuInputs.length === 0) {
     const empty = document.createElement("p");
     empty.className = "muted";
     empty.textContent = "Keine DiagnosticEvents (noch). Controller-Actions erzeugen welche.";
@@ -106,7 +108,22 @@ function renderEvents(events) {
     return;
   }
 
-  const newestFirst = [...filtered].reverse();
+  if (menuInputs.length > 0) {
+    const last = menuInputs[menuInputs.length - 1];
+    const summary = document.createElement("div");
+    summary.className = "event-row is-summary";
+    summary.innerHTML = `
+      <span class="ev-ts"></span>
+      <span class="ev-type"></span>
+      <span class="ev-detail"></span>
+    `;
+    summary.querySelector(".ev-ts").textContent = fmtTime(last.timestamp);
+    summary.querySelector(".ev-type").textContent = `phone-menu-input ×${menuInputs.length}`;
+    summary.querySelector(".ev-detail").textContent = "Fortschritt zusammengefasst";
+    eventsEl.appendChild(summary);
+  }
+
+  const newestFirst = [...shown].reverse();
   for (const ev of newestFirst.slice(0, 120)) {
     const row = document.createElement("div");
     row.className = "event-row";

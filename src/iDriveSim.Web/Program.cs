@@ -1,8 +1,11 @@
 using iDriveSim.Hosting;
+using iDriveSim.Hosting.Capture;
 using iDriveSim.Web.Api;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton(sp =>
+    BluetoothCapture.ForWebRoot(sp.GetRequiredService<IWebHostEnvironment>().WebRootPath));
 builder.Services.AddIDriveSimCore();
 if (LabBtOptions.IsRealBtEnabled)
 {
@@ -52,6 +55,8 @@ app.MapGet("/doctor", async (EnvironmentDoctor doctor, CancellationToken ct) =>
 });
 
 app.MapHuRuntimeApi();
+app.MapCaptureApi();
+app.MapLabMenu();
 
 app.Run();
 

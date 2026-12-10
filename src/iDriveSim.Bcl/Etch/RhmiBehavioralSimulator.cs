@@ -1,4 +1,9 @@
+using System.Security.Cryptography;
+
 namespace iDriveSim.Bcl.Etch;
+
+/// <summary>One image taken from a phone Etch message. <see cref="Id"/> is the SHA-256 prefix.</summary>
+public sealed record WireImage(string Id, string Label, string Kind, string ContentType, byte[] Bytes);
 
 /// <summary>
 /// Behavioral HU model for Music RHMI (Handle 23) + Music E2E planes (AV / Audio).
@@ -7,10 +12,14 @@ namespace iDriveSim.Bcl.Etch;
 /// </summary>
 public sealed class RhmiBehavioralSimulator
 {
+    public const int MaxWireImages = 64;
+
     private readonly List<RhmiSemanticEvent> _emitted = [];
     private readonly HashSet<int> _actionsSeen = [];
     private readonly HashSet<int> _eventsSeen = [];
     private readonly HashSet<int> _modelsTouched = [];
+    private readonly List<WireImage> _images = [];
+    private readonly object _imageGate = new();
 
     public RhmiBehavioralSimulator(SimulatorMode mode = SimulatorMode.BehavioralSim, bool seedB3 = true)
     {
@@ -27,6 +36,7 @@ public sealed class RhmiBehavioralSimulator
     public RhmiResourceCache Resources { get; } = new();
     public RhmiApplicationRegistry Apps { get; } = new();
     public AmAppCatalog AmApps { get; } = new();
+    public RhmiLayoutBook Layouts { get; } = new();
 
     public MusicSessionPhase Phase { get; private set; } = MusicSessionPhase.Idle;
     public AvControlState Av { get; private set; } = AvControlState.Idle;
@@ -42,8 +52,100 @@ public sealed class RhmiBehavioralSimulator
     public bool PlayerStateObserved { get; private set; }
     public int? AvHandle { get; private set; }
 
+    /// <summary>Handle returned for the Music app create, distinct from the seeded Field handle 23.</summary>
+    public int? RegisteredMusicHandle { get; private set; }
+
+    /// <summary>When set, only <see cref="RegisteredMusicHandle"/> accepts Music setData.</summary>
+    public bool RequireMusicRegistration { get; set; }
+
     public int SetDataSeen { get; private set; }
     public int SetPropertySeen { get; private set; }
+
+    public IReadOnlyList<WireImage> Images
+    {
+        get
+        {
+            lock (_imageGate)
+            {
+                return _images.ToArray();
+            }
+        }
+    }
+
+    public int ImageCount
+    {
+        get
+        {
+            lock (_imageGate)
+            {
+                return _images.Count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Keep PNG/JPEG bytes from this message. The first image uses <paramref name="kind"/>
+    /// (icon, cover, graphic, resource); further images in the same message are graphics.
+    /// Returns the first image id.
+    /// </summary>
+    public string? NoteImages(ReadOnlySpan<byte> message, string label, string kind)
+    {
+        string? first = null;
+        var index = 0;
+        foreach (var image in EtchImageScanner.Extract(message))
+        {
+            var useKind = index == 0 ? kind : kind is "icon" or "cover" ? "graphic" : kind;
+            var id = NoteImage(image.Bytes, image.ContentType, label, useKind);
+            first ??= id;
+            index++;
+        }
+
+        return first;
+    }
+
+    private string NoteImage(byte[] bytes, string contentType, string label, string kind)
+    {
+        var id = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant();
+        var trimmed = string.IsNullOrWhiteSpace(label) ? kind : label.Trim();
+        if (trimmed.Length > 80)
+        {
+            trimmed = trimmed[..80];
+        }
+
+        lock (_imageGate)
+        {
+            var existing = _images.FindIndex(image => image.Id == id);
+            if (existing >= 0)
+            {
+                var current = _images[existing];
+                var nextKind = Rank(kind) >= Rank(current.Kind) ? kind : current.Kind;
+                var nextLabel = Rank(kind) > Rank(current.Kind) ? trimmed : current.Label;
+                if (nextKind != current.Kind || nextLabel != current.Label)
+                {
+                    _images[existing] = current with { Label = nextLabel, Kind = nextKind };
+                }
+
+                return id;
+            }
+
+            _images.Add(new WireImage(id, trimmed, kind, contentType, bytes));
+            while (_images.Count > MaxWireImages)
+            {
+                var drop = _images.FindIndex(image => image.Kind != "icon");
+                _images.RemoveAt(drop < 0 ? 0 : drop);
+            }
+        }
+
+        return id;
+    }
+
+    private static int Rank(string kind) => kind switch
+    {
+        "icon" => 4,
+        "cover" => 3,
+        "resource" => 2,
+        _ => 1,
+    };
     public IReadOnlyList<RhmiSemanticEvent> Emitted => _emitted;
     public IReadOnlyCollection<int> ActionsSeen => _actionsSeen;
     public IReadOnlyCollection<int> EventsSeen => _eventsSeen;
@@ -160,19 +262,81 @@ public sealed class RhmiBehavioralSimulator
         }
     }
 
-    public void ApplySetData(int handle, int modelId, string? value)
+    public void NoteMusicRegistration(int handle)
     {
+        RegisteredMusicHandle = handle;
+        Layouts.EnsureMusicLayout(handle);
+        MusicHandleCreated = true;
+        if (Phase is MusicSessionPhase.Idle
+            or MusicSessionPhase.Authenticated
+            or MusicSessionPhase.RhmiReady)
+        {
+            Phase = MusicSessionPhase.MusicCreated;
+        }
+    }
+
+    /// <summary>Drop displayed Music fields. The registered handle stays.</summary>
+    public void ForgetDisplayedContent() => Music.ClearDisplayed();
+
+    public void ApplySetData(int handle, int modelId, string? value) =>
+        ApplySetData(new RhmiSetDataCall(handle, modelId, value, null));
+
+    public void ApplySetData(RhmiSetDataCall call)
+    {
+        ArgumentNullException.ThrowIfNull(call);
         SetDataSeen++;
-        _modelsTouched.Add(modelId);
-        if (!Apps.IsMusicHandle(handle))
+        _modelsTouched.Add(call.ModelId);
+        Layouts.NoteModel(call.Handle, call.ModelId, call.StringValue, call.TableRows);
+        // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
+        // rhmi_create, the first now-playing model still identifies the music handle.
+        if (RequireMusicRegistration
+            && RegisteredMusicHandle is null
+            && MusicRhmiSpine.IsSpineModel(call.ModelId))
+        {
+            Apps.Register(call.Handle, MusicRhmiSpine.MusicAppId);
+            NoteMusicRegistration(call.Handle);
+        }
+
+        var accepted = RequireMusicRegistration
+            ? RegisteredMusicHandle == call.Handle
+            : Apps.IsMusicHandle(call.Handle);
+        if (!accepted)
         {
             return;
         }
 
-        Music.ApplySetData(modelId, value);
+        if (call.ModelId == MusicRhmiSpine.ModelCover)
+        {
+            Music.CoverPresent = true;
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.ModelId == MusicRhmiSpine.ModelProgressGauge && call.Gauge is int gauge)
+        {
+            Music.ProgressGauge = gauge;
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.ModelId == MusicRhmiSpine.ModelPlaylist && call.TableRows is not null)
+        {
+            Music.SetPlaylist(call.TableRows);
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.StringValue is null
+            && call.ModelId is MusicRhmiSpine.ModelSource
+                or MusicRhmiSpine.ModelArtist
+                or MusicRhmiSpine.ModelAlbumOrTitle
+                or MusicRhmiSpine.ModelTitle)
+        {
+            return;
+        }
+        else
+        {
+            Music.ApplySetData(call.ModelId, call.StringValue);
+            Music.NoteUpdate(call.ModelId);
+        }
+
         MaybeMarkMusicDataReady();
         if (Mode == SimulatorMode.BehavioralSim
-            && modelId is MusicRhmiSpine.ModelSource
+            && call.ModelId is MusicRhmiSpine.ModelSource
                 or MusicRhmiSpine.ModelArtist
                 or MusicRhmiSpine.ModelTitle)
         {

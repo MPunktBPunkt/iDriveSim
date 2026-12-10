@@ -16,7 +16,7 @@ namespace iDriveSim.Hosting;
 /// Real BT path: ensure RFCOMM bridge + BCL listen in-process, ACL-connect peer, wait for BCL Active,
 /// then complete HuRuntime pairing and project AM/RHMI into the preview.
 /// </summary>
-public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDisposable
+public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAvControl, IAsyncDisposable
 {
     private readonly IServiceProvider _services;
     private readonly LabPeerCatalog _peers;
@@ -30,8 +30,10 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
     private Task? _listenTask;
     private BlueZHostBridgeController? _controller;
     private volatile bool _bclActive;
+    private volatile BclSessionHandler? _liveSession;
     private volatile int _amRegisterAppSeen;
     private volatile int _rhmiSetDataSeen;
+    private string? _lastLoggedEtchEvent;
     private int _expectedLabTcpGeneration;
 
     public LabBtSessionCoordinator(
@@ -47,6 +49,21 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
     }
 
     public bool IsEnabled => LabBtOptions.IsRealBtEnabled;
+
+    public bool SkipTrack(bool next) => _liveSession is { } session && session.TrySendAvSkip(next);
+
+    public bool StartApp(string previewId)
+    {
+        var session = _liveSession;
+        if (session is null || !session.TryStartApp(previewId))
+        {
+            _log.LogInformation("AM app start {PreviewId} not sent (no live AM registration)", previewId);
+            return false;
+        }
+
+        _log.LogInformation("AM app start {PreviewId} queued am_onAppEvent AM_APP_START", previewId);
+        return true;
+    }
 
     private HuRuntime Runtime =>
         (HuRuntime)(_services.GetService(typeof(HuRuntime))
@@ -389,6 +406,14 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                     {
                         source.LabEpoch = false;
                         result = await RunPhoneEpoch(stream, source, capture, cancellationToken).ConfigureAwait(false);
+                        if (stream.NextInitPending)
+                        {
+                            _log.LogInformation(
+                                "BCL epoch ended state={State} bytesIn={BytesIn} frames={Frames}; next INIT gets a fresh handshake",
+                                result.BclState,
+                                result.BytesIn,
+                                result.FramesReceived);
+                        }
                     } while (stream.NextInitPending && !cancellationToken.IsCancellationRequested);
                     _log.LogInformation(
                         "BCL listen ended state={State} err={Error} bytesIn={BytesIn} bytesOut={BytesOut} frames={Frames}",
@@ -480,6 +505,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
             },
             OnProgress = hu =>
             {
+                _liveSession = hu;
                 if (capture != null && hu.Etch is { VerifyMode: SasVerifyMode.Observe, LastVerify: { } verdict } sas
                     && sas.LoginsSeen > observedLogins)
                 {
@@ -509,6 +535,24 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
                     }
                 }
                 projection?.OnProgress(hu);
+                var etchEvent = hu.Etch?.LastEvent;
+                if (etchEvent is not null && etchEvent != _lastLoggedEtchEvent)
+                {
+                    _lastLoggedEtchEvent = etchEvent;
+                    var unhandled = hu.Etch?.UnhandledTypeHashes is { Count: > 0 } hashes
+                        ? string.Join(',', hashes.Select(kv => $"{kv.Key}:{kv.Value}"))
+                        : "";
+                    _log.LogInformation(
+                        "Etch event {Event} caps={Caps} handles={Handles} am_reg={AmReg} setData={SetData} unhandled={Unhandled} hashes={Hashes}",
+                        etchEvent,
+                        hu.Etch?.CapsSent ?? 0,
+                        hu.Etch?.HandlesCreated ?? 0,
+                        hu.Etch?.AmRegisterAppSeen ?? 0,
+                        hu.Etch?.RhmiSetDataSeen ?? 0,
+                        hu.Etch?.UnhandledSeen ?? 0,
+                        unhandled);
+                }
+
                 _bclActive = hu.State == BclSessionState.Active;
                 if (_bclActive) stream.MarkActive();
                 _amRegisterAppSeen = hu.Etch?.AmRegisterAppSeen ?? 0;
@@ -518,6 +562,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IAsyncDi
         try { return await runner.RunAsync(stream, "bluez-host-bridge-web", token).ConfigureAwait(false); }
         finally
         {
+            _liveSession = null;
             _bclActive = false;
             _amRegisterAppSeen = _rhmiSetDataSeen = 0;
             projection?.Dispose();

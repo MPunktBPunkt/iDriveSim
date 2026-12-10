@@ -8,7 +8,8 @@ public sealed record AmAppRegistration(
     string? Category,
     string? Package,
     int? Field5,
-    IReadOnlyDictionary<int, string>? LocalizedNames = null);
+    IReadOnlyDictionary<int, string>? LocalizedNames = null,
+    string? IconId = null);
 
 /// <summary>AM app list reconstructed from B3 (Spotify is not among these five).</summary>
 public sealed class AmAppCatalog
@@ -32,6 +33,11 @@ public sealed class AmAppCatalog
             var sameName = string.Equals(existing.Name, app.Name, StringComparison.OrdinalIgnoreCase);
             if (samePackage || (string.IsNullOrEmpty(app.Package) && sameName))
             {
+                if (app.IconId is null && existing.IconId is not null)
+                {
+                    app = app with { IconId = existing.IconId };
+                }
+
                 _apps[i] = app;
                 return;
             }

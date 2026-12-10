@@ -27,12 +27,12 @@ public static class SpotifyNowPlayingScreenProjector
         var trackEvidence = np?.Evidence ?? FieldEvidence;
         return
         [
-            new(NavApps, "Apps", "nav", true, true, Icon: "spotify", Evidence: FieldEvidence),
-            new(NavBrowse, "Durchsuchen", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
+            new(NavApps, "Apps", "nav", true, true, Icon: "apps", Evidence: FieldEvidence),
+            new(NavBrowse, "Durchsuchen", "nav", true, true, Icon: "search", Evidence: FieldEvidence),
             new(NavNowPlaying, "Aktuelle Wiedergabe", "nav", true, true, Icon: "note", Evidence: FieldEvidence),
-            new(NavActions, "Aktionen", "nav", true, true, Icon: "customize", Evidence: FieldEvidence),
-            new(NavShuffle, "Zufallswiedergabe", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
-            new(NavBack, "Zurück", "nav", true, true, Icon: "default", Evidence: FieldEvidence),
+            new(NavActions, "Aktionen", "nav", true, true, Icon: "broadcast", Evidence: FieldEvidence),
+            new(NavShuffle, "Zufallswiedergabe", "nav", true, true, Icon: "shuffle", Evidence: FieldEvidence),
+            new(NavBack, "Zurück", "nav", true, true, Icon: "back", Evidence: FieldEvidence),
             new(
                 "spotify.track",
                 np?.TrackTitle ?? "Warte auf Metadaten…",
@@ -41,19 +41,26 @@ public static class SpotifyNowPlayingScreenProjector
                 false,
                 Status: np?.ArtworkTag,
                 SecondaryLabel: np?.Artist,
+                Metadata: np?.ArtworkMetadata(),
                 Evidence: trackEvidence)
         ];
     }
 
-    public static ScreenModel Project(HuRuntimeState state)
+    public static ScreenModel Project(HuRuntimeState state, IReadOnlyList<MenuItem>? nav = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         var np = state.Media.NowPlaying;
-        var selected = state.Navigation.SelectedItemId;
-        if (string.IsNullOrEmpty(selected)
-            || selected.StartsWith("spotify.track", StringComparison.Ordinal))
+        var items = nav ?? CreateNavItems(np);
+        if (nav is not null)
         {
-            selected = NavNowPlaying;
+            items = items.Concat(CreateNavItems(np).Where(item => item.Type == "track")).ToList();
+        }
+
+        var selected = state.Navigation.SelectedItemId;
+        if (string.IsNullOrEmpty(selected) || items.All(item => item.Id != selected))
+        {
+            selected = nav?.FirstOrDefault(item => PhoneMusicMenus.Role(item.Id) == "now")?.Id
+                ?? NavNowPlaying;
         }
 
         return new ScreenModel(
@@ -61,7 +68,7 @@ public static class SpotifyNowPlayingScreenProjector
             Title: "Spotify",
             Layout: "app-shell",
             ParentScreenId: ScreenIds.MediaSources,
-            Items: CreateNavItems(np),
+            Items: items,
             SelectedItemId: selected,
             Subtitle: np?.Artist,
             Status: "Spotify",

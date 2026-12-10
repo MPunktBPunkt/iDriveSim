@@ -34,14 +34,14 @@ public class HuRuntimeMediaSourcesTests
 
         state.Media.Sources.Select(s => s.Label).Should().Equal(
             "FM", "AM", "CD", "BT-Analyzer-Phone", "OnePlus 12",
-            "Klang", "Mobile Geräte verwalten", "Menü anpassen");
+            "Klang", "Mobile Geräte verwalten", "Menü anpassen", "Apps");
 
         screen.Id.Should().Be(ScreenIds.MediaSources);
-        screen.Items.Should().HaveCount(8);
+        screen.Items.Should().HaveCount(9);
         screen.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
         screen.Items.Single(i => i.Id == FakeMediaSourceProvider.FmId).Status.Should().Be("active");
         screen.Items.Where(i => i.Status == "active").Should().ContainSingle();
-        screen.Items.Count(i => i.Type == "menu").Should().Be(3);
+        screen.Items.Count(i => i.Type == "menu").Should().Be(4);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class HuRuntimeMediaSourcesTests
     {
         var (runtime, _, _) = CreateSut();
 
-        // FM → AM → CD → BT-Analyzer-Phone → OnePlus 12 → Klang → Geräte → Menü anpassen → clamp
+        // FM → AM → CD → BT-Analyzer-Phone → OnePlus 12 → Klang → Geräte → Menü anpassen → Apps → clamp
         for (var i = 0; i < 7; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
@@ -94,7 +94,9 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
 
         runtime.Apply(ControllerAction.RotateClockwise);
-        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.CustomizeMenuId);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.AppsMenuId);
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.State.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.AppsMenuId);
         runtime.State.Media.ActiveSourceId.Should().Be(FakeMediaSourceProvider.FmId);
     }
 
@@ -111,8 +113,8 @@ public class HuRuntimeMediaSourcesTests
 
         runtime.AddMediaSource(extra);
 
-        // Move selection to appended end (lab list length 8 → index 8)
-        for (var i = 0; i < 8; i++)
+        // Move selection to appended end (lab list length 9 → index 9)
+        for (var i = 0; i < 9; i++)
         {
             runtime.Apply(ControllerAction.RotateClockwise);
         }
@@ -121,7 +123,7 @@ public class HuRuntimeMediaSourcesTests
         var screen = runtime.ProjectMediaSources();
         screen.Items.Should().Contain(i => i.Id == "source.test-extra" && i.Label == "Test Extra");
         screen.SelectedItemId.Should().Be("source.test-extra");
-        screen.Items.Should().HaveCount(9);
+        screen.Items.Should().HaveCount(10);
     }
 
     [Fact]
@@ -238,6 +240,45 @@ public class HuRuntimeMediaSourcesTests
         runtime.Apply(ControllerAction.AaidriveDisconnected);
         runtime.State.Media.AaidriveConnected.Should().BeFalse();
         runtime.State.Media.Sources.Select(s => s.Label).Should().NotContain("Spotify");
+    }
+
+    [Fact]
+    public void Press_Handy_Musik_opens_the_spotify_shell_with_the_phone_cover()
+    {
+        var (runtime, _, _) = CreateSut();
+        const string cover = "/api/phone-graphics/0123456789abcdef";
+        runtime.ApplyPhoneSession(new PhoneMediaSession(
+            "session",
+            "test",
+            "Authenticated",
+            "VALID",
+            1,
+            [],
+            1,
+            1,
+            15,
+            1,
+            456,
+            new NowPlayingInfo(
+                "app.music",
+                "Handy-Musik",
+                Artist: "Foo Fighters",
+                TrackTitle: "The Pretender",
+                ArtworkUrl: cover)));
+
+        runtime.State.Navigation.SelectedItemId.Should().Be("app.music");
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.SpotifyNowPlaying);
+        var screen = runtime.ProjectCurrentScreen();
+        screen.Should().NotBeNull();
+        screen!.Layout.Should().Be("app-shell");
+        screen.Items.Select(i => i.Label).Should().Contain("Apps", "Durchsuchen", "Aktuelle Wiedergabe");
+        var track = screen.Items.Should().ContainSingle(i => i.Type == "track").Subject;
+        track.Label.Should().Be("The Pretender");
+        track.SecondaryLabel.Should().Be("Foo Fighters");
+        track.Metadata.Should().ContainKey("artwork").WhoseValue.Should().Be(cover);
+        runtime.State.Media.NowPlaying!.ArtworkUrl.Should().Be(cover);
     }
 
     [Fact]
@@ -443,6 +484,32 @@ public class HuRuntimeMediaSourcesTests
         screen.SelectedItemId.Should().Be(FakeHomeTileProvider.MediaRadioId);
         screen.NavigationHints!.ShowRight.Should().BeTrue();
         screen.NavigationHints.ShowLeft.Should().BeFalse();
+        var media = screen.Items.Single(i => i.Id == FakeHomeTileProvider.MediaRadioId);
+        media.Metadata!["line1"].Should().Be("Deep Blue Something");
+        media.Metadata["line2"].Should().Be("Breakfast At Tiffany's");
+        media.Metadata.Should().NotContainKey("artwork");
+    }
+
+    [Fact]
+    public void Home_media_tile_shows_the_current_track_and_cover()
+    {
+        var (runtime, _, _) = CreateSut();
+        runtime.ApplyMusicNowPlaying(new NowPlayingInfo(
+            "app.music",
+            "Handy-Musik",
+            Artist: "Halestorm",
+            TrackTitle: "Darkness Always Wins",
+            ArtworkTag: "cover",
+            ArtworkUrl: "/api/phone-graphics/1ed8920f677305fc"));
+        runtime.Apply(ControllerAction.Menu);
+
+        var tile = runtime.ProjectCurrentScreen()!.Items
+            .Single(i => i.Id == FakeHomeTileProvider.MediaRadioId);
+        tile.Metadata!["line1"].Should().Be("Halestorm");
+        tile.Metadata["line2"].Should().Be("Darkness Always Wins");
+        tile.Metadata["artworkUrl"].Should().Be("/api/phone-graphics/1ed8920f677305fc");
+        tile.Metadata.Should().NotContainKey("artwork");
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.HomeTiles);
     }
 
     [Fact]
@@ -642,5 +709,336 @@ public class HuRuntimeMediaSourcesTests
         runtime.State.Media.Devices!.Should().NotContain(d => d.Role == "connected");
         runtime.State.Media.Devices.Should().Contain(d =>
             d.Id == FakeMediaSourceProvider.OnePlus12Id && d.Role == "known");
+    }
+
+    [Theory]
+    [InlineData("spotify.action.next", true)]
+    [InlineData("spotify.action.prev", false)]
+    public void Press_on_track_skip_asks_the_phone_av_client(string itemId, bool next)
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var diagnostics = new DiagnosticEventCollector();
+        var av = new RecordingAv();
+        var runtime = new HuRuntime(
+            clock,
+            diagnostics,
+            () => diagnostics.NextId(),
+            ActionsState(clock, itemId),
+            phoneAv: av);
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Calls.Should().Equal(next);
+    }
+
+    [Fact]
+    public void Press_on_play_pause_does_not_send_a_skip()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var av = new RecordingAv();
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            phoneAv: av,
+            initial: ActionsState(clock, "spotify.action.play-pause"));
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Calls.Should().BeEmpty();
+        av.Apps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Press_on_youtube_app_asks_the_phone_and_opens_the_shell()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var av = new RecordingAv();
+        var music = new NowPlayingInfo(
+            "app.music",
+            "Handy-Musik",
+            Artist: "Halestorm",
+            TrackTitle: "Darkness Always Wins");
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            phoneAv: av,
+            initial: AppsListState(clock, "app.youtube", music));
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Apps.Should().Equal("app.youtube");
+        av.Calls.Should().BeEmpty();
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.YoutubeNowPlaying);
+        runtime.State.Navigation.Stack.Should().Contain(ScreenIds.SpotifyApps);
+        runtime.State.Media.NowPlaying!.TrackTitle.Should().Be("Darkness Always Wins");
+        runtime.State.Media.ActiveSourceId.Should().Be("app.youtube");
+        var screen = runtime.ProjectCurrentScreen()!;
+        screen.Title.Should().Be("YouTube");
+        screen.Items.Select(item => item.Label).Should().Contain("Warte auf das Menü vom Handy");
+        screen.Items.Select(item => item.Label).Should().NotContain("Startseite");
+        screen.Items.Should().Contain(item => item.Type == "track" && item.Label == "Darkness Always Wins");
+        screen.Subtitle.Should().Be("Halestorm");
+    }
+
+    [Fact]
+    public void Connected_app_shell_uses_the_phone_toolbar_and_its_browse_page()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var youtube = FakeMediaSourceProvider.FromConnectedApp("YouTube", null, "Multimedia");
+        var toolbar = new RhmiMenu(
+            "9:toolbar:24",
+            "Menü",
+            PhoneMusicMenus.MusicAppId,
+            [
+                new("644.apps", "Apps", true),
+                new("645.browse", "Bibliothek", true),
+                new("647.actions", "Mehr", true)
+            ]);
+        var browse = new RhmiMenu(
+            "9:page:browse",
+            "Bibliothek",
+            PhoneMusicMenus.MusicAppId,
+            [new("84.0", "Abos", true), new("84.1", "Verlauf", true)]);
+        var sources = FakeMediaSourceProvider.CreateDefaultSources().ToList();
+        sources.Insert(3, youtube);
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            initial: new HuRuntimeState(
+                clock.UtcNow,
+                new NavigationState(ScreenIds.YoutubeNowPlaying, "music.645.browse", [ScreenIds.MediaSources], "media"),
+                new MediaState(
+                    sources,
+                    youtube.Id,
+                    PhoneSession: new PhoneMediaSession(
+                        "session", "test", "Authenticated", null, 1,
+                        [youtube], 1, 1, 9, 1, null, null, [toolbar, browse])),
+                new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+                new HomeState(FakeHomeTileProvider.CreateDefaultTiles())));
+
+        var shell = runtime.ProjectCurrentScreen()!;
+        shell.Items.Select(item => item.Label).Should().Contain("Apps", "Bibliothek", "Mehr");
+        shell.Items.Select(item => item.Label).Should().NotContain("Startseite");
+
+        runtime.Apply(ControllerAction.Press);
+        var page = runtime.ProjectCurrentScreen()!;
+        page.Id.Should().Be(ScreenIds.YoutubeBrowse);
+        page.Title.Should().Be("Bibliothek");
+        page.Items.Select(item => item.Label).Should().Equal("Abos", "Verlauf");
+    }
+
+    [Fact]
+    public void Press_youtube_on_the_media_list_stays_there_after_a_phone_tick_and_back()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var av = new RecordingAv();
+        var runtime = new HuRuntime(clock, new DiagnosticEventCollector(), phoneAv: av);
+        var session = PhoneSession("Halestorm", "Darkness Always Wins", position: "0:10");
+        runtime.ApplyPhoneSession(session);
+        runtime.Apply(ControllerAction.RotateCounterClockwise);
+        runtime.State.Navigation.SelectedItemId.Should().Be("app.youtube");
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Apps.Should().Equal("app.youtube");
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.YoutubeNowPlaying);
+        runtime.ProjectCurrentScreen()!.Items.Select(item => item.Label)
+            .Should().Contain("Warte auf das Menü vom Handy");
+
+        runtime.ApplyPhoneSession(session with
+        {
+            Music = session.Music! with { Position = "0:12", Progress = 0.2 }
+        });
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.YoutubeNowPlaying);
+        runtime.State.Media.ActiveSourceId.Should().Be("app.youtube");
+        runtime.ProjectCurrentScreen()!.Title.Should().Be("YouTube");
+
+        runtime.Apply(ControllerAction.Back);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.MediaSources);
+        runtime.State.Navigation.SelectedItemId.Should().Be("app.youtube");
+        runtime.State.Media.ActiveSourceId.Should().Be("app.youtube");
+    }
+
+    [Fact]
+    public void Press_on_audible_shows_rows_from_the_phone_layout()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var runtime = new HuRuntime(clock, new DiagnosticEventCollector());
+        var audible = FakeMediaSourceProvider.FromConnectedApp(
+            "Audible", "com.audible.application", "Multimedia");
+        var menu = new RhmiMenu(
+            "40:0:1",
+            "Bibliothek",
+            "androidautoidrive.com.audible.application",
+            [
+                new RhmiMenuRow("3.0", "Weiterhören", true),
+                new RhmiMenuRow("3.1", "Meine Bibliothek", true),
+            ]);
+        runtime.ApplyPhoneSession(new PhoneMediaSession(
+            "session", "test", "Authenticated", null, 1,
+            [audible], 1, 1, null, 0, null, null, [menu]));
+
+        for (var step = 0; step < 12 && runtime.State.Navigation.SelectedItemId != audible.Id; step++)
+        {
+            runtime.Apply(ControllerAction.RotateClockwise);
+        }
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(audible.Id);
+        runtime.Apply(ControllerAction.Press);
+
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.AudibleNowPlaying);
+        var screen = runtime.ProjectCurrentScreen()!;
+        screen.Layout.Should().Be("list");
+        screen.Title.Should().Be("Bibliothek");
+        screen.Items.Select(item => item.Label).Should().Equal("Weiterhören", "Meine Bibliothek");
+        screen.NavigationHints!.ShowBack.Should().BeTrue();
+        screen.SelectedItemId.Should().Be(screen.Items[0].Id);
+    }
+
+    [Fact]
+    public void Press_on_handy_musik_in_the_apps_list_returns_without_an_am_event()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var av = new RecordingAv();
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            phoneAv: av,
+            initial: AppsListState(clock, "app.music", new NowPlayingInfo(
+                "app.music", "Handy-Musik", Artist: "Halestorm", TrackTitle: "Darkness Always Wins")));
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Apps.Should().BeEmpty();
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.SpotifyNowPlaying);
+        runtime.State.Media.NowPlaying!.Artist.Should().Be("Halestorm");
+    }
+
+    [Fact]
+    public void Press_on_another_phone_app_opens_a_titled_shell()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var av = new RecordingAv();
+        var runtime = new HuRuntime(
+            clock,
+            new DiagnosticEventCollector(),
+            phoneAv: av,
+            initial: AppsListState(clock, "app.amazon-alexa"));
+
+        runtime.Apply(ControllerAction.Press);
+
+        av.Apps.Should().Equal("app.amazon-alexa");
+        runtime.State.Navigation.CurrentScreenId.Should().Be(ScreenIds.PhoneApp);
+        var screen = runtime.ProjectCurrentScreen();
+        screen!.Title.Should().Be("Amazon Alexa");
+        screen.Items.Select(item => item.Label).Should().Contain("Wiedergabe", "Zurück");
+    }
+
+    [Fact]
+    public void ApplyPhoneSession_progress_tick_does_not_repeat_phone_menu_input()
+    {
+        var (runtime, diagnostics, _) = CreateSut();
+        var first = PhoneSession("Halestorm", "Darkness Always Wins", position: "0:10");
+        runtime.ApplyPhoneSession(first);
+        runtime.ApplyPhoneSession(first with
+        {
+            Music = first.Music! with { Position = "0:11", Progress = 0.2 }
+        });
+
+        diagnostics.Snapshot().Count(e => e.EventType == "phone-menu-input").Should().Be(1);
+        runtime.State.Media.NowPlaying!.Position.Should().Be("0:11");
+
+        runtime.ApplyPhoneSession(first with
+        {
+            Music = first.Music! with { TrackTitle = "I Miss the Misery", Position = "0:01" }
+        });
+        diagnostics.Snapshot().Count(e => e.EventType == "phone-menu-input").Should().Be(2);
+    }
+
+    [Fact]
+    public void Phone_session_ticks_leave_the_media_list_cursor_where_the_user_moved_it()
+    {
+        var (runtime, _, _) = CreateSut();
+        var first = PhoneSession("Halestorm", "Darkness Always Wins", position: "0:10");
+        runtime.ApplyPhoneSession(first);
+        runtime.State.Navigation.SelectedItemId.Should().Be("app.music");
+
+        runtime.Apply(ControllerAction.RotateCounterClockwise);
+        var moved = runtime.State.Navigation.SelectedItemId;
+        moved.Should().NotBe("app.music");
+
+        runtime.ApplyPhoneSession(first with
+        {
+            Music = first.Music! with { Position = "0:11", Progress = 0.2 }
+        });
+
+        runtime.State.Navigation.SelectedItemId.Should().Be(moved);
+        runtime.State.Media.ActiveSourceId.Should().Be("app.music");
+        runtime.Apply(ControllerAction.RotateClockwise);
+        runtime.State.Navigation.SelectedItemId.Should().Be("app.music");
+    }
+
+    private static PhoneMediaSession PhoneSession(string artist, string title, string position) =>
+        new(
+            "session",
+            "test",
+            "Authenticated",
+            null,
+            1,
+            [FakeMediaSourceProvider.FromConnectedApp("YouTube", null, "Multimedia")],
+            1,
+            1,
+            15,
+            1,
+            null,
+            new NowPlayingInfo("app.music", "Handy-Musik", Artist: artist, TrackTitle: title, Position: position));
+
+    private static HuRuntimeState AppsListState(FakeClock clock, string itemId, NowPlayingInfo? music = null)
+    {
+        var youtube = FakeMediaSourceProvider.FromConnectedApp("YouTube", null, "Multimedia");
+        var alexa = FakeMediaSourceProvider.FromConnectedApp("Amazon Alexa", null, "OnlineServices");
+        var handy = new MediaSource("app.music", "Handy-Musik", "note", "source");
+        var sources = FakeMediaSourceProvider.CreateDefaultSources().ToList();
+        sources.InsertRange(3, [youtube, alexa, handy]);
+        return new HuRuntimeState(
+            clock.UtcNow,
+            new NavigationState(ScreenIds.SpotifyApps, itemId, [ScreenIds.SpotifyNowPlaying], "media"),
+            new MediaState(
+                sources,
+                music?.SourceId ?? "app.music",
+                NowPlaying: music,
+                PhoneSession: new PhoneMediaSession(
+                    "session", "test", "Authenticated", null, 1,
+                    [youtube, alexa], 2, 1, 15, 1, null, music)),
+            new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+            new HomeState(FakeHomeTileProvider.CreateDefaultTiles()));
+    }
+
+    private static HuRuntimeState ActionsState(FakeClock clock, string itemId) =>
+        new(
+            clock.UtcNow,
+            new NavigationState(ScreenIds.SpotifyActions, itemId, [ScreenIds.SpotifyNowPlaying], "media"),
+            new MediaState(FakeMediaSourceProvider.CreateDefaultSources(), FakeMediaSourceProvider.FmId),
+            new CommunicationState(FakeCommunicationProvider.CreateDefaultItems()),
+            new HomeState(FakeHomeTileProvider.CreateDefaultTiles()));
+
+    private sealed class RecordingAv : IPhoneAvControl
+    {
+        public List<bool> Calls { get; } = [];
+        public List<string> Apps { get; } = [];
+
+        public bool SkipTrack(bool next)
+        {
+            Calls.Add(next);
+            return true;
+        }
+
+        public bool StartApp(string previewId)
+        {
+            Apps.Add(previewId);
+            return true;
+        }
     }
 }

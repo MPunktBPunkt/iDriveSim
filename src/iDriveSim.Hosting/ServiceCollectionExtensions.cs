@@ -7,6 +7,7 @@ using iDriveSim.Core.Time;
 using iDriveSim.Transport.Abstractions;
 using iDriveSim.Transport.BlueZ;
 using iDriveSim.Transport.InMemory;
+using iDriveSim.Hosting.Capture;
 using iDriveSim.Transport.Replay;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,7 +41,14 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddHuRuntime(this IServiceCollection services)
     {
         services.AddSingleton<DiagnosticEventCollector>();
-        services.TryAddSingleton<IDiagnosticEventSink>(sp => sp.GetRequiredService<DiagnosticEventCollector>());
+        services.TryAddSingleton<IDiagnosticEventSink>(sp =>
+        {
+            var collector = sp.GetRequiredService<DiagnosticEventCollector>();
+            var capture = sp.GetService<BluetoothCapture>();
+            return capture is null
+                ? collector
+                : new CaptureDiagnosticSink(collector, capture);
+        });
         services.AddSingleton<HuRuntime>(sp =>
         {
             var collector = sp.GetRequiredService<DiagnosticEventCollector>();
@@ -50,11 +58,18 @@ public static class ServiceCollectionExtensions
                 backend = sp.GetService<IBluetoothPairingBackend>();
             }
 
+            IPhoneAvControl? phoneAv = null;
+            if (LabBtOptions.IsRealBtEnabled)
+            {
+                phoneAv = sp.GetService<IPhoneAvControl>();
+            }
+
             return new HuRuntime(
                 sp.GetRequiredService<IClock>(),
                 sp.GetRequiredService<IDiagnosticEventSink>(),
                 () => collector.NextId(),
-                pairingBackend: backend);
+                pairingBackend: backend,
+                phoneAv: phoneAv);
         });
         return services;
     }
@@ -67,6 +82,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<LabPeerCatalog>();
         services.AddSingleton<LabBtSessionCoordinator>();
         services.AddSingleton<IBluetoothPairingBackend>(sp =>
+            sp.GetRequiredService<LabBtSessionCoordinator>());
+        services.AddSingleton<IPhoneAvControl>(sp =>
             sp.GetRequiredService<LabBtSessionCoordinator>());
         services.AddHostedService<LabBtSessionHostedService>();
         return services;

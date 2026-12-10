@@ -96,5 +96,5 @@ public sealed class CaptureDiagnosticSink : IDiagnosticEventSink
         or ScreenIds.SpotifyRoot or ScreenIds.SpotifyNowPlaying or ScreenIds.SpotifyApps or ScreenIds.SpotifyBrowse
         or ScreenIds.SpotifyActions or ScreenIds.SpotifyShuffle or ScreenIds.YoutubeNowPlaying or ScreenIds.YoutubeBrowse
         or ScreenIds.BluetoothMedia or ScreenIds.BluetoothMediaDevices or ScreenIds.BluetoothConnecting
-        or ScreenIds.BluetoothNewDeviceHint;
+        or ScreenIds.BluetoothNewDeviceHint or ScreenIds.PhoneApp;
 }

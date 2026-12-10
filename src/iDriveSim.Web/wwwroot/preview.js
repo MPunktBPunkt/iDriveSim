@@ -5,6 +5,11 @@ const statusTagEl = document.getElementById("status-tag");
 const backHintEl = document.getElementById("back-hint");
 const emptyEl = document.getElementById("empty-msg");
 const noteEl = document.getElementById("api-note");
+const galleryEl = document.getElementById("phone-graphics");
+const galleryGrid = document.getElementById("phone-graphics-grid");
+const galleryCount = document.getElementById("phone-graphics-count");
+let galleryKey = "";
+let phoneMusic = null;
 const stageEl = document.querySelector(".stage");
 const huEl = document.getElementById("hu");
 /** Faster poll while HU auto-pairs (server Tick settles success/fail). */
@@ -34,6 +39,19 @@ const ICONS = {
   track: `<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6.6" width="1.7" height="10.2" rx="0.3"/><rect x="15.3" y="5.4" width="1.7" height="10.2" rx="0.3"/><path d="M7 6.6h10.2l-.4 2.1H7.4z"/><ellipse cx="5.8" cy="17.2" rx="2.6" ry="1.95" transform="rotate(-30 5.8 17.2)"/><ellipse cx="14.1" cy="16" rx="2.6" ry="1.95" transform="rotate(-30 14.1 16)"/></svg>`,
   "star-plus": `<svg viewBox="0 0 24 24"><path d="M12 3.5l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4L7.5 17.2l.9-5L4.8 8.7l5-.7z"/><path d="M19 4v4M17 6h4"/></svg>`,
   note: `<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg>`,
+  apps: `<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h10"/></svg>`,
+  search: `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>`,
+  broadcast: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></svg>`,
+  shuffle: `<svg viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l4-4M14 7h6M17 4l3 3-3 3"/></svg>`,
+  back: `<svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/><path d="M8 6v12"/></svg>`,
+  audible: `<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
+  tire: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>`,
+  oil: `<svg viewBox="0 0 24 24"><path d="M8 4h8v3l2 3v8a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V10l2-3V4z"/><path d="M10 4v3h4"/></svg>`,
+  warning: `<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 16.5h.01"/></svg>`,
+  wrench: `<svg viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0-5.5 5.5L4 16l4 4 4.5-4.5A4 4 0 0 0 18 8l-3 3-2-2 3-3z"/></svg>`,
+  "skip-back": `<svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-8 6 8 6V6z"/></svg>`,
+  "skip-forward": `<svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l8 6-8 6V6z"/></svg>`,
+  "spotify-logo": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.2 10c2.6-.9 5.4-.7 8 .7M7.6 13c2.1-.6 4.4-.5 6.5.5M8.2 15.7c1.6-.4 3.3-.3 4.8.4"/></svg>`,
   phone: `<svg viewBox="0 0 24 24"><path d="M8 3h3l1 5-2 1a12 12 0 0 0 5 5l1-2 5 1v3a2 2 0 0 1-2 2A14 14 0 0 1 6 5a2 2 0 0 1 2-2z"/></svg>`,
   globe: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a14 14 0 0 1 0 16M12 4a14 14 0 0 0 0 16"/></svg>`,
   car: `<svg viewBox="0 0 24 24"><path d="M4 14l2-5h12l2 5"/><path d="M3 14h18v4H3z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/></svg>`,
@@ -52,8 +70,70 @@ function tickClock() {
   });
 }
 
+function escapeAttr(value) {
+  return String(value).replace(/[&"<>]/g, (ch) => ({
+    "&": "&amp;",
+    "\"": "&quot;",
+    "<": "&lt;",
+    ">": "&gt;"
+  })[ch]);
+}
+
 function iconFor(name) {
+  if (typeof name === "string" && (name.startsWith("/api/phone-graphics/") || name.startsWith("data:"))) {
+    return `<img class="phone-icon" alt="" src="${escapeAttr(name)}">`;
+  }
   return ICONS[name] ?? ICONS.default;
+}
+
+function paintArt(root, tagText, artworkUrl) {
+  const box = root.querySelector(".np-art");
+  if (!box) return;
+  if (artworkUrl) {
+    box.innerHTML = `<img class="np-cover" alt="" src="${escapeAttr(artworkUrl)}">`;
+    return;
+  }
+  const tag = box.querySelector(".np-art-tag");
+  if (tag) tag.textContent = tagText ?? "";
+}
+
+function kindLabel(kind) {
+  switch (kind) {
+    case "icon": return "Icon";
+    case "cover": return "Cover";
+    case "resource": return "Ressource";
+    default: return "Grafik";
+  }
+}
+
+function renderGallery(items) {
+  const list = items ?? [];
+  const key = list.map((item) => `${item.id}|${item.label}|${item.kind}`).join("\n");
+  if (key === galleryKey) return;
+  galleryKey = key;
+  if (list.length === 0) {
+    galleryEl.hidden = true;
+    galleryGrid.innerHTML = "";
+    return;
+  }
+  galleryEl.hidden = false;
+  galleryCount.textContent = String(list.length);
+  galleryGrid.innerHTML = "";
+  for (const item of list) {
+    const li = document.createElement("li");
+    li.className = "phone-graphic";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = `/api/phone-graphics/${encodeURIComponent(item.id)}`;
+    const label = document.createElement("span");
+    label.className = "phone-graphic-label";
+    label.textContent = item.label || kindLabel(item.kind);
+    const kind = document.createElement("span");
+    kind.className = "phone-graphic-kind";
+    kind.textContent = kindLabel(item.kind);
+    li.append(img, label, kind);
+    galleryGrid.appendChild(li);
+  }
 }
 
 function renderScreen(screen) {
@@ -61,7 +141,7 @@ function renderScreen(screen) {
     listEl.innerHTML = "";
     emptyEl.hidden = false;
     backHintEl.hidden = true;
-    listEl.classList.remove("now-playing", "tiles", "spotify-now-playing", "app-shell");
+    listEl.classList.remove("now-playing", "tiles", "spotify-now-playing", "app-shell", "dial-pad", "vehicle-status", "messages");
     stageEl?.classList.remove("stage-tiles");
     huEl?.classList.remove("hu-tiles", "hu-spotify");
     return;
@@ -78,11 +158,17 @@ function renderScreen(screen) {
   const isAppShell = screen.layout === "app-shell" || screen.layout === "spotify-now-playing";
   const isTiles = screen.layout === "tiles";
   const isDialog = screen.layout === "dialog";
+  const isDial = screen.layout === "dial-pad";
+  const isVehicle = screen.layout === "vehicle-status";
+  const isMessages = screen.layout === "messages";
   listEl.classList.toggle("now-playing", isNowPlaying);
   listEl.classList.toggle("app-shell", isAppShell);
   listEl.classList.toggle("spotify-now-playing", isAppShell);
   listEl.classList.toggle("tiles", isTiles);
   listEl.classList.toggle("dialog", isDialog);
+  listEl.classList.toggle("dial-pad", isDial);
+  listEl.classList.toggle("vehicle-status", isVehicle);
+  listEl.classList.toggle("messages", isMessages);
   stageEl?.classList.toggle("stage-tiles", isTiles);
   huEl?.classList.toggle("hu-tiles", isTiles);
   huEl?.classList.toggle("hu-dialog", isDialog);
@@ -97,6 +183,28 @@ function renderScreen(screen) {
 
   if (isDialog && (screen.id === "bluetooth.connecting" || screen.id === "bluetooth.new-device-hint")) {
     renderBluetoothDialog(screen);
+    return;
+  }
+
+  if (screen.id === "spotify.now-playing" || screen.id === "audible.now-playing") {
+    backHintEl.hidden = true;
+    if (screen.status === screen.title) statusTagEl.textContent = "";
+    renderSpotifyPhoto(screen);
+    return;
+  }
+
+  if (isDial) {
+    renderDialPad(screen);
+    return;
+  }
+
+  if (isVehicle) {
+    renderVehicleStatus(screen);
+    return;
+  }
+
+  if (isMessages) {
+    renderMessages(screen);
     return;
   }
 
@@ -117,7 +225,7 @@ function renderScreen(screen) {
       <div class="np-artist"></div>
       <div class="np-title"></div>
     `;
-    wrap.querySelector(".np-art-tag").textContent = art;
+    paintArt(wrap, art, track?.metadata?.artwork);
     wrap.querySelector(".np-artist").textContent = artist;
     wrap.querySelector(".np-title").textContent = title;
     listEl.appendChild(wrap);
@@ -136,16 +244,241 @@ function renderScreen(screen) {
     if (section) li.classList.add("section-row");
 
     const caps = capabilityIcons(item.metadata);
+    const radio = item.type === "radio";
+    const mark = radio
+      ? (active ? "●" : "○")
+      : (!meta && !section && active ? CHECK : "");
+    if (radio) li.classList.add("radio-row");
+    if (item.secondaryLabel) li.classList.add("value-row");
     // Always 3 columns: mark | icon | label (+ optional caps)
     li.innerHTML = `
-      <span class="active-mark">${!meta && !section && active ? CHECK : ""}</span>
+      <span class="active-mark">${mark}</span>
       <span class="item-icon">${section ? "" : iconFor(item.icon)}</span>
       <span class="label"></span>
+      <span class="item-value"></span>
       <span class="cap-icons">${caps}</span>
     `;
     li.querySelector(".label").textContent = item.label;
+    li.querySelector(".item-value").textContent = item.secondaryLabel ?? "";
     listEl.appendChild(li);
   }
+}
+
+function renderSpotifyPhoto(screen) {
+  const nav = (screen.items ?? []).filter((i) => i.type === "nav");
+  const track = (screen.items ?? []).find((i) => i.type === "track");
+  const meta = { ...(track?.metadata ?? {}) };
+  const audibleScreen = screen.id === "audible.now-playing";
+  const liveAudible = audibleScreen && phoneMusic && isPhoneSpine(phoneMusic)
+    && (phoneMusic.artist || phoneMusic.trackTitle);
+  const phoneForShell = phoneMusic && (!audibleScreen || liveAudible || musicBelongsToAudible(phoneMusic));
+  if (phoneForShell) {
+    if (liveAudible || !meta.position) {
+      if (phoneMusic.position) meta.position = phoneMusic.position;
+    }
+    if (liveAudible || !meta.duration) {
+      if (phoneMusic.duration) meta.duration = phoneMusic.duration;
+    }
+    if (liveAudible || meta.progress == null) {
+      if (phoneMusic.progress != null) meta.progress = String(phoneMusic.progress);
+    }
+    if (liveAudible || !meta.artwork) {
+      if (phoneMusic.artworkUrl) meta.artwork = phoneMusic.artworkUrl;
+    }
+  }
+  const railIcon = {
+    "spotify.nav.apps": "apps",
+    "spotify.nav.browse": "search",
+    "spotify.nav.now-playing": "note",
+    "spotify.nav.actions": "broadcast",
+    "spotify.nav.shuffle": "shuffle",
+    "spotify.nav.back": "back"
+  };
+  const wrap = document.createElement("li");
+  wrap.className = "spotify-shell spotify-photo";
+  wrap.innerHTML = `
+    <ul class="spotify-rail"></ul>
+    <div class="spotify-back" aria-hidden="true">&lt;</div>
+    <div class="spotify-stage">
+      <div class="spotify-cover-row">
+        <div class="np-art"><span class="np-art-tag"></span></div>
+        <span class="spotify-mark">${iconFor(screen.id === "audible.now-playing" ? "audible" : "spotify-logo")}</span>
+      </div>
+      <div class="spotify-meta-line"><span class="item-icon">${iconFor("artist")}</span><span class="np-artist"></span></div>
+      <div class="spotify-meta-line"><span class="item-icon">${iconFor("track")}</span><span class="np-title"></span></div>
+      <div class="spotify-times"><span class="spotify-pos"></span><span class="spotify-dur"></span></div>
+      <div class="spotify-progress"><span></span></div>
+    </div>
+  `;
+  const rail = wrap.querySelector(".spotify-rail");
+  for (const item of nav) {
+    const li = document.createElement("li");
+    if (item.id === screen.selectedItemId) li.classList.add("selected");
+    li.innerHTML = `<span class="item-icon">${iconFor(railIcon[item.id] || item.icon)}</span>`;
+    li.querySelector(".item-icon").setAttribute("title", item.label ?? "");
+    rail.appendChild(li);
+  }
+  paintArt(wrap, "", meta.artwork);
+  const liveArtist = liveAudible ? (phoneMusic.artist || "") : "";
+  const liveTitle = liveAudible ? (phoneMusic.trackTitle || "") : "";
+  wrap.querySelector(".np-artist").textContent = liveArtist || screen.subtitle || track?.secondaryLabel || "";
+  wrap.querySelector(".np-title").textContent = liveTitle || track?.label || "";
+  wrap.querySelector(".spotify-pos").textContent = meta.position ?? "";
+  wrap.querySelector(".spotify-dur").textContent = meta.duration ?? "";
+  const fraction = progressFraction(meta.progress, meta.position, meta.duration);
+  wrap.querySelector(".spotify-progress > span").style.width = `${Math.round(fraction * 100)}%`;
+  wrap.querySelector(".spotify-back").addEventListener("click", () => sendAction("Back"));
+  listEl.appendChild(wrap);
+}
+
+function progressFraction(raw, position, duration) {
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed)) {
+    if (parsed > 1 && parsed <= 100) return parsed / 100;
+    return Math.min(Math.max(parsed, 0), 1);
+  }
+  const start = clockToSeconds(position);
+  const end = clockToSeconds(duration);
+  if (start == null || end == null || end <= 0) return 0;
+  return Math.min(Math.max(start / end, 0), 1);
+}
+
+function clockToSeconds(value) {
+  if (!value || !/^\d+:\d{2}$/.test(value)) return null;
+  const [minutes, seconds] = value.split(":").map(Number);
+  return minutes * 60 + seconds;
+}
+
+function musicBelongsToAudible(music) {
+  const id = String(music.sourceId || "").toLowerCase();
+  const header = String(music.headerTitle || "").toLowerCase();
+  return id.includes("audible") || header === "audible";
+}
+
+function isPhoneSpine(music) {
+  const id = String(music.sourceId || "");
+  const header = String(music.headerTitle || "");
+  return id.startsWith("app.") || header === "Handy-Musik" || musicBelongsToAudible(music);
+}
+
+function renderDialPad(screen) {
+  const wrap = document.createElement("li");
+  wrap.className = "dial-pad-card";
+  wrap.innerHTML = `
+    <div class="dial-number"></div>
+    <div class="dial-stage">
+      <div class="dial-ring"></div>
+      <ul class="dial-recents"></ul>
+    </div>
+  `;
+  wrap.querySelector(".dial-number").textContent = screen.subtitle || "–";
+  const ring = wrap.querySelector(".dial-ring");
+  const recents = wrap.querySelector(".dial-recents");
+  const pos = {
+    "dial.7": [18, 8],
+    "dial.8": [50, 2],
+    "dial.9": [82, 8],
+    "dial.6": [8, 28],
+    "dial.star": [92, 28],
+    "dial.5": [4, 50],
+    "dial.hash": [96, 50],
+    "dial.4": [8, 72],
+    "dial.plus": [92, 72],
+    "dial.3": [22, 90],
+    "dial.2": [42, 98],
+    "dial.1": [62, 98],
+    "dial.0": [82, 90],
+    "dial.call": [50, 50],
+    "dial.delete": [72, 50]
+  };
+  for (const item of screen.items ?? []) {
+    if (String(item.id).startsWith("dial.recent")) {
+      const li = document.createElement("li");
+      if (item.id === screen.selectedItemId) li.classList.add("selected");
+      li.textContent = item.label;
+      recents.appendChild(li);
+      continue;
+    }
+    const spot = pos[item.id] || [50, 50];
+    const key = document.createElement("span");
+    key.className = "dial-key";
+    if (item.id === "dial.call") key.classList.add("dial-call");
+    if (item.id === "dial.delete") key.classList.add("dial-delete");
+    if (item.id === screen.selectedItemId) key.classList.add("selected");
+    key.style.left = `${spot[0]}%`;
+    key.style.top = `${spot[1]}%`;
+    key.textContent = item.id === "dial.call" ? "" : (item.id === "dial.delete" ? "⌫" : item.label);
+    if (item.id === "dial.call") key.innerHTML = iconFor("phone");
+    ring.appendChild(key);
+  }
+  listEl.appendChild(wrap);
+}
+
+function renderVehicleStatus(screen) {
+  const wrap = document.createElement("li");
+  wrap.className = "vehicle-status-card";
+  const rails = (screen.items ?? []).filter((item) => item.type === "rail");
+  const pressures = (screen.items ?? []).filter((item) => item.type === "pressure");
+  const footer = (screen.items ?? []).find((item) => item.id === "vehicle.tires.settings");
+  wrap.innerHTML = `
+    <ul class="vehicle-rail"></ul>
+    <div class="vehicle-body">
+      <p class="vehicle-caption"></p>
+      <div class="tire-board">
+        <span class="tire-unit">Druck (bar)</span>
+        <span class="tire-fl"></span>
+        <span class="tire-fr"></span>
+        <span class="tire-car">${iconFor("car")}</span>
+        <span class="tire-rl"></span>
+        <span class="tire-rr"></span>
+      </div>
+      <div class="vehicle-footer"></div>
+    </div>
+  `;
+  wrap.querySelector(".vehicle-caption").textContent = screen.subtitle || "";
+  const byCorner = {};
+  pressures.forEach((item, index) => {
+    const corner = item.metadata?.corner || "";
+    const slot = corner.includes("vorne links") ? "fl"
+      : corner.includes("vorne rechts") ? "fr"
+      : corner.includes("hinten links") ? "rl"
+      : corner.includes("hinten rechts") ? "rr"
+      : ["fl", "fr", "rl", "rr"][index];
+    byCorner[slot] = item.label;
+  });
+  wrap.querySelector(".tire-fl").textContent = byCorner.fl || "";
+  wrap.querySelector(".tire-fr").textContent = byCorner.fr || "";
+  wrap.querySelector(".tire-rl").textContent = byCorner.rl || "";
+  wrap.querySelector(".tire-rr").textContent = byCorner.rr || "";
+  const rail = wrap.querySelector(".vehicle-rail");
+  for (const item of rails) {
+    const li = document.createElement("li");
+    if (item.id === screen.selectedItemId) li.classList.add("selected");
+    if (item.id.endsWith(".pressure")) li.classList.add("is-page");
+    li.innerHTML = `<span class="item-icon">${iconFor(item.icon)}</span>`;
+    li.title = item.label;
+    rail.appendChild(li);
+  }
+  const foot = wrap.querySelector(".vehicle-footer");
+  if (footer) {
+    foot.textContent = footer.label;
+    if (footer.id === screen.selectedItemId) foot.classList.add("selected");
+  }
+  listEl.appendChild(wrap);
+}
+
+function renderMessages(screen) {
+  const hero = (screen.items ?? []).find((item) => item.type === "hero");
+  const note = (screen.items ?? []).find((item) => item.type === "note");
+  const wrap = document.createElement("li");
+  wrap.className = "messages-card";
+  wrap.innerHTML = `
+    <div class="messages-hero"></div>
+    <p class="messages-note"></p>
+  `;
+  wrap.querySelector(".messages-hero").textContent = hero?.label ?? "0";
+  wrap.querySelector(".messages-note").textContent = note?.label ?? "";
+  listEl.appendChild(wrap);
 }
 
 function renderSpotifyNowPlaying(screen) {
@@ -169,10 +502,18 @@ function renderSpotifyNowPlaying(screen) {
     li.querySelector(".label").textContent = item.label;
     navEl.appendChild(li);
   }
-  wrap.querySelector(".np-art-tag").textContent = track?.status ?? "";
-  wrap.querySelector(".np-artist").textContent =
-    screen.subtitle ?? track?.secondaryLabel ?? "";
-  wrap.querySelector(".np-title").textContent = track?.label ?? "";
+  const liveShell = (screen.id === "youtube.now-playing" || screen.id === "audible.now-playing")
+    && phoneMusic && isPhoneSpine(phoneMusic)
+    && (phoneMusic.artist || phoneMusic.trackTitle);
+  const artist = liveShell
+    ? (phoneMusic.artist || screen.subtitle || track?.secondaryLabel || "")
+    : (screen.subtitle ?? track?.secondaryLabel ?? "");
+  const title = liveShell
+    ? (phoneMusic.trackTitle || track?.label || "")
+    : (track?.label ?? "");
+  paintArt(wrap, track?.status ?? "", liveShell ? (phoneMusic.artworkUrl || track?.metadata?.artwork || "") : (track?.metadata?.artwork || ""));
+  wrap.querySelector(".np-artist").textContent = artist;
+  wrap.querySelector(".np-title").textContent = title;
   listEl.appendChild(wrap);
 }
 
@@ -215,15 +556,24 @@ function renderTiles(screen) {
     const card = document.createElement("article");
     card.className = `tile${focused ? " is-focused" : ""}${focused ? "" : " is-peek"}`;
     card.dataset.id = item.id;
+    const liveTrack = md.kind === "media" && phoneMusic
+      && (phoneMusic.artist || phoneMusic.trackTitle);
+    const line1 = liveTrack
+      ? (phoneMusic.artist || md.line1 || item.secondaryLabel || "")
+      : (md.line1 || item.secondaryLabel || "");
+    const line2 = liveTrack
+      ? (phoneMusic.trackTitle || md.line2 || "")
+      : (md.line2 || "");
+    const artworkUrl = liveTrack ? (phoneMusic.artworkUrl || md.artworkUrl || "") : (md.artworkUrl || "");
     const hero = md.hero
       ? `<div class="tile-hero">${escapeHtml(md.hero)}</div>`
-      : md.artwork
-        ? `<div class="tile-art"><span>${escapeHtml(md.artwork)}</span></div>`
-        : md.kind === "connecteddrive"
-          ? `<div class="tile-hero globe-hero">${iconFor("globe")}</div>`
-          : "";
-    const line1 = md.line1 || item.secondaryLabel || "";
-    const line2 = md.line2 || "";
+      : artworkUrl
+        ? `<div class="tile-art tile-art-photo"><img alt="" src="${escapeAttr(artworkUrl)}"></div>`
+        : !liveTrack && md.artwork
+          ? `<div class="tile-art"><span>${escapeHtml(md.artwork)}</span></div>`
+          : md.kind === "connecteddrive"
+            ? `<div class="tile-hero globe-hero">${iconFor("globe")}</div>`
+            : "";
     const line1Icon = md.kind === "media" ? iconFor("artist") : "";
     const line2Icon = md.kind === "media" ? iconFor("track") : "";
     card.innerHTML = `
@@ -290,6 +640,21 @@ function setPairingPoll(active) {
 async function refresh() {
   try {
     const res = await fetch("/api/screens/current");
+    try {
+      const stateRes = await fetch("/api/state");
+      if (stateRes.ok) {
+        const state = await stateRes.json();
+        phoneMusic = state.media?.nowPlaying ?? state.media?.phoneSession?.music ?? null;
+      }
+    } catch {
+      /* playback times stay on the screen payload */
+    }
+    try {
+      const graphicsRes = await fetch("/api/phone-graphics");
+      if (graphicsRes.ok && galleryEl) renderGallery(await graphicsRes.json());
+    } catch {
+      /* gallery is optional next to the screen */
+    }
     if (res.status === 404) {
       renderScreen(null);
       noteEl.textContent = "Aktueller Screen hat noch keinen Projector.";

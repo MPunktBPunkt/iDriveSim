@@ -18,3 +18,12 @@ bcl:
 notes:
   - Channel 5 is iAP2, not BCL (MEASURED)
   - UI brand assets pending operator photos
+ui:
+  evidence: Pictures/software-update-aktuelle-version.jpg
+  vinDisplay: V838304
+  softwarePhone: TT-002.162.001
+  softwareMedia: MT-002.162.001
+  hmiType: BMW ID6L
+  softwareBuild: ID5_2111
+  navi: false
+  tirePressureBar: 2.5

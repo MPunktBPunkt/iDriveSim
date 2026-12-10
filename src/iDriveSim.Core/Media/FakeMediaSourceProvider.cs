@@ -23,6 +23,8 @@ public static class FakeMediaSourceProvider
     public const string SoundId = "menu.sound";
     public const string ManageDevicesId = "menu.manage-devices";
     public const string CustomizeMenuId = "menu.customize";
+    public const string AppsMenuId = "menu.apps";
+    public const string AudibleId = "source.audible";
 
     private static readonly EvidenceMetadata PhotoQuellenEvidence = EvidenceMetadata.Field(
         "Pictures/media-radio-quellen-fm-pidrive.jpg",
@@ -42,7 +44,7 @@ public static class FakeMediaSourceProvider
 
     /// <summary>
     /// Current idrivesim lab Media/Radio list (Operator):
-    /// FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, then Klang / Mobile Geräte verwalten / Menü anpassen.
+    /// FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, then Klang / Mobile Geräte verwalten / Menü anpassen / Apps.
     /// </summary>
     public static IReadOnlyList<MediaSource> CreateDefaultSources() =>
     [
@@ -53,7 +55,10 @@ public static class FakeMediaSourceProvider
         new(OnePlus12Id, "OnePlus 12", "bluetooth-music", "source", Evidence: LabListEvidence),
         new(SoundId, "Klang", "sound", "menu", Evidence: LabListEvidence),
         new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
-        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence)
+        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence),
+        new(AppsMenuId, "Apps", "apps", "menu", Evidence: EvidenceMetadata.Field(
+            "Pictures/media-apps-liste.jpg",
+            notes: "Apps-Zeile öffnet Audible, Bluetooth, Spotify, YouTube"))
     ];
 
     /// <summary>Photo-faithful Quellenliste (USB hu-probe + PiDrive), no footer menus.</summary>
@@ -90,7 +95,10 @@ public static class FakeMediaSourceProvider
     [
         new(SoundId, "Klang", "sound", "menu", Evidence: LabListEvidence),
         new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
-        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence)
+        new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence),
+        new(AppsMenuId, "Apps", "apps", "menu", Evidence: EvidenceMetadata.Field(
+            "Pictures/media-apps-liste.jpg",
+            notes: "Apps-Zeile öffnet Audible, Bluetooth, Spotify, YouTube"))
     ];
 
     /// <summary>
@@ -120,7 +128,7 @@ public static class FakeMediaSourceProvider
         ];
     }
 
-    public static MediaSource FromConnectedApp(string name, string? package, string? category)
+    public static MediaSource FromConnectedApp(string name, string? package, string? category, string? iconUrl = null)
     {
         var id = "app." + (package ?? name).ToLowerInvariant()
             .Replace('.', '-')
@@ -142,6 +150,11 @@ public static class FakeMediaSourceProvider
         {
             id = PiDriveId;
             icon = "bluetooth-music";
+        }
+
+        if (!string.IsNullOrEmpty(iconUrl))
+        {
+            icon = iconUrl;
         }
 
         return new MediaSource(id, name, icon, "source", Evidence: AaidriveEvidence);

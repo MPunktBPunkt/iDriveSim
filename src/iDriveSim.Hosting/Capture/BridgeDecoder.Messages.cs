@@ -223,7 +223,8 @@ public sealed partial class BridgeDecoder
             451 => "currentTime", 452 => "duration", 456 => "cover", 655 => "statusbar", _ => "progress"
         };
         if (model != MusicRhmiSpine.ModelPlaylist) return detail + $" role={role} value={Quote(data.StringValue ?? "")}";
-        var rows = data.TableRows ?? (data.StringValue is { Length: > 0 } s ? [s] : Array.Empty<string>());
+        IReadOnlyList<string> rows = data.TableRows
+            ?? (data.StringValue is { Length: > 0 } s ? new[] { s } : Array.Empty<string>());
         var table = f.Get("value") as BridgeFields;
         var rowCount = table?.Get("data") is object?[] items ? items.Length : rows.Count;
         detail += $" role=list rows={rowCount}";

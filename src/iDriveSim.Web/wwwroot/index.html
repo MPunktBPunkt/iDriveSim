@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/preview.css?v=20261120-aaidrive" />
+  <link rel="stylesheet" href="/preview.css?v=20261210-audible-live" />
 </head>
 <body>
   <div class="stage">
@@ -76,6 +76,11 @@
         </div>
 
         <div class="debug-grid">
+          <article class="debug-card debug-card-wide phone-graphics" id="phone-graphics" hidden>
+            <h2>Grafiken vom Telefon <span class="muted" id="phone-graphics-count"></span></h2>
+            <ul class="phone-graphics-grid" id="phone-graphics-grid"></ul>
+          </article>
+
           <article class="debug-card">
             <h2>STATE</h2>
             <dl class="kv" id="debug-state">
@@ -86,6 +91,37 @@
           <article class="debug-card debug-card-wide">
             <h2>EVENTS <span class="muted" id="debug-event-count"></span></h2>
             <div class="event-list" id="debug-events" aria-live="polite"></div>
+          </article>
+
+          <article class="debug-card debug-card-wide" id="capture-panel">
+            <h2>Bluetooth-Aufzeichnung <span class="muted" id="capture-count"></span></h2>
+            <div class="debug-toolbar">
+              <button type="button" id="capture-start" class="debug-btn">Aufzeichnung starten</button>
+              <button type="button" id="capture-stop" class="debug-btn">Stoppen</button>
+              <span id="capture-issue"></span>
+            </div>
+            <form id="capture-marker-form" class="debug-toolbar">
+              <input id="capture-label" type="text" maxlength="80" placeholder="Marker" />
+              <button type="submit" id="capture-mark" class="debug-btn">Marker</button>
+              <select id="capture-direction" aria-label="Richtung">
+                <option value="">Richtung</option>
+                <option value="RX">RX</option>
+                <option value="TX">TX</option>
+                <option value="internal">internal</option>
+              </select>
+              <select id="capture-layer" aria-label="Schicht">
+                <option value="">Schicht</option>
+                <option>BCL</option>
+                <option>Etch</option>
+                <option>SAS</option>
+                <option>RHMI</option>
+                <option>HCI</option>
+                <option>marker</option>
+                <option>ui</option>
+              </select>
+            </form>
+            <div class="event-list" id="capture-events"></div>
+            <pre id="capture-report"></pre>
           </article>
 
           <article class="debug-card">
@@ -103,7 +139,8 @@
       </section>
     </div>
   </div>
-  <script src="/preview.js?v=20261120-aaidrive" type="module"></script>
-  <script src="/debug.js?v=20261120-aaidrive" type="module"></script>
+  <script src="/preview.js?v=20261210-youtube-title" type="module"></script>
+  <script src="/debug.js?v=20261210-app-start" type="module"></script>
+  <script src="/capture.js?v=20261209" type="module"></script>
 </body>
 </html>
