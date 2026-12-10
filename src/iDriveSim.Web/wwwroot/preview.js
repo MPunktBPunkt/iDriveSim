@@ -5,6 +5,10 @@ const statusTagEl = document.getElementById("status-tag");
 const backHintEl = document.getElementById("back-hint");
 const emptyEl = document.getElementById("empty-msg");
 const noteEl = document.getElementById("api-note");
+const galleryEl = document.getElementById("phone-graphics");
+const galleryGrid = document.getElementById("phone-graphics-grid");
+const galleryCount = document.getElementById("phone-graphics-count");
+let galleryKey = "";
 const stageEl = document.querySelector(".stage");
 const huEl = document.getElementById("hu");
 /** Faster poll while HU auto-pairs (server Tick settles success/fail). */
@@ -52,8 +56,70 @@ function tickClock() {
   });
 }
 
+function escapeAttr(value) {
+  return String(value).replace(/[&"<>]/g, (ch) => ({
+    "&": "&amp;",
+    "\"": "&quot;",
+    "<": "&lt;",
+    ">": "&gt;"
+  })[ch]);
+}
+
 function iconFor(name) {
+  if (typeof name === "string" && (name.startsWith("/api/phone-graphics/") || name.startsWith("data:"))) {
+    return `<img class="phone-icon" alt="" src="${escapeAttr(name)}">`;
+  }
   return ICONS[name] ?? ICONS.default;
+}
+
+function paintArt(root, tagText, artworkUrl) {
+  const box = root.querySelector(".np-art");
+  if (!box) return;
+  if (artworkUrl) {
+    box.innerHTML = `<img class="np-cover" alt="" src="${escapeAttr(artworkUrl)}">`;
+    return;
+  }
+  const tag = box.querySelector(".np-art-tag");
+  if (tag) tag.textContent = tagText ?? "";
+}
+
+function kindLabel(kind) {
+  switch (kind) {
+    case "icon": return "Icon";
+    case "cover": return "Cover";
+    case "resource": return "Ressource";
+    default: return "Grafik";
+  }
+}
+
+function renderGallery(items) {
+  const list = items ?? [];
+  const key = list.map((item) => `${item.id}|${item.label}|${item.kind}`).join("\n");
+  if (key === galleryKey) return;
+  galleryKey = key;
+  if (list.length === 0) {
+    galleryEl.hidden = true;
+    galleryGrid.innerHTML = "";
+    return;
+  }
+  galleryEl.hidden = false;
+  galleryCount.textContent = String(list.length);
+  galleryGrid.innerHTML = "";
+  for (const item of list) {
+    const li = document.createElement("li");
+    li.className = "phone-graphic";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = `/api/phone-graphics/${encodeURIComponent(item.id)}`;
+    const label = document.createElement("span");
+    label.className = "phone-graphic-label";
+    label.textContent = item.label || kindLabel(item.kind);
+    const kind = document.createElement("span");
+    kind.className = "phone-graphic-kind";
+    kind.textContent = kindLabel(item.kind);
+    li.append(img, label, kind);
+    galleryGrid.appendChild(li);
+  }
 }
 
 function renderScreen(screen) {
@@ -117,7 +183,7 @@ function renderScreen(screen) {
       <div class="np-artist"></div>
       <div class="np-title"></div>
     `;
-    wrap.querySelector(".np-art-tag").textContent = art;
+    paintArt(wrap, art, track?.metadata?.artwork);
     wrap.querySelector(".np-artist").textContent = artist;
     wrap.querySelector(".np-title").textContent = title;
     listEl.appendChild(wrap);
@@ -169,7 +235,7 @@ function renderSpotifyNowPlaying(screen) {
     li.querySelector(".label").textContent = item.label;
     navEl.appendChild(li);
   }
-  wrap.querySelector(".np-art-tag").textContent = track?.status ?? "";
+  paintArt(wrap, track?.status ?? "", track?.metadata?.artwork);
   wrap.querySelector(".np-artist").textContent =
     screen.subtitle ?? track?.secondaryLabel ?? "";
   wrap.querySelector(".np-title").textContent = track?.label ?? "";
@@ -290,6 +356,12 @@ function setPairingPoll(active) {
 async function refresh() {
   try {
     const res = await fetch("/api/screens/current");
+    try {
+      const graphicsRes = await fetch("/api/phone-graphics");
+      if (graphicsRes.ok && galleryEl) renderGallery(await graphicsRes.json());
+    } catch {
+      /* gallery is optional next to the screen */
+    }
     if (res.status === 404) {
       renderScreen(null);
       noteEl.textContent = "Aktueller Screen hat noch keinen Projector.";

@@ -20,6 +20,9 @@ public sealed class RhmiMusicState
     /// <summary>Cover model 456 observed (bytes may be opaque — presence is enough).</summary>
     public bool CoverPresent { get; set; }
 
+    /// <summary>Gallery id of the cover image when the phone sent PNG or JPEG bytes.</summary>
+    public string? CoverImageId { get; set; }
+
     /// <summary>Playlist / table model 458 (opaque string or presence marker).</summary>
     public string? Playlist { get; set; }
 
@@ -74,6 +77,7 @@ public sealed class RhmiMusicState
                     Progress = null;
                     ProgressGauge = null;
                     CoverPresent = false;
+                    CoverImageId = null;
                     StatusbarText = null;
                     Playlist = null;
                     PlaylistRows = Array.Empty<string>();
@@ -169,6 +173,7 @@ public sealed class RhmiMusicState
         Progress = null;
         ProgressGauge = null;
         CoverPresent = false;
+        CoverImageId = null;
         Playlist = null;
         PlaylistRows = null;
         StatusbarText = null;

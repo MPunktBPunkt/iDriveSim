@@ -10,7 +10,7 @@ namespace iDriveSim.Hosting;
 public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDisposable
 {
     private readonly string _session = Guid.NewGuid().ToString("N");
-    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates)? _last;
+    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates, int Images)? _last;
     private bool _ended;
 
     public void OnIdle(BclSessionHandler hu)
@@ -26,10 +26,19 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
         if (_ended || hu.State != BclSessionState.Active || hu.Etch is not { } etch) return;
         var sim = etch.Behavioral;
         var version = (etch.AuthState, etch.LastVerify?.Verdict, etch.CapsSent, etch.AmRegisterAppSeen,
-            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates);
+            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates, sim.ImageCount);
         if (_last == version) return; // Watchdog/ACKs are not menu updates.
+        foreach (var image in sim.Images)
+        {
+            runtime.Graphics.Upsert(image.Id, image.Label, image.Kind, image.ContentType, image.Bytes);
+        }
+
         var apps = sim.AmApps.Apps.Select(app =>
-            FakeMediaSourceProvider.FromConnectedApp(app.Name, app.Package, app.Category) with
+            FakeMediaSourceProvider.FromConnectedApp(
+                app.Name,
+                app.Package,
+                app.Category,
+                string.IsNullOrEmpty(app.IconId) ? null : "/api/phone-graphics/" + app.IconId) with
             { Evidence = EvidenceMetadata.Fact("AM am_registerApp", origin) }).ToArray();
         var music = sim.Music.Updates > 0 ? RhmiHuProjection.ToNowPlaying(sim.Music, sim.Audio) : null;
         if (music != null)

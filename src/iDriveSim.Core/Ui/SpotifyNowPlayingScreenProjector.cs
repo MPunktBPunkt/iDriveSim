@@ -41,6 +41,7 @@ public static class SpotifyNowPlayingScreenProjector
                 false,
                 Status: np?.ArtworkTag,
                 SecondaryLabel: np?.Artist,
+                Metadata: np?.ArtworkMetadata(),
                 Evidence: trackEvidence)
         ];
     }

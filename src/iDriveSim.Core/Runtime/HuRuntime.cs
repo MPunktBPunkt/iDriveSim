@@ -23,6 +23,9 @@ public sealed partial class HuRuntime
 
     private HuRuntimeState _state;
 
+    /// <summary>Phone PNGs and JPEGs. Not part of the polled runtime state.</summary>
+    public PhoneGraphicStore Graphics { get; } = new();
+
     public HuRuntime(
         IClock clock,
         IDiagnosticEventSink diagnostics,

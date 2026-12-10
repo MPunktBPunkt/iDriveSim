@@ -20,4 +20,12 @@ public sealed record NowPlayingInfo(
     double? Progress = null,
     int? ProgressGauge = null,
     IReadOnlyList<string>? MenuRows = null,
-    string? ProviderText = null);
+    string? ProviderText = null,
+    string? ArtworkUrl = null)
+{
+    /// <summary>Screen metadata for a phone-sent cover. Empty when no image arrived.</summary>
+    public IReadOnlyDictionary<string, string>? ArtworkMetadata() =>
+        string.IsNullOrEmpty(ArtworkUrl)
+            ? null
+            : new Dictionary<string, string> { ["artwork"] = ArtworkUrl };
+}

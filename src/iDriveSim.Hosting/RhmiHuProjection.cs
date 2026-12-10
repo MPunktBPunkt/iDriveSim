@@ -19,8 +19,17 @@ public static class RhmiHuProjection
         var apps = sim.AmApps.Apps;
         if (apps.Count > 0)
         {
+            foreach (var image in sim.Images)
+            {
+                runtime.Graphics.Upsert(image.Id, image.Label, image.Kind, image.ContentType, image.Bytes);
+            }
+
             var sources = apps
-                .Select(a => FakeMediaSourceProvider.FromConnectedApp(a.Name, a.Package, a.Category))
+                .Select(a => FakeMediaSourceProvider.FromConnectedApp(
+                    a.Name,
+                    a.Package,
+                    a.Category,
+                    string.IsNullOrEmpty(a.IconId) ? null : "/api/phone-graphics/" + a.IconId))
                 .GroupBy(s => s.Id, StringComparer.Ordinal)
                 .Select(g => g.First())
                 .ToList();
@@ -109,6 +118,9 @@ public static class RhmiHuProjection
             Evidence: EvidenceMetadata.Fact("Music RHMI setData", "Modelldaten; kein Nachweis hörbarer Wiedergabe."),
             Album: music.Album, Position: music.Position, Duration: music.Duration,
             Progress: music.Progress, ProgressGauge: music.ProgressGauge,
-            MenuRows: music.PlaylistRows, ProviderText: music.StatusbarText);
+            MenuRows: music.PlaylistRows, ProviderText: music.StatusbarText,
+            ArtworkUrl: string.IsNullOrEmpty(music.CoverImageId)
+                ? null
+                : "/api/phone-graphics/" + music.CoverImageId);
     }
 }

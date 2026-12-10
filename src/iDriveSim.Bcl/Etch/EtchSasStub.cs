@@ -460,6 +460,7 @@ public sealed class EtchSasStub
             RhmiSetResourceSeen++;
             var digest = TryExtractResourceDigest(msg) ?? MusicRhmiSpine.DescriptionMd5Hex;
             Behavioral.Resources.MarkUploaded(digest);
+            Behavioral.NoteImages(msg, "Ressource", "resource");
             LastEvent = "rhmi_set_resource_ok";
             yield return BuildVoidResult(EtchHashes.ResultRhmiSetResource, replyTo, NextMsgId());
             yield break;
@@ -607,16 +608,40 @@ public sealed class EtchSasStub
                 var app = AmRegisterAppDecoder.TryDecode(msg);
                 if (app is not null)
                 {
+                    var iconId = Behavioral.NoteImages(msg, app.Name, "icon");
+                    if (iconId is not null)
+                    {
+                        app = app with { IconId = iconId };
+                    }
+
                     Behavioral.AmApps.Register(app);
+                }
+                else
+                {
+                    Behavioral.NoteImages(msg, "App", "icon");
                 }
 
                 break;
             case "rhmi_setData":
                 RhmiSetDataSeen++;
                 var decoded = RhmiSetDataDecoder.TryDecode(msg);
+                var graphicKind = decoded?.ModelId == MusicRhmiSpine.ModelCover ? "cover" : "graphic";
+                var graphicLabel = decoded?.StringValue;
+                if (string.IsNullOrWhiteSpace(graphicLabel))
+                {
+                    graphicLabel = decoded is null
+                        ? "Grafik"
+                        : graphicKind == "cover" ? "Cover" : $"Modell {decoded.ModelId}";
+                }
+
+                var graphicId = Behavioral.NoteImages(msg, graphicLabel, graphicKind);
                 if (decoded is not null)
                 {
                     Behavioral.ApplySetData(decoded);
+                    if (graphicKind == "cover" && graphicId is not null && Behavioral.Music.CoverPresent)
+                    {
+                        Behavioral.Music.CoverImageId = graphicId;
+                    }
                 }
 
                 break;

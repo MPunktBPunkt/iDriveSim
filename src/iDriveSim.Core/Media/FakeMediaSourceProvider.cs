@@ -120,7 +120,7 @@ public static class FakeMediaSourceProvider
         ];
     }
 
-    public static MediaSource FromConnectedApp(string name, string? package, string? category)
+    public static MediaSource FromConnectedApp(string name, string? package, string? category, string? iconUrl = null)
     {
         var id = "app." + (package ?? name).ToLowerInvariant()
             .Replace('.', '-')
@@ -142,6 +142,11 @@ public static class FakeMediaSourceProvider
         {
             id = PiDriveId;
             icon = "bluetooth-music";
+        }
+
+        if (!string.IsNullOrEmpty(iconUrl))
+        {
+            icon = iconUrl;
         }
 
         return new MediaSource(id, name, icon, "source", Evidence: AaidriveEvidence);

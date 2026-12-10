@@ -462,6 +462,13 @@ li.is-active:not(.selected) .active-mark svg {
   stroke-linejoin: round;
 }
 
+.item-icon img.phone-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
 .empty {
   grid-column: 2;
   color: var(--text-dim);
@@ -814,6 +821,69 @@ li.is-active:not(.selected) .active-mark svg {
   font-weight: 600;
   letter-spacing: 0.08em;
   color: #dfe7ff;
+}
+
+.np-art:has(.np-cover) {
+  padding: 0;
+  overflow: hidden;
+}
+
+.np-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.phone-graphics {
+  margin: 1rem 0 0;
+}
+
+.phone-graphics h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.phone-graphics .muted {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.phone-graphics-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+}
+
+.phone-graphic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.phone-graphic img {
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: contain;
+  background: #0e0e10;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.phone-graphic-label,
+.phone-graphic-kind {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  text-align: center;
 }
 
 .np-artist {

@@ -78,6 +78,17 @@ public static class HuRuntimeApi
         api.MapGet("/diagnostics", (DiagnosticEventCollector collector) =>
             Results.Json(collector.Snapshot(), JsonOptions));
 
+        api.MapGet("/phone-graphics", (HuRuntime runtime) =>
+            Results.Json(runtime.Graphics.List(), JsonOptions));
+
+        api.MapGet("/phone-graphics/{id}", (string id, HuRuntime runtime) =>
+        {
+            var graphic = runtime.Graphics.TryGet(id);
+            return graphic is null
+                ? Results.NotFound()
+                : Results.Bytes(graphic.Value.Bytes, graphic.Value.ContentType);
+        });
+
         // Demo / lab: project B3 Field AM apps + Music Now Playing into the HU preview
         // without a live phone (wire path uses the same RhmiHuProjection).
         api.MapPost("/runtime/b3-demo", (HuRuntime runtime) =>

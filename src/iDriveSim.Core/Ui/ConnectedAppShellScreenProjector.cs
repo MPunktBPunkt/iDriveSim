@@ -60,6 +60,7 @@ public static class ConnectedAppShellScreenProjector
             false,
             Status: np?.ArtworkTag,
             SecondaryLabel: np?.Artist,
+            Metadata: np?.ArtworkMetadata(),
             Evidence: np?.Evidence ?? evidence));
 
         return new ScreenModel(
