@@ -65,6 +65,25 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAv
         return true;
     }
 
+    public bool SendRhmiAction(int handle, int actionId, int? componentId = null)
+    {
+        var session = _liveSession;
+        if (session is null || !session.TrySendRhmiOnActionEvent(handle, actionId, componentId))
+        {
+            _log.LogInformation(
+                "RHMI action {ActionId} on handle {Handle} not sent (no live RHMI client)",
+                actionId,
+                handle);
+            return false;
+        }
+
+        _log.LogInformation(
+            "RHMI action {ActionId} on handle {Handle} queued rhmi_onActionEvent",
+            actionId,
+            handle);
+        return true;
+    }
+
     private HuRuntime Runtime =>
         (HuRuntime)(_services.GetService(typeof(HuRuntime))
                     ?? throw new InvalidOperationException("HuRuntime not registered"));
@@ -493,10 +512,13 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAv
     {
         PhoneMenuProjection? projection = null;
         int observedLogins = 0;
+        var f20Spine = F20MusicSpineOptions.Enabled;
         var runner = new BclSessionRunner(new BclSessionRunnerOptions
         {
             ReadyTimeout = TimeSpan.FromHours(2), StopWhenActive = false,
-            ActiveIdleNotice = TimeSpan.FromSeconds(60), RequireMusicRegistration = true,
+            ActiveIdleNotice = TimeSpan.FromSeconds(60),
+            RequireMusicRegistration = !f20Spine,
+            F20MusicSpine = f20Spine,
             SasVerifyMode = SasVerifyMode.Observe, CapabilitiesSource = RhmiCapabilitiesSource.FieldB3,
             CdsProfilePath = FieldCdsProfile.ResolveActivePath(),
             RequirePeerBclEtch = LabBtOptions.StrictBclEnabled,

@@ -160,6 +160,21 @@ public sealed class BclSessionHandler
         return true;
     }
 
+    /// <summary>
+    /// Queue <c>rhmi_onActionEvent</c> on the RHMI client's BCL source (B3 toolbar / entry paths).
+    /// </summary>
+    public bool TrySendRhmiOnActionEvent(int handle, int actionId, int? componentId = null)
+    {
+        if (_etch?.TryCreateRhmiOnActionEvent(handle, actionId, componentId, out var src, out var body) != true)
+        {
+            return false;
+        }
+
+        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        _outboundReady.Release();
+        return true;
+    }
+
     private void EnqueueOutbound(byte[] frame)
     {
         lock (_outboundGate)

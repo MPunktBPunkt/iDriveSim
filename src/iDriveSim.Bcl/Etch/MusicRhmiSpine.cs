@@ -31,6 +31,44 @@ public static class MusicRhmiSpine
     /// <summary>Wire FACT; Apps/Toolbar → Event 660 playlist-related path (separate from 336).</summary>
     public const int ActionRa = 248;
 
+    /// <summary>DESCRIPTION combinedAction id for Music entry (wire raAction is <see cref="ActionCombined"/>).</summary>
+    public const int ActionEntryCombinedDescriptor = 335;
+
+    /// <summary>Map RHMI DESCRIPTION action ids to wire <c>rhmi_onActionEvent</c> actionId.</summary>
+    public static int? WireActionFromDescription(int? action, int? selectAction, string componentKind)
+    {
+        if (selectAction is int select && select > 0)
+        {
+            return select;
+        }
+
+        if (action is int raw && raw > 0)
+        {
+            if (raw == ActionEntryCombinedDescriptor)
+            {
+                return ActionCombined;
+            }
+
+            return raw;
+        }
+
+        if (string.Equals(componentKind, "entryButton", StringComparison.Ordinal))
+        {
+            return ActionCombined;
+        }
+
+        return null;
+    }
+
+    /// <summary>Toolbar role fallback when DESCRIPTION actions are not parsed yet.</summary>
+    public static int? WireActionFromToolbarRole(string role) =>
+        role switch
+        {
+            "apps" => ActionRa,
+            "now" => ActionCombined,
+            _ => null,
+        };
+
     /// <summary>MD5 fingerprint used by Field <c>checkResource</c> (wire).</summary>
     public const string DescriptionMd5Hex = "e9e31c31110680e13b7a112a7d77eb55";
 

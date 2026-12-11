@@ -1040,5 +1040,7 @@ public class HuRuntimeMediaSourcesTests
             Apps.Add(previewId);
             return true;
         }
+
+        public bool SendRhmiAction(int handle, int actionId, int? componentId = null) => true;
     }
 }

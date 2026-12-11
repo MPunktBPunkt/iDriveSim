@@ -26,6 +26,8 @@ public sealed class BclSessionRunnerOptions
     public string? CdsProfilePath { get; set; }
     /// <summary>Reject Etch on 4004 until peer HANDSHAKE and OPEN 4004 (F20/iDriveLab training).</summary>
     public bool RequirePeerBclEtch { get; set; }
+    /// <summary>B3 Music NP spine (layout seed, AV grant, bootstrap). Default from <see cref="F20MusicSpineOptions"/>.</summary>
+    public bool? F20MusicSpine { get; set; }
     /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
     public SessionEventLog? EventLog { get; set; }
     /// <summary>Invoked after each ingest when Etch stub is present (live HU projection).</summary>
@@ -79,7 +81,8 @@ public sealed class BclSessionRunner
         var etchStub = new EtchSasStub(
             verifyMode: _options.SasVerifyMode,
             capabilitiesSource: _options.CapabilitiesSource,
-            cdsProfilePath: _options.CdsProfilePath);
+            cdsProfilePath: _options.CdsProfilePath,
+            f20MusicSpine: _options.F20MusicSpine);
         etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
         var hu = new BclSessionHandler(
             BclHandshakePayload.F20Measured(),
@@ -96,6 +99,7 @@ public sealed class BclSessionRunner
             CdsProfilePath = _options.CdsProfilePath ?? FieldCdsProfile.ResolveActivePath(),
             CdsValuesCount = etchStub.CdsValues.Count,
             RequirePeerBclEtch = _options.RequirePeerBclEtch,
+            F20MusicSpine = _options.F20MusicSpine ?? F20MusicSpineOptions.Enabled,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });

@@ -1379,16 +1379,59 @@ public sealed partial class HuRuntime
             return false;
         }
 
+        var rowId = id[(id.IndexOf(".rhmi.", StringComparison.Ordinal) + ".rhmi.".Length)..];
+        RhmiMenuRow? row = null;
+        RhmiMenu? menu = null;
+        foreach (var candidate in _state.Media.PhoneSession?.Menus ?? Array.Empty<RhmiMenu>())
+        {
+            row = candidate.Rows.FirstOrDefault(r => r.Id == rowId);
+            if (row is not null)
+            {
+                menu = candidate;
+                break;
+            }
+        }
+
+        var handle = TryParseRhmiHandle(menu?.Key) ?? _state.Media.PhoneSession?.MusicHandle;
+        var actionId = row?.WireActionId;
+        int? componentId = TryParseRhmiComponentId(rowId);
+        var sent = handle is int h && actionId is int aid
+            && _phoneAv?.SendRhmiAction(h, aid, componentId) == true;
+
         Publish(
             "item-activated",
             "runtime",
             DiagnosticSeverity.Info,
             stateBefore: id,
             trigger: action.ToString(),
-            reason: "Menüzeile aus dem Handy-Layout, ohne Aktion",
+            reason: sent
+                ? $"rhmi_onActionEvent actionId={actionId} handle={handle}"
+                : "Menüzeile aus dem Handy-Layout" + (actionId is null ? " (keine Wire-Action)" : " (TX nicht gesendet)"),
             payloadSummary: id,
-            implementation: ImplementationStatus.Partial);
+            implementation: sent ? ImplementationStatus.Implemented : ImplementationStatus.Partial);
         return true;
+    }
+
+    private static int? TryParseRhmiHandle(string? menuKey)
+    {
+        if (string.IsNullOrWhiteSpace(menuKey))
+        {
+            return null;
+        }
+
+        var head = menuKey.Split(':', 2)[0];
+        return int.TryParse(head, out var handle) ? handle : null;
+    }
+
+    private static int? TryParseRhmiComponentId(string rowId)
+    {
+        var dot = rowId.IndexOf('.', StringComparison.Ordinal);
+        if (dot <= 0)
+        {
+            return int.TryParse(rowId, out var solo) ? solo : null;
+        }
+
+        return int.TryParse(rowId[..dot], out var componentId) ? componentId : null;
     }
 
     private static RhmiMenu? MatchMenu(IReadOnlyList<RhmiMenu>? menus, string? label)

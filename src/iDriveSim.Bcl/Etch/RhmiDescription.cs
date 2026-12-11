@@ -194,6 +194,8 @@ public static class RhmiDescription
                     AttrInt(node, "model"),
                     AttrInt(node, "textModel"),
                     AttrInt(node, "tooltipModel"),
+                    AttrInt(node, "action"),
+                    AttrInt(node, "selectAction"),
                     bucket == "toolbarComponents",
                     Flag(node, PropertyVisible),
                     Flag(node, PropertySelectable),
@@ -291,6 +293,8 @@ public sealed class RhmiParsedComponent
         int? model,
         int? textModel,
         int? tooltipModel,
+        int? action,
+        int? selectAction,
         bool toolbar,
         bool? visible,
         bool? selectable,
@@ -301,6 +305,8 @@ public sealed class RhmiParsedComponent
         Model = model;
         TextModel = textModel;
         TooltipModel = tooltipModel;
+        Action = action;
+        SelectAction = selectAction;
         Toolbar = toolbar;
         Visible = visible;
         Selectable = selectable;
@@ -312,10 +318,15 @@ public sealed class RhmiParsedComponent
     internal int? Model { get; }
     internal int? TextModel { get; }
     internal int? TooltipModel { get; }
+    internal int? Action { get; }
+    internal int? SelectAction { get; }
     internal bool Toolbar { get; }
     internal bool? Visible { get; }
     internal bool? Selectable { get; }
     internal bool? Enabled { get; }
+
+    internal int? ResolveWireActionId() =>
+        MusicRhmiSpine.WireActionFromDescription(Action, SelectAction, Kind);
 }
 
 /// <summary>Layouts and model values for every RHMI handle, including apps that are not Music.</summary>
@@ -460,11 +471,14 @@ public sealed class RhmiLayoutBook
                     }
 
                     var role = i < roles.Length ? roles[i] : "item" + i;
+                    var wireAction = button.ResolveWireActionId()
+                        ?? MusicRhmiSpine.WireActionFromToolbarRole(role);
                     rows.Add(new RhmiMenuRow(
                         button.Id + "." + role,
                         text,
                         role == "now" || Selectable(slot, button),
-                        role == "now" || Enabled(slot, button)));
+                        role == "now" || Enabled(slot, button),
+                        wireAction));
                 }
 
                 if (rows.Count > 0)
@@ -584,7 +598,8 @@ public sealed class RhmiLayoutBook
                         component.Id + "." + row,
                         list[row],
                         Selectable(slot, component),
-                        Enabled(slot, component)));
+                        Enabled(slot, component),
+                        component.ResolveWireActionId()));
                 }
             }
         }
@@ -618,7 +633,8 @@ public sealed class RhmiLayoutBook
                         component.Id + "." + row,
                         list[row],
                         Selectable(slot, component),
-                        Enabled(slot, component)));
+                        Enabled(slot, component),
+                        component.ResolveWireActionId()));
                 }
 
                 continue;
@@ -640,7 +656,8 @@ public sealed class RhmiLayoutBook
                 component.Id + ".0",
                 text,
                 selectable,
-                Enabled(slot, component)));
+                Enabled(slot, component),
+                component.ResolveWireActionId()));
         }
 
         return new RhmiMenu(handle + ":" + index + ":" + state.Id, title, appId, rows);

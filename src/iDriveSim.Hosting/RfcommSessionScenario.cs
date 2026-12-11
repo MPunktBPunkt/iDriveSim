@@ -23,7 +23,8 @@ public sealed class RfcommSessionScenario
         SessionEventLog? eventLog = null,
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         string? cdsProfilePath = null,
-        bool requirePeerBclEtch = false)
+        bool requirePeerBclEtch = false,
+        bool? f20MusicSpine = null)
     {
         await using var bridge = new LoopbackTcpBridge();
         bridge.Start();
@@ -42,6 +43,7 @@ public sealed class RfcommSessionScenario
                 CapabilitiesSource = capabilitiesSource,
                 CdsProfilePath = cdsProfilePath,
                 RequirePeerBclEtch = requirePeerBclEtch,
+                F20MusicSpine = f20MusicSpine,
                 EventLog = eventLog,
             }, sink);
             return await runner.RunAsync(hu, "loopback-tcp", cancellationToken).ConfigureAwait(false);
@@ -79,6 +81,7 @@ public sealed class RfcommSessionScenario
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         string? cdsProfilePath = null,
         bool requirePeerBclEtch = false,
+        bool? f20MusicSpine = null,
         CancellationToken cancellationToken = default)
     {
         options ??= new BlueZHostOptions();
@@ -105,6 +108,7 @@ public sealed class RfcommSessionScenario
             CapabilitiesSource = capabilitiesSource,
             CdsProfilePath = cdsProfilePath,
             RequirePeerBclEtch = requirePeerBclEtch,
+            F20MusicSpine = f20MusicSpine,
             EventLog = eventLog,
         }, sink);
 

@@ -94,6 +94,11 @@ seeded digests in Behavioral/Trace modes. Details:
 | Stub wiring | `EtchSasStub` (`Mode`, `Behavioral`) |
 | Tests | `B3GoldenTraceTests` |
 
+## iDriveSim defaults (Dec 2026)
+
+- **HU → phone `rhmi_onActionEvent`:** preview list/toolbar presses with wire `actionId` from the Music DESCRIPTION (248 / 336).
+- **`IDRIVESIM_F20_MUSIC_SPINE`:** default on — seeds Handle-23 layout on `rhmi_setData`, void `av_requestConnection` → `av_connectionGranted`. Set `=0` for bare LabStub.
+
 ## Next
 
 1. Dual-plane A2DP logging beside BCL (L2 / 17d) — keep `AUDIO_TRANSPORT_UNKNOWN` until Field proof  

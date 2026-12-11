@@ -1,7 +1,12 @@
 namespace iDriveSim.Core.Media;
 
 /// <summary>One row of a menu built from a phone RHMI layout.</summary>
-public sealed record RhmiMenuRow(string Id, string Label, bool Selectable, bool Enabled = true);
+public sealed record RhmiMenuRow(
+    string Id,
+    string Label,
+    bool Selectable,
+    bool Enabled = true,
+    int? WireActionId = null);
 
 /// <summary>
 /// One filled HMI state. <see cref="AppId"/> is the RHMI app id from <c>rhmi_create</c>

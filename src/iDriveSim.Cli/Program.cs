@@ -107,6 +107,8 @@ var cdsProfileOpt = new Option<string?>("--cds-profile", () => null,
     "CDS snapshot JSON (idrivesim-cds-profile). Default: embedded F20 idle Sport from AAIdrive screenshots.");
 var strictBclOpt = new Option<bool>("--strict-bcl", () => false,
     "Reject Etch on port 4004 until peer BCL HANDSHAKE and OPEN 4004 (F20 / iDriveLab training).");
+var f20SpineOpt = new Option<bool?>("--f20-music-spine", () => null,
+    "B3 Music NP spine (layout seed, AV grant). Default: on unless IDRIVESIM_F20_MUSIC_SPINE=0.");
 listenCmd.AddOption(transportOpt);
 listenCmd.AddOption(timeoutOpt);
 listenCmd.AddOption(sasVerifyOpt);
@@ -114,7 +116,8 @@ listenCmd.AddOption(logDirOpt);
 listenCmd.AddOption(labCapsOpt);
 listenCmd.AddOption(cdsProfileOpt);
 listenCmd.AddOption(strictBclOpt);
-listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir, bool labCaps, string? cdsProfile, bool strictBcl) =>
+listenCmd.AddOption(f20SpineOpt);
+listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir, bool labCaps, string? cdsProfile, bool strictBcl, bool? f20MusicSpine) =>
 {
     var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
     var scenario = services.GetRequiredService<RfcommSessionScenario>();
@@ -150,7 +153,8 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
                 eventLog: eventLog,
                 capabilitiesSource: caps,
                 cdsProfilePath: cdsProfile,
-                requirePeerBclEtch: strictBcl);
+                requirePeerBclEtch: strictBcl,
+                f20MusicSpine: f20MusicSpine);
         }
         else if (transport.Equals("bluez", StringComparison.OrdinalIgnoreCase))
         {
@@ -165,7 +169,8 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
                 eventLog: eventLog,
                 capabilitiesSource: caps,
                 cdsProfilePath: cdsProfile,
-                requirePeerBclEtch: strictBcl);
+                requirePeerBclEtch: strictBcl,
+                f20MusicSpine: f20MusicSpine);
         }
         else
         {

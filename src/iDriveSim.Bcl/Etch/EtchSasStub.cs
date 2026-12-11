@@ -24,6 +24,8 @@ public sealed class EtchSasStub
     private readonly object _amGate = new();
     private readonly Dictionary<ushort, AmEndpoint> _amEndpoints = new();
     private readonly List<AmRegistration> _amApps = [];
+    private readonly Dictionary<int, ushort> _rhmiPhoneSrcByHandle = [];
+    private ushort? _defaultRhmiPhoneSrc;
 
     public EtchSasStub(
         byte[]? challenge = null,
@@ -34,8 +36,15 @@ public sealed class EtchSasStub
         RhmiBehavioralSimulator? behavioral = null,
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         string? cdsProfilePath = null,
-        bool loadDefaultCdsProfile = true)
+        bool loadDefaultCdsProfile = true,
+        bool? f20MusicSpine = null)
     {
+        var spine = f20MusicSpine ?? false;
+        F20MusicSpine = spine;
+        if (spine && simulatorMode == SimulatorMode.LabStub)
+        {
+            simulatorMode = SimulatorMode.BehavioralSim;
+        }
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
         {
@@ -74,6 +83,7 @@ public sealed class EtchSasStub
     public uint PadU32 { get; }
     public SimulatorMode Mode { get; }
     public RhmiCapabilitiesSource CapabilitiesSource { get; }
+    public bool F20MusicSpine { get; }
     public IReadOnlyDictionary<string, string> ActiveCapabilities => _capabilities;
     /// <summary>RHMI/AM/Music behavioural model (Handle 23 spine + resource cache).</summary>
     public RhmiBehavioralSimulator Behavioral { get; }
@@ -103,6 +113,8 @@ public sealed class EtchSasStub
     public int AmCreateSeen { get; private set; }
     public int RhmiCreateSeen { get; private set; }
     public int MultimediaButtonsSent { get; private set; }
+    public int RhmiOnActionEventsSent { get; private set; }
+    public int AvConnectionGrantsSent { get; private set; }
     public int MultimediaButtonResults { get; private set; }
     public int AppEventsSent { get; private set; }
     public int AppEventResults { get; private set; }
@@ -301,6 +313,31 @@ public sealed class EtchSasStub
                 (EtchHashes.Event, EtchCodec.EncodeEnum(EtchHashes.AvButtonEvent, eventMemberHash)),
             ]);
 
+    /// <summary>HU → phone <c>rhmi_onActionEvent</c> (B3 Field: toolbar / entry paths).</summary>
+    public static byte[] BuildRhmiOnActionEvent(int handle, int actionId, long msgId, int? componentId = null)
+    {
+        var fields = new List<(uint Hash, byte[] Value)>
+        {
+            (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+            (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+            (EtchHashes.ActionId, EtchCodec.EncodeIntValue(actionId)),
+        };
+        if (componentId is int cid)
+        {
+            fields.Add((EtchHashes.ComponentId, EtchCodec.EncodeIntValue(cid)));
+        }
+
+        return EtchCodec.EncodeTopStruct(EtchHashes.RhmiOnActionEvent, fields);
+    }
+
+    public static byte[] BuildAvConnectionGrantedEvent(int handle, long msgId) =>
+        EtchCodec.EncodeTopStruct(
+            EtchHashes.AvConnectionGranted,
+            [
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
+            ]);
+
     /// <summary>
     /// Build a skip for the AV client that called <c>av_create</c>.
     /// False until that client exists.
@@ -322,6 +359,37 @@ public sealed class EtchSasStub
         LastEvent = next
             ? "av_multimediaButtonEvent SKIP_UP"
             : "av_multimediaButtonEvent SKIP_DOWN";
+        return true;
+    }
+
+    /// <summary>
+    /// HU → phone <c>rhmi_onActionEvent</c>. False until RHMI traffic from the phone set a BCL source.
+    /// </summary>
+    public bool TryCreateRhmiOnActionEvent(
+        int handle,
+        int actionId,
+        int? componentId,
+        out ushort phoneSrc,
+        out byte[] etchBody)
+    {
+        if (_rhmiPhoneSrcByHandle.TryGetValue(handle, out phoneSrc))
+        {
+            // handle-specific BCL source
+        }
+        else if (_defaultRhmiPhoneSrc is ushort fallback)
+        {
+            phoneSrc = fallback;
+        }
+        else
+        {
+            phoneSrc = 0;
+            etchBody = [];
+            return false;
+        }
+
+        etchBody = BuildRhmiOnActionEvent(handle, actionId, NextMsgId(), componentId);
+        RhmiOnActionEventsSent++;
+        LastEvent = $"rhmi_onActionEvent actionId={actionId} handle={handle}";
         return true;
     }
 
@@ -517,6 +585,15 @@ public sealed class EtchSasStub
                 {
                     Behavioral.NoteMusicRegistration(handle);
                 }
+
+                if (createKind == "rhmi")
+                {
+                    RememberRhmiPhoneSrc(handle, phoneSrc);
+                    if (F20MusicSpine)
+                    {
+                        MaybeBootstrapMusicHandle(handle, phoneSrc);
+                    }
+                }
             }
 
             LastEvent = $"handle_created {handle} kind={createKind}";
@@ -603,6 +680,11 @@ public sealed class EtchSasStub
             VoidAcksSent++;
             NoteVoidMethod(voidName, msg, phoneSrc);
             yield return BuildVoidResult(voidResult, replyTo, NextMsgId());
+            foreach (var extra in SpineOutboundAfterVoid(voidName, msg, phoneSrc))
+            {
+                yield return extra;
+            }
+
             yield break;
         }
 
@@ -838,6 +920,20 @@ public sealed class EtchSasStub
                     {
                         Behavioral.Music.CoverImageId = graphicId;
                     }
+
+                    RememberRhmiPhoneSrc(decoded.Handle, phoneSrc);
+                    if (F20MusicSpine)
+                    {
+                        MaybeBootstrapMusicHandle(decoded.Handle, phoneSrc);
+                    }
+                }
+                else if (EtchCodec.TryExtractHandle(msg) is long rawHandle)
+                {
+                    RememberRhmiPhoneSrc((int)rawHandle, phoneSrc);
+                    if (F20MusicSpine)
+                    {
+                        MaybeBootstrapMusicHandle((int)rawHandle, phoneSrc);
+                    }
                 }
 
                 break;
@@ -907,6 +1003,45 @@ public sealed class EtchSasStub
         else
         {
             LastEvent = $"{voidName}_void_ok";
+        }
+    }
+
+    private void RememberRhmiPhoneSrc(int handle, ushort phoneSrc)
+    {
+        _defaultRhmiPhoneSrc = phoneSrc;
+        _rhmiPhoneSrcByHandle[handle] = phoneSrc;
+    }
+
+    private void MaybeBootstrapMusicHandle(int handle, ushort phoneSrc)
+    {
+        if (handle is not (MusicRhmiSpine.MusicHandle or >= 10 and <= 40))
+        {
+            return;
+        }
+
+        Behavioral.Apps.Register(handle, MusicRhmiSpine.MusicAppId);
+        Behavioral.NoteMusicRegistration(handle);
+        Behavioral.Layouts.EnsureMusicLayout(handle);
+        _rhmiPhoneSrcByHandle[handle] = phoneSrc;
+    }
+
+    private IEnumerable<byte[]> SpineOutboundAfterVoid(string voidName, byte[] msg, ushort phoneSrc)
+    {
+        if (!F20MusicSpine)
+        {
+            yield break;
+        }
+
+        if (voidName == "av_requestConnection")
+        {
+            var handle = (int)(EtchCodec.TryExtractHandle(msg)
+                ?? Behavioral.AvHandle
+                ?? _avClient?.Handle
+                ?? 1);
+            Behavioral.OnAvRequestConnection(deny: false);
+            AvConnectionGrantsSent++;
+            LastEvent = $"av_connectionGranted handle={handle}";
+            yield return BuildAvConnectionGrantedEvent(handle, NextMsgId());
         }
     }
 
