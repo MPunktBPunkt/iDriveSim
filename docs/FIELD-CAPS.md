@@ -7,6 +7,7 @@ fixture: fixtures/b3_gateb_20261121/rhmi/field_capabilities.json
 wrapped_size_field: 5306
 entries: 176 (123 × iva_*)
 detail: docs/ideas/capabilities.md
+capture_inbox: docs/IDRIVELAB-SESSION-INBOX.md
 ```
 
 ## Why

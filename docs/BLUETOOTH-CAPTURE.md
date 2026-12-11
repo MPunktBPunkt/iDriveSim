@@ -2,6 +2,8 @@
 
 Mit **Debug → Bluetooth-Aufzeichnung** lässt sich unterscheiden, ob beim Verbindungsflackern der Bluetooth-Link, der serielle Kanal oder erst die App-Sitzung abbricht. Die Aufnahme beobachtet den vorhandenen Datenverkehr. Sie koppelt kein Gerät, startet keine Wiedergabe und sendet keine Testnachricht. **Eine reale Abnahme mit Handy oder Fahrzeug wurde hier nicht durchgeführt.** Der B3-Vergleich unten stammt aus einem früheren Feldmitschnitt.
 
+**Phone-seitige Sessions (RFCOMM→BCL→Etch):** Die Android-App [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab) speichert den Socket-Strom in `packets.bin` und lädt Bundles nach `~/idrive-lab/inbox/` hoch — Format und Sim-vs.-F20-Vergleich: [IDRIVELAB-SESSION-INBOX.md](IDRIVELAB-SESSION-INBOX.md). Ergänzt diese Web-HU-Aufzeichnung (HCI + Bridge), ersetzt sie nicht.
+
 ## Einen Lauf aufzeichnen
 
 1. Die laufende .NET-Web-HU direkt auf `http://127.0.0.1:38304` öffnen (ggf. den tatsächlichen Web-Port verwenden). Für einen entfernten Simulator auf dem Bedienrechner `ssh -N -L 127.0.0.1:38304:127.0.0.1:38304 benutzer@simulator` öffnen, dann dieselbe lokale URL verwenden. Ziel dieses Tunnels ist die **Web-HU**, nicht der Bluetooth-Adapter. Kein Reverse-Proxy, öffentlicher Listener oder eingebetteter Debug-Tab ist für den Capture-Zugriff nötig.

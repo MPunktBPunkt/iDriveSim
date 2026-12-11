@@ -786,3 +786,5 @@ Die Gruppen sind das erste Stück des Punktnamens.
 ## Was davon die Hilfsapp aufzeichnet
 
 Die Hilfsapp aus [dem Konzept](android-hilfsapp.md) fordert die Feldmap mit `rhmi_getCapabilities` an und speichert alle 176 Paare. Auf einem eigenen CDS-Client abonniert sie danach nur Eigenschaften, deren Kennung in der Tabelle oben steht, und schreibt zu jedem Ereignis Handle, `ident`, Name, JSON und die Bytezahl. Eine Kennung `0` bleibt als Fehler im Protokoll stehen. Sie schreibt keine Fahrzeugwerte zurück und leitet aus einem `false` in den Capabilities keine Bedienung ab.
+
+**Umsetzung im Labor:** [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab) schreibt die dekodierte Map nach `capabilities.json` und legt Sessions unter `~/idrive-lab/inbox/session-<id>/` ab. Ablage, Format und Agent-Hinweise für iDriveSim: [IDRIVELAB-SESSION-INBOX.md](../IDRIVELAB-SESSION-INBOX.md).

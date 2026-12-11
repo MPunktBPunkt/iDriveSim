@@ -30,6 +30,8 @@ Next: one F20 sufficiency probe with synthetic PiDrive strings — [`docs/F20-RH
 
 Write-ups: [`docs/lab-results-2026-11-21-music-np-spine.md`](docs/lab-results-2026-11-21-music-np-spine.md) · [`docs/B3-GOLDEN-TRACE.md`](docs/B3-GOLDEN-TRACE.md) · [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md)
 
+**Phone capture → Sim tuning:** Android console [**iDriveLab**](https://github.com/MPunktBPunkt/iDriveLab) uploads session trees to `~/idrive-lab/inbox/` on the research host. Format, `linkProfile` (sim vs. F20), and agent workflow: [`docs/IDRIVELAB-SESSION-INBOX.md`](docs/IDRIVELAB-SESSION-INBOX.md).
+
 ---
 
 ## What works today

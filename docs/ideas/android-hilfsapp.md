@@ -1,6 +1,6 @@
 # Konzept: Android-Hilfsapp für eine eigene iDrive-App
 
-Stand: 10. Dezember 2026. Fahrzeug im Labor: BMW 118d F20 LCI, NBT Evo. Gegenstelle zum Mitlesen ist iDriveSim auf `feature/bluetooth-capture`. Das Thema der späteren App ist offen. Der erste Schritt ist eine Hilfsapp, die anmeldet, registriert, protokolliert und das Menü der Head Unit untersucht.
+Stand: 10. Dezember 2026 (Konzept); **Implementierung:** [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab) ab 0.3.x. Fahrzeug im Labor: BMW 118d F20 LCI, NBT Evo. Gegenstelle zum Mitlesen ist iDriveSim. Session-Ablage für Simulator-Tuning: [IDRIVELAB-SESSION-INBOX.md](../IDRIVELAB-SESSION-INBOX.md). Das Thema der späteren App ist offen. Der erste Schritt ist eine Hilfsapp, die anmeldet, registriert, protokolliert und das Menü der Head Unit untersucht.
 
 Die lokale Menü-App aus [PiDrive-Menüs testen](../PIDRIVE-MENU.md) bleibt daneben bestehen. Sie spricht nur das Laborprotokoll `lab.menu` und beweist nicht, dass das Fahrzeug die Seiten annimmt.
 
