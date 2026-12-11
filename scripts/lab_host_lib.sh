@@ -4,7 +4,7 @@
 # shellcheck shell=bash
 
 BT_HOST_SSH="${BT_HOST_SSH:-root@192.168.178.108}"
-BT_ADAPTER="${BT_ADAPTER:-C8:C9:A3:CB:37:96}"
+BT_ADAPTER="${BT_ADAPTER:-00:1A:7D:DA:71:02}"
 BT_PHONE_ADAPTER="${BT_PHONE_ADAPTER:-C0:B8:83:34:F4:62}"
 BT_CHANNEL="${BT_CHANNEL:-6}"
 HU_ALIAS="${HU_ALIAS:-BMW 38304}"
@@ -12,6 +12,17 @@ HU_COD="${HU_COD:-0x340408}"
 
 lab_ssh() {
   ssh -o BatchMode=yes -o ConnectTimeout=10 "$BT_HOST_SSH" "$@"
+}
+
+# Pin HU name and class on BT_ADAPTER. hci index and USB port are not stable.
+lab_pin_hu_identity() {
+  local root script adapter
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  script="$root/scripts/bt_host_identity.py"
+  adapter="${1:-$BT_ADAPTER}"
+  lab_ssh "mkdir -p /opt/idrivesim"
+  scp -q -o BatchMode=yes "$script" "$BT_HOST_SSH:/opt/idrivesim/bt_host_identity.py"
+  lab_ssh "python3 /opt/idrivesim/bt_host_identity.py pin --adapter $(printf '%q' "$adapter") --class $(printf '%q' "$HU_COD") --name $(printf '%q' "$HU_ALIAS") --wait 2"
 }
 
 # Kill matching PIDs on host without matching the SSH wrapper cmdline.
@@ -29,6 +40,8 @@ lab_local_cleanup_listen() {
 }
 
 lab_ensure_idrivesim_roles() {
+  # CoD/name follow BT_ADAPTER. The remote block still mentions old hci indexes.
+  lab_pin_hu_identity || true
   # One BMW on .87; phone aliases elsewhere; CSR off; CoD pin on HU.
   # Do NOT restore idrivesim-csr.conf (second BMW).
   lab_ssh 'set -e
@@ -54,15 +67,15 @@ lab_ensure_idrivesim_roles() {
     pids=$(pgrep -f "/opt/bt-analyzer/bt_pair_agent.py" 2>/dev/null || true)
     [ -n "$pids" ] && kill $pids 2>/dev/null || true
     sleep 0.3
-    # map: hci0 PhoneUSB, hci1 .131 phone, hci2 .87 HU, hci3 CSR off
+    # Old index map (hci0 PhoneUSB, hci1 phone, hci2 HU, hci3 CSR) is not stable
+    # across USB moves. CoD/name are pinned by BD_ADDR in lab_pin_hu_identity.
     busctl set-property org.bluez /org/bluez/hci1 org.bluez.Adapter1 Alias s "BT-Analyzer-Phone" || true
-    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Alias s "BMW 38304"
-    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Discoverable b true
-    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Pairable b true
-    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Powered b true
+    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Alias s "BMW 38304" || true
+    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Discoverable b true || true
+    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Pairable b true || true
+    busctl set-property org.bluez /org/bluez/hci2 org.bluez.Adapter1 Powered b true || true
     busctl set-property org.bluez /org/bluez/hci3 org.bluez.Adapter1 Powered b false || true
     busctl set-property org.bluez /org/bluez/hci3 org.bluez.Adapter1 Alias s "Lab-CSR8510" || true
-    hciconfig hci2 name "BMW 38304" class 0x340408 piscan || true
     nohup python3 /opt/bt-analyzer/bt_pair_agent.py \
       --adapter="C8:C9:A3:CB:37:96=car_audio:BMW 38304" \
       --adapter="C8:C9:A3:CB:7B:0A=phone:BT-Analyzer-Phone" \
@@ -71,11 +84,8 @@ lab_ensure_idrivesim_roles() {
       >/tmp/idrivesim-pair-agent.log 2>&1 &
     systemctl restart idrivesim-rfcomm-bridge.service
     sleep 1
-    # BlueZ/pipewire can flip CoD — re-pin after bridge start
-    hciconfig hci2 class 0x340408 || true
     systemctl is-active idrivesim-rfcomm-bridge.service
     bluetoothctl list
-    hciconfig hci2 class
   '
 }
 

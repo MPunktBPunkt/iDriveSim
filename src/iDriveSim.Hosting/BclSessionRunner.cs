@@ -22,6 +22,8 @@ public sealed class BclSessionRunnerOptions
     public SasVerifyMode SasVerifyMode { get; set; } = SasVerifyMode.AcceptAny;
     /// <summary>Default Field B3 caps (~5306 B); set LabStub to reproduce AAIdrive re-login storm.</summary>
     public RhmiCapabilitiesSource CapabilitiesSource { get; set; } = RhmiCapabilitiesSource.FieldB3;
+    /// <summary>Optional CDS profile JSON; null uses <see cref="FieldCdsProfile.OverridePath"/> or embedded F20 default.</summary>
+    public string? CdsProfilePath { get; set; }
     /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
     public SessionEventLog? EventLog { get; set; }
     /// <summary>Invoked after each ingest when Etch stub is present (live HU projection).</summary>
@@ -74,7 +76,8 @@ public sealed class BclSessionRunner
 
         var etchStub = new EtchSasStub(
             verifyMode: _options.SasVerifyMode,
-            capabilitiesSource: _options.CapabilitiesSource);
+            capabilitiesSource: _options.CapabilitiesSource,
+            cdsProfilePath: _options.CdsProfilePath);
         etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
         var hu = new BclSessionHandler(BclHandshakePayload.F20Measured(), etchStub: etchStub);
         var eventLog = _options.EventLog;
@@ -85,6 +88,8 @@ public sealed class BclSessionRunner
             SasVerifyMode = _options.SasVerifyMode.ToString(),
             CapabilitiesSource = _options.CapabilitiesSource.ToString(),
             CapabilitiesCount = etchStub.ActiveCapabilities.Count,
+            CdsProfilePath = _options.CdsProfilePath ?? FieldCdsProfile.ResolveActivePath(),
+            CdsValuesCount = etchStub.CdsValues.Count,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });

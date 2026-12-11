@@ -37,22 +37,13 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
             localScript,
             $"{_options.RemoteDir}/bt_host_rfcomm_bridge.py",
             cancellationToken).ConfigureAwait(false);
+        await SshProcess.ScpAsync(
+            _options.SshTarget,
+            BluetoothIdentity.FindScript(),
+            $"{_options.RemoteDir}/bt_host_identity.py",
+            cancellationToken).ConfigureAwait(false);
 
-        var unit = $"""
-            [Unit]
-            Description=iDriveSim RFCOMM TCP bridge
-            After=bluetooth.service
-            Wants=bluetooth.service
-
-            [Service]
-            Type=simple
-            ExecStart=/usr/bin/python3 {_options.RemoteDir}/bt_host_rfcomm_bridge.py --adapter {_options.AdapterAddress} --channel {_options.RfcommChannel} --tcp-host 127.0.0.1 --tcp-port {_options.TcpPort} --phone-tcp-port {_options.PhoneTcpPort} --sdp
-            Restart=on-failure
-            RestartSec=2
-
-            [Install]
-            WantedBy=multi-user.target
-            """;
+        var unit = ServiceUnitText(_options);
 
         var remote = $"cat > /etc/systemd/system/idrivesim-rfcomm-bridge.service <<'EOF'\n{unit}\nEOF\n"
                      + "systemctl daemon-reload && systemctl enable idrivesim-rfcomm-bridge.service "
@@ -131,12 +122,18 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         int timeoutMs = 30_000) =>
         SshProcess.RunAsync(_options.SshTarget, remoteCommand, cancellationToken, timeoutMs);
 
-    /// <summary><c>bluetoothctl devices</c> on the host (all adapters).</summary>
+    /// <summary><c>bluetoothctl devices</c> for the configured HU adapter. A bare list follows whichever controller is default and hides peers bonded on the CSR stick.</summary>
     public async Task<string> ListDevicesAsync(CancellationToken cancellationToken = default)
     {
+        var address = _options.AdapterAddress.Trim().ToUpperInvariant();
+        if (!BluetoothIdentity.IsAddress(address))
+        {
+            throw new InvalidOperationException($"BT_ADAPTER is not a Bluetooth address: {_options.AdapterAddress}");
+        }
+
         var (code, stdout, stderr) = await SshProcess.RunAsync(
             _options.SshTarget,
-            "bluetoothctl devices",
+            $"printf 'select {address}\\ndevices\\nquit\\n' | timeout 8 bluetoothctl",
             cancellationToken).ConfigureAwait(false);
         if (code != 0)
         {
@@ -157,9 +154,10 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
 
         // Fire-and-forget: never leave an interactive bluetoothctl on the SSH session
         // (select/connect can block forever and trip SshProcess timeouts).
+        // Each bluetoothctl process forgets the controller; connect must share select in one session.
         var cmd =
-            $"printf 'select {_options.AdapterAddress}\\nquit\\n' | timeout 5 bluetoothctl >/dev/null 2>&1 || true; "
-            + $"nohup timeout 40 bluetoothctl connect {addr} > /tmp/idrivesim-bt-connect.log 2>&1 & echo started";
+            $"nohup timeout 45 bash -c 'printf \"select {_options.AdapterAddress}\\nconnect {addr}\\n\" | bluetoothctl' "
+            + $"> /tmp/idrivesim-bt-connect.log 2>&1 & echo started";
         var (code, stdout, stderr) = await SshProcess.RunAsync(
             _options.SshTarget,
             cmd,
@@ -276,6 +274,44 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         }
 
         await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// systemd unit. The class pin is bound to the adapter address so a new USB port
+    /// or hci index still comes up as BMW 38304 / 0x340408.
+    /// </summary>
+    public static string ServiceUnitText(BlueZHostOptions options)
+    {
+        var address = options.AdapterAddress.Trim().ToUpperInvariant();
+        if (!BluetoothIdentity.IsAddress(address))
+        {
+            throw new InvalidOperationException($"BT_ADAPTER is not a Bluetooth address: {options.AdapterAddress}");
+        }
+
+        var pin =
+            $"/usr/bin/python3 {options.RemoteDir}/bt_host_identity.py pin --adapter {address}"
+            + $" --class {BluetoothIdentity.ExpectedClass} --name \"{BluetoothIdentity.ExpectedName}\"";
+        var start =
+            $"/usr/bin/python3 {options.RemoteDir}/bt_host_rfcomm_bridge.py --adapter {address}"
+            + $" --channel {options.RfcommChannel} --tcp-host 127.0.0.1 --tcp-port {options.TcpPort}"
+            + $" --phone-tcp-port {options.PhoneTcpPort} --sdp";
+        return $"""
+            [Unit]
+            Description=iDriveSim RFCOMM TCP bridge
+            After=bluetooth.service
+            Wants=bluetooth.service
+
+            [Service]
+            Type=simple
+            ExecStartPre={pin} --wait 8
+            ExecStart={start}
+            ExecStartPost=-{pin} --wait 2
+            Restart=on-failure
+            RestartSec=2
+
+            [Install]
+            WantedBy=multi-user.target
+            """;
     }
 
     private static string FindBridgeScript()

@@ -1,0 +1,208 @@
+{
+  "schema": "idrivesim-cds-profile",
+  "schemaVersion": 1,
+  "label": "f20-idle-sport-20261210",
+  "source": "Pictures/aaidrive-fahrzeugdatenbericht-*.jpg, aaidrive-fahrzeugdatenbericht-hmi-kontext.jpg, docs/pictures-menu-catalog.md",
+  "properties": {
+    "vehicle.language": {
+      "propertyValue": "{\"language\":1}",
+      "ident": "83"
+    },
+    "vehicle.country": {
+      "propertyValue": "{\"country\":4}",
+      "ident": "82"
+    },
+    "vehicle.type": {
+      "propertyValue": "{\"type\":15}",
+      "ident": "84"
+    },
+    "vehicle.VIN": {
+      "propertyValue": "{\"VIN\":\"WBA1S51080V838304\"}",
+      "ident": "87"
+    },
+    "vehicle.unitSpeed": {
+      "propertyValue": "{\"unitSpeed\":0}",
+      "ident": "85"
+    },
+    "vehicle.units": {
+      "propertyValue": "{\"units\":0}",
+      "ident": "86"
+    },
+    "hmi.iDrive": {
+      "propertyValue": "{\"iDrive\":5}",
+      "ident": "95"
+    },
+    "engine.info": {
+      "propertyValue": "{\"numberOfGears\":6,\"numberOfCylinders\":4,\"fuelType\":6,\"gearboxType\":0,\"displacement\":2000}",
+      "ident": "47"
+    },
+    "engine.status": {
+      "propertyValue": "{\"status\":2}",
+      "ident": "51"
+    },
+    "engine.temperature": {
+      "propertyValue": "{\"engine\":68,\"oil\":67}",
+      "ident": "52"
+    },
+    "engine.consumption": {
+      "propertyValue": "{\"consumption\":5217}",
+      "ident": "46"
+    },
+    "engine.torque": {
+      "propertyValue": "{\"torque\":1}",
+      "ident": "53"
+    },
+    "engine.RPMSpeed": {
+      "propertyValue": "{\"RPMSpeed\":831}",
+      "ident": "50"
+    },
+    "driving.mode": {
+      "propertyValue": "{\"mode\":4}",
+      "ident": "45"
+    },
+    "driving.gear": {
+      "propertyValue": "{\"gear\":0}",
+      "ident": "37"
+    },
+    "driving.drivingStyle": {
+      "propertyValue": "{\"accelerate\":0.0,\"brake\":0.0,\"shift\":0.0}",
+      "ident": "110"
+    },
+    "driving.speedActual": {
+      "propertyValue": "{\"speedActual\":0}",
+      "ident": "42"
+    },
+    "driving.speedDisplayed": {
+      "propertyValue": "{\"speedDisplayed\":0}",
+      "ident": "43"
+    },
+    "driving.odometer": {
+      "propertyValue": "{\"odometer\":144466}",
+      "ident": "39"
+    },
+    "driving.ecoRangeWon": {
+      "propertyValue": "{\"ecoRangeWon\":0.0}",
+      "ident": "96"
+    },
+    "driving.displayRangeElectricVehicle": {
+      "propertyValue": "{\"displayRangeElectricVehicle\":0}",
+      "ident": "92"
+    },
+    "driving.parkingBrake": {
+      "propertyValue": "{\"parkingBrake\":-1}",
+      "ident": "40"
+    },
+    "sensors.battery": {
+      "propertyValue": "{\"battery\":38}",
+      "ident": "68"
+    },
+    "sensors.fuel": {
+      "propertyValue": "{\"range\":187,\"reserve\":0,\"tanklevel\":11}",
+      "ident": "71"
+    },
+    "sensors.temperatureExterior": {
+      "propertyValue": "{\"temperatureExterior\":5.0}",
+      "ident": "78"
+    },
+    "sensors.temperatureInterior": {
+      "propertyValue": "{\"temperatureInterior\":20.8}",
+      "ident": "79"
+    },
+    "sensors.doors": {
+      "propertyValue": "{\"doors\":0}",
+      "ident": "70"
+    },
+    "controls.headlights": {
+      "propertyValue": "{\"headlights\":1}",
+      "ident": "16"
+    },
+    "controls.lights": {
+      "propertyValue": "{\"brights\":0,\"parking\":1,\"frontFog\":0,\"rearFog\":0}",
+      "ident": "18"
+    },
+    "controls.sunroof": {
+      "propertyValue": "{\"openPosition\":255,\"tiltPosition\":255,\"status\":3}",
+      "ident": "21"
+    },
+    "controls.windowDriverFront": {
+      "propertyValue": "{\"position\":0,\"status\":0,\"drive\":0}",
+      "ident": "23"
+    },
+    "controls.windowDriverRear": {
+      "propertyValue": "{\"position\":0,\"status\":0,\"drive\":0}",
+      "ident": "24"
+    },
+    "controls.windowPassengerFront": {
+      "propertyValue": "{\"position\":0,\"status\":0,\"drive\":0}",
+      "ident": "25"
+    },
+    "controls.windowPassengerRear": {
+      "propertyValue": "{\"position\":0,\"status\":0,\"drive\":0}",
+      "ident": "26"
+    },
+    "climate.ACCompressor": {
+      "propertyValue": "{\"ACCompressor\":1}",
+      "ident": "1"
+    },
+    "climate.airConditionerCompressor": {
+      "propertyValue": "{\"actualPower\":255,\"dualMode\":3,\"actualTorque\":4}",
+      "ident": "97"
+    },
+    "climate.ACMode": {
+      "propertyValue": "{\"maxCool\":0,\"recirculation\":0,\"defrost\":0}",
+      "ident": "3"
+    },
+    "climate.ACSystemTemperatures": {
+      "propertyValue": "{\"evaporator\":2,\"heatExchanger\":49}",
+      "ident": "4"
+    },
+    "entertainment.multimedia": {
+      "propertyValue": "{\"source\":34,\"title\":\"Going Under\",\"artist\":\"Evanescence \\u2022 Lossless\",\"album\":\"Fallen\"}",
+      "ident": "54"
+    },
+    "entertainment.radioFrequency": {
+      "propertyValue": "{\"frequency\":104400}",
+      "ident": "55"
+    },
+    "entertainment.radioStation": {
+      "propertyValue": "{\"name\":\"ANTENNE\",\"HDMode\":0,\"HDChannel\":0,\"nameInfo\":1}",
+      "ident": "56"
+    },
+    "hmi.graphicalContext": {
+      "propertyValue": "{\"visibleContext\":20,\"focusIndex\":884,\"listIndex\":1,\"widgetType\":\"LT_Button_1Row_1CheckLeft_1IconLeft\",\"menuTitle\":\"Media/Radio\",\"appType\":\"1\",\"shiftDirections\":\"L\",\"scrollDirection\":\"vertical\"}",
+      "ident": "114"
+    },
+    "navigation.GPSPosition": {
+      "propertyValue": "{\"latitude\":47.940803,\"longitude\":10.30222,\"altitude\":657,\"heading\":180.0,\"speed\":0}",
+      "ident": "62"
+    },
+    "navigation.currentPositionDetailedInfo": {
+      "propertyValue": "{\"currentPositionDetailedInfo\":null}",
+      "ident": "57"
+    },
+    "navigation.GPSExtendedInfo": {
+      "propertyValue": "{\"GPSExtendedInfo\":0}",
+      "ident": "61"
+    },
+    "navigation.guidanceStatus": {
+      "propertyValue": "{\"guidanceStatus\":0}",
+      "ident": "63"
+    },
+    "navigation.nextDestination": {
+      "propertyValue": "{\"nextDestination\":0}",
+      "ident": "66"
+    },
+    "communication.lastCallInfo": {
+      "propertyValue": "{\"lastCallInfo\":0}",
+      "ident": "11"
+    },
+    "sensors.SOCBatteryHybrid": {
+      "propertyValue": "{\"SOCBatteryHybrid\":255}",
+      "ident": "93"
+    },
+    "sensors.tirePressureWarning": {
+      "propertyValue": "{\"tirePressureWarning\":0}",
+      "ident": "730"
+    }
+  }
+}

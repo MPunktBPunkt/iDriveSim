@@ -103,12 +103,15 @@ var logDirOpt = new Option<string?>("--log-dir", () => null,
     "Write multi-file JSONL event logs under DIR/<runId>/{session,bcl,etch,sas,transport}.jsonl");
 var labCapsOpt = new Option<bool>("--lab-caps", () => false,
     "Use small lab RHMI caps (~315 B) instead of Field B3 (~5306 B). Reproduces AAIdrive re-login storm.");
+var cdsProfileOpt = new Option<string?>("--cds-profile", () => null,
+    "CDS snapshot JSON (idrivesim-cds-profile). Default: embedded F20 idle Sport from AAIdrive screenshots.");
 listenCmd.AddOption(transportOpt);
 listenCmd.AddOption(timeoutOpt);
 listenCmd.AddOption(sasVerifyOpt);
 listenCmd.AddOption(logDirOpt);
 listenCmd.AddOption(labCapsOpt);
-listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir, bool labCaps) =>
+listenCmd.AddOption(cdsProfileOpt);
+listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, string? logDir, bool labCaps, string? cdsProfile) =>
 {
     var services = new ServiceCollection().AddIDriveSimCore().BuildServiceProvider();
     var scenario = services.GetRequiredService<RfcommSessionScenario>();
@@ -120,6 +123,11 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
     }
 
     var caps = labCaps ? RhmiCapabilitiesSource.LabStub : RhmiCapabilitiesSource.FieldB3;
+    if (!string.IsNullOrWhiteSpace(cdsProfile))
+    {
+        FieldCdsProfile.OverridePath = Path.GetFullPath(cdsProfile);
+    }
+
     SessionEventLog? eventLog = null;
     if (!string.IsNullOrWhiteSpace(logDir))
     {
@@ -137,7 +145,8 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
                 consoleTrace: true,
                 sasVerifyMode: mode,
                 eventLog: eventLog,
-                capabilitiesSource: caps);
+                capabilitiesSource: caps,
+                cdsProfilePath: cdsProfile);
         }
         else if (transport.Equals("bluez", StringComparison.OrdinalIgnoreCase))
         {
@@ -150,7 +159,8 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
                 consoleTrace: true,
                 sasVerifyMode: mode,
                 eventLog: eventLog,
-                capabilitiesSource: caps);
+                capabilitiesSource: caps,
+                cdsProfilePath: cdsProfile);
         }
         else
         {
@@ -193,7 +203,7 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
     {
         eventLog?.Dispose();
     }
-}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt, labCapsOpt);
+}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt, labCapsOpt, cdsProfileOpt);
 
 static bool TryParseSasVerify(string raw, out SasVerifyMode mode)
 {

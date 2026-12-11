@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/preview.css?v=20261210-audible-live" />
+  <link rel="stylesheet" href="/preview.css?v=20261211-bt-hw" />
 </head>
 <body>
   <div class="stage">
@@ -76,6 +76,17 @@
         </div>
 
         <div class="debug-grid">
+          <article class="debug-card debug-card-wide" id="bt-hardware">
+            <h2>Bluetooth-Hardware <span class="muted" id="bt-hardware-status"></span></h2>
+            <div class="debug-toolbar">
+              <button type="button" id="bt-hardware-scan" class="debug-btn">Hardware scannen</button>
+              <button type="button" id="bt-hardware-pin" class="debug-btn">Klasse und Name setzen</button>
+            </div>
+            <p class="muted" id="bt-hardware-note">USB-Port, hci-Nummer und /dev/bus/usb/… ändern sich beim Umstecken. Maßgeblich ist die Bluetooth-Adresse. Dieselbe Regel steht in docs/USB-IDENTITY.md und auf dem Host unter /opt/idrivesim/USB-IDENTITY.md.</p>
+            <dl class="kv" id="bt-hardware-kv"></dl>
+            <ul class="hw-serial" id="bt-hardware-serial"></ul>
+          </article>
+
           <article class="debug-card debug-card-wide phone-graphics" id="phone-graphics" hidden>
             <h2>Grafiken vom Telefon <span class="muted" id="phone-graphics-count"></span></h2>
             <ul class="phone-graphics-grid" id="phone-graphics-grid"></ul>
@@ -140,7 +151,7 @@
     </div>
   </div>
   <script src="/preview.js?v=20261210-youtube-title" type="module"></script>
-  <script src="/debug.js?v=20261210-app-start" type="module"></script>
+  <script src="/debug.js?v=20261211-bt-hw" type="module"></script>
   <script src="/capture.js?v=20261209" type="module"></script>
 </body>
 </html>

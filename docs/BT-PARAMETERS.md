@@ -15,7 +15,7 @@ bt-analyzer `DEEP_FORENSIC_ETCH_SAS_20261116.md` + `STATE_MACHINE_CURRENT.md`.
 | Parameter | Value | Note |
 |-----------|-------|------|
 | Local name / alias | `BMW 38304` | one adapter only |
-| Class of Device | `0x340408` | Computer CoD → knock-only |
+| Class of Device | `0x340408` | Computer CoD → knock-only. Pin by adapter address, not by hci index or USB port ([`USB-IDENTITY.md`](USB-IDENTITY.md)) |
 | SPP UUID | `00001101-0000-1000-8000-00805f9b34fb` | first record = ch 6 |
 | RFCOMM channel | **6** (failover **10** after DM) | not ch 5 (`deca-fade` = Apple iAP2) |
 | A2DP | connected to HU adapter | eligibility hint |

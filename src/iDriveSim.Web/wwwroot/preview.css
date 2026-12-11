@@ -188,6 +188,20 @@ body {
   word-break: break-word;
 }
 
+.hw-ok { color: #7dcea0; }
+.hw-bad { color: #e07a5f; }
+
+.hw-serial {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+
+.hw-serial li + li {
+  margin-top: 0.25rem;
+}
+
 .event-list {
   max-height: 22rem;
   overflow: auto;

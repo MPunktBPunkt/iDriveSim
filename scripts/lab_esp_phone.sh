@@ -15,7 +15,8 @@ cd "$ROOT"
 
 echo "lab-esp-phone: HU adapter=$ADAPTER host=$HOST"
 
-ssh -o BatchMode=yes "$HOST" "hciconfig hci2 class 0x340408 2>/dev/null || true; hciconfig hci3 class 0x340408 2>/dev/null || true"
+scp -q -o BatchMode=yes "$ROOT/scripts/bt_host_identity.py" "$HOST:/opt/idrivesim/bt_host_identity.py"
+ssh -o BatchMode=yes "$HOST" "python3 /opt/idrivesim/bt_host_identity.py pin --adapter $(printf '%q' "$ADAPTER") --class 0x340408 --name 'BMW 38304' --wait 2 || true"
 scp -q -o BatchMode=yes "$ROOT/scripts/bt_host_fake_phone.py" "$HOST:/opt/idrivesim/bt_host_fake_phone.py"
 
 pkill -f 'ssh.*38306:127.0.0.1:38306' 2>/dev/null || true

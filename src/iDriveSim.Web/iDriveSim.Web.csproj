@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\iDriveSim.Hosting\iDriveSim.Hosting.csproj" />
+    <ProjectReference Include="..\iDriveSim.Transport.BlueZ\iDriveSim.Transport.BlueZ.csproj" />
   </ItemGroup>
 
   <ItemGroup>

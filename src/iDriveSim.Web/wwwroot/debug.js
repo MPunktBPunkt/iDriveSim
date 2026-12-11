@@ -25,7 +25,10 @@ function setTab(name) {
     btn.classList.toggle("is-active", on);
     btn.setAttribute("aria-selected", on ? "true" : "false");
   });
-  if (!isHu) refreshDebug();
+  if (!isHu) {
+    refreshDebug();
+    scanHardware();
+  }
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -208,3 +211,88 @@ document.getElementById("debug-aaidrive-off")?.addEventListener("click", () =>
 pollTimer = setInterval(() => {
   if (!panelDebug.hidden) refreshDebug();
 }, 1500);
+
+const hwStatus = document.getElementById("bt-hardware-status");
+const hwKv = document.getElementById("bt-hardware-kv");
+const hwSerial = document.getElementById("bt-hardware-serial");
+const hwScan = document.getElementById("bt-hardware-scan");
+const hwPin = document.getElementById("bt-hardware-pin");
+let hwBusy = false;
+
+function hwRow(label, value) {
+  const dt = document.createElement("dt");
+  dt.textContent = label;
+  const dd = document.createElement("dd");
+  dd.textContent = value == null || value === "" ? "—" : String(value);
+  hwKv.append(dt, dd);
+}
+
+function renderHardware(report) {
+  const selected = Array.isArray(report?.adapters)
+    ? report.adapters.find((item) => item.selected)
+    : null;
+  const others = Array.isArray(report?.adapters)
+    ? report.adapters.filter((item) => !item.selected)
+    : [];
+  hwStatus.textContent = report?.summary || report?.error || "";
+  hwStatus.classList.toggle("hw-ok", report?.ok === true);
+  hwStatus.classList.toggle("hw-bad", report?.ok !== true);
+  hwKv.replaceChildren();
+  hwRow("Adresse", report?.configuredAddress);
+  hwRow("Gefunden", report?.selectedPresent ? "ja" : "nein");
+  hwRow("hci-Index", selected ? `hci${selected.index}` : "—");
+  hwRow("Name", selected?.name);
+  hwRow("Klasse", selected ? `${selected.deviceClass} · soll ${report.expectedClass}` : report?.expectedClass);
+  hwRow("USB-Port", selected?.usbPort ? `${selected.usbPort} (ändert sich)` : "—");
+  hwRow("Bridge", report?.bridge);
+  if (others.length > 0) {
+    hwRow("Weitere", others.map((item) => `hci${item.index} ${item.address} ${item.name}`).join(" · "));
+  }
+  if (report?.error && report.error !== report.summary) {
+    hwRow("Fehler", report.error);
+  }
+  hwSerial.replaceChildren();
+  const serial = Array.isArray(report?.serial) ? report.serial : [];
+  if (serial.length === 0) {
+    return;
+  }
+  const title = document.createElement("li");
+  title.className = "muted";
+  title.textContent = "Serielle USB-Geräte auf dem Host, stabiler Name. Die tty-Nummer kann sich ändern.";
+  hwSerial.append(title);
+  for (const entry of serial) {
+    const li = document.createElement("li");
+    li.textContent = `${entry.tty || "—"} ← ${entry.id}`;
+    hwSerial.append(li);
+  }
+}
+
+async function hardwareRequest(pin) {
+  if (hwBusy) return;
+  hwBusy = true;
+  hwScan.disabled = true;
+  hwPin.disabled = true;
+  hwStatus.textContent = pin ? "setze Klasse…" : "scanne…";
+  hwStatus.classList.remove("hw-ok", "hw-bad");
+  try {
+    const res = await fetch(pin ? "/api/bluetooth/hardware/pin" : "/api/bluetooth/hardware", {
+      method: pin ? "POST" : "GET",
+      cache: "no-store"
+    });
+    const report = await res.json();
+    renderHardware(report);
+  } catch (err) {
+    renderHardware({ ok: false, summary: err.message, error: err.message });
+  } finally {
+    hwBusy = false;
+    hwScan.disabled = false;
+    hwPin.disabled = false;
+  }
+}
+
+function scanHardware() {
+  return hardwareRequest(false);
+}
+
+hwScan?.addEventListener("click", () => scanHardware());
+hwPin?.addEventListener("click", () => hardwareRequest(true));

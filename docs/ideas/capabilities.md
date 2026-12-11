@@ -363,7 +363,7 @@ Get und Abo quittiert die Head Unit zuerst mit einer leeren Void-Antwort auf den
 | `propertyName` | Der Punktname, zum Beispiel `vehicle.language` |
 | `propertyValue` | Ein JSON-Text, zum Beispiel `{"language":1}` |
 
-AAIdrive ordnet das Ereignis über `ident` zu und ignoriert den Namen. Die Kennung `0` wirft es weg. Eine Antwort mit `ident` 0 lässt `vehicle.language` deshalb nie ankommen, und Musik sowie der App-Manager starten nicht. iDriveSim setzt die Kennung aus der folgenden Tabelle. Fehlt der Name dort, bleibt die Kennung `0`.
+AAIdrive ordnet das Ereignis über `ident` zu und ignoriert den Namen. Die Kennung `0` wirft es weg. Eine Antwort mit `ident` 0 lässt `vehicle.language` deshalb nie ankommen, und Musik sowie der App-Manager starten nicht. iDriveSim setzt die Kennung aus dem CDS-Profil oder aus `fixtures/bmw/f20-hs/cds_property_idents.json` (265 Namen). Fehlt der Name dort, bleibt die Kennung `0`. Feste JSON-Werte und das F20-Idle-Profil stehen in [FIELD-CDS](../FIELD-CDS.md).
 
 Ein unbekannter Name bekommt im Simulator trotzdem eine Void-Quittung und ein Ereignis. Der JSON-Wert ist dann `{ "<letztes Namensstück>": 0 }`. Das ist ein Platzhalter, kein gemessener Fahrzeugwert. Eine Anfrage ohne lesbaren `propertyName` endet bei `cds_void_no_property` und ohne Ereignis.
 

@@ -128,6 +128,31 @@ public class EtchSasStubTests
     }
 
     [Fact]
+    public void Default_stub_loads_f20_cds_profile()
+    {
+        FieldCapabilities.ClearCache();
+        FieldCdsProfile.ClearCache();
+        CdsPropertyIdents.ClearCache();
+        var stub = new EtchSasStub(FixedChallenge);
+        stub.CdsValues.Count.Should().BeGreaterThan(40);
+        stub.CdsValues["engine.RPMSpeed"].Should().Contain("831");
+        stub.CdsValues["driving.speedActual"].Should().Contain("speedActual");
+    }
+
+    [Fact]
+    public void Cds_speedActual_without_request_ident_uses_profile_ident()
+    {
+        FieldCdsProfile.ClearCache();
+        CdsPropertyIdents.ClearCache();
+        var stub = new EtchSasStub(FixedChallenge);
+        var req = CdsGetPropertyRequest("driving.speedActual", handle: 10, msgId: 22);
+        var replies = stub.OnEtchData(12, req);
+        replies.Should().HaveCount(2);
+        EtchCodec.TryExtractStringField(replies[1], EtchHashes.Ident).Should().Be("42");
+        EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyValue).Should().Contain("speedActual");
+    }
+
+    [Fact]
     public void Cds_getProperty_VIN_returns_void_and_event()
     {
         var stub = new EtchSasStub(FixedChallenge, vin: "WBA1S51080V838304");

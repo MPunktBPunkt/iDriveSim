@@ -498,6 +498,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAv
             ReadyTimeout = TimeSpan.FromHours(2), StopWhenActive = false,
             ActiveIdleNotice = TimeSpan.FromSeconds(60), RequireMusicRegistration = true,
             SasVerifyMode = SasVerifyMode.Observe, CapabilitiesSource = RhmiCapabilitiesSource.FieldB3,
+            CdsProfilePath = FieldCdsProfile.ResolveActivePath(),
             OnActiveIdle = hu =>
             {
                 _bclActive = false;

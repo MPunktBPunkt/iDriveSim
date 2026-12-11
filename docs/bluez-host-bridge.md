@@ -11,13 +11,17 @@ BlueZ runs on the Proxmox host:
 | Item | Value |
 |------|-------|
 | Host | `192.168.178.108` (`root@` via existing SSH key) |
-| Controllers | `BMW 38304` ×2 + `BT-Analyzer-Phone` |
-| iDriveSim default adapter | `C8:C9:A3:CB:37:96` (second BMW 38304) |
+| HU adapter (CSR lab) | `00:1A:7D:DA:71:02` — sole alias `BMW 38304` |
+| Other adapters | Intel `C0:B8:83:…` **powered off** during phone tests; ESP **not** as second BMW |
+| Preview / Real BT | CT `192.168.178.187` → SSH + `-L 38306` to host (see [`LAB-REAL-BT-ONEPLUS.md`](LAB-REAL-BT-ONEPLUS.md)) |
+| **A2DP on host** | Required for Android “connected”; `scripts/bt_host_a2dp.sh` → `/opt/idrivesim/` |
 | RFCOMM channel | `6` (F20 BCL, MEASURED) |
 | TCP bridge port (HU) | `38306` (localhost on host; SSH `-L` from LXC) |
 | Phone TCP port (lab) | `38307` — fake phone / smoke; real RFCOMM still accepted |
 
 This matches the sibling pattern in `bt-analyzer/docs/HOST_BT.md`.
+
+The CSR stick is selected by BD_ADDR (`BT_ADAPTER`), not by `hciN` or `/dev/bus/usb/N/N`. Those change when the dongle moves to another port. Scan and re-pin from the preview Debug tab, or `scripts/bt_host_identity.py` on the host. Rule: [`USB-IDENTITY.md`](USB-IDENTITY.md).
 
 ## Commands
 
@@ -29,8 +33,9 @@ dotnet run --project src/iDriveSim.Cli -c Release -- doctor
 
 ## Safety
 
-- Do **not** take over `C0:B8:83:34:F4:62` (bt-analyzer phone adapter).
-- Prefer the dedicated second `BMW 38304` adapter for iDriveSim (`.87` / `C8:C9:A3:CB:37:96`).
+- **CSR** `00:1A:7D:DA:71:02` is the only `BMW 38304` for OnePlus / AAIdrive tests.
+- Do **not** power Intel as a second discoverable HU; do not run ESP `hci_tcp_bridge` with BMW alias.
+- LXC passthrough is **serial only** (`ttyACM*`) — not the CSR stick ([`LAB-REAL-BT-ONEPLUS.md`](LAB-REAL-BT-ONEPLUS.md)).
 - Bridge binds `127.0.0.1:38306` (HU) and `127.0.0.1:38307` (lab phone) on the host only.
 - Smoke: `scripts/smoke_rfcomm_bcl.sh` (phone-TCP). Real phones still use RFCOMM ch 6.
 - **RFCOMM ch6 xor:** `idrivesim-rfcomm-bridge` **or** bt-analyzer `bcl_dummy_hu_agent … f20_sim` — never both.

@@ -1,3 +1,4 @@
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Hosting;
 using iDriveSim.Hosting.Capture;
 using iDriveSim.Web.Api;
@@ -16,6 +17,12 @@ builder.Services.Configure<SimulatorOptions>(o =>
 {
     o.HttpPort = 38304;
     o.EnableWebUi = true;
+    o.CdsProfilePath = builder.Configuration["CdsProfile"]
+        ?? Environment.GetEnvironmentVariable("IDRIVESIM_CDS_PROFILE");
+    if (!string.IsNullOrWhiteSpace(o.CdsProfilePath))
+    {
+        FieldCdsProfile.OverridePath = o.CdsProfilePath;
+    }
 });
 
 var port = builder.Configuration.GetValue("urls", (string?)null)
@@ -56,6 +63,7 @@ app.MapGet("/doctor", async (EnvironmentDoctor doctor, CancellationToken ct) =>
 
 app.MapHuRuntimeApi();
 app.MapCaptureApi();
+app.MapBluetoothHardwareApi();
 app.MapLabMenu();
 
 app.Run();

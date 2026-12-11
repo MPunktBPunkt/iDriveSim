@@ -21,6 +21,7 @@ Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHM
 | B3 Golden | Handle-23 Music NP spine | Trace / State / Behavioral modes landed |
 | Music NP Spine | Dual-ESP **PASS** (`d4c1281`) | LAB CLOSED |
 | Field caps | **176 flags / ~5306 B** (default) | Stops AAIdrive re-login storm; `--lab-caps` = old stub |
+| Field CDS | **~50 properties** idle F20 snapshot (default) | [FIELD-CDS](docs/FIELD-CDS.md); `IDRIVESIM_CDS_PROFILE` / `--cds-profile` |
 
 **Preview without phone:** `curl -X POST http://host:38304/api/runtime/b3-demo` → AM apps + Halestorm Now Playing.
 
@@ -91,6 +92,7 @@ LOG_DIR=/tmp/idrivesim-events bash scripts/lab_sas_verify_matrix.sh
 
 Host: `192.168.178.108` · HU TCP `38306` · lab phone TCP `38307` · RFCOMM **ch 6**  
 ch6 = iDriveSim bridge **xor** bt-analyzer `f20_sim` — never both.  
+Der Stick wird über seine Bluetooth-Adresse erkannt. USB-Port und hci-Nummer ändern sich beim Umstecken: [`docs/USB-IDENTITY.md`](docs/USB-IDENTITY.md). In der Vorschau: Debug → Bluetooth-Hardware.  
 Details: [`docs/bluez-host-bridge.md`](docs/bluez-host-bridge.md)
 
 ---
@@ -102,6 +104,8 @@ Details: [`docs/bluez-host-bridge.md`](docs/bluez-host-bridge.md)
 | What to test next | [`docs/NEXT_TESTS.md`](docs/NEXT_TESTS.md) |
 | Etch / SAS / Observe | [`docs/ETCH-SAS-STUB.md`](docs/ETCH-SAS-STUB.md) |
 | Wire numbers | [`docs/BT-PARAMETERS.md`](docs/BT-PARAMETERS.md) |
+| USB port changes | [`docs/USB-IDENTITY.md`](docs/USB-IDENTITY.md) |
+| Real BT + OnePlus lab | [`docs/LAB-REAL-BT-ONEPLUS.md`](docs/LAB-REAL-BT-ONEPLUS.md) |
 | Eligibility / knock | [`docs/DEADBEEF_ELIGIBILITY.md`](docs/DEADBEEF_ELIGIBILITY.md) |
 | HU UI / evidence | [`docs/ui-concept.md`](docs/ui-concept.md) · [`docs/ui-evidence.md`](docs/ui-evidence.md) |
 | Lab JSON evidence | [`docs/lab/`](docs/lab/) |

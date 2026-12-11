@@ -15,6 +15,7 @@ public sealed class EtchSasStub
     private readonly Dictionary<int, EtchChannelReassembler> _channels = new();
     private readonly byte[] _challenge;
     private readonly IReadOnlyDictionary<string, string> _capabilities;
+    private readonly IReadOnlyDictionary<string, string> _cdsIdents;
     private byte[]? _lastCertBlob;
     private byte[]? _lastLoginSig;
     private int _msgSeq = 200;
@@ -31,7 +32,9 @@ public sealed class EtchSasStub
         uint padU32 = SasPad.AppAuthPadU32,
         SimulatorMode simulatorMode = SimulatorMode.LabStub,
         RhmiBehavioralSimulator? behavioral = null,
-        RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3)
+        RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
+        string? cdsProfilePath = null,
+        bool loadDefaultCdsProfile = true)
     {
         _challenge = challenge ?? FreshChallenge();
         if (_challenge.Length != 16)
@@ -59,14 +62,10 @@ public sealed class EtchSasStub
             seedB3: seedResources);
 
         Vin = vin ?? "WBA1S51080V838304";
-        CdsValues = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["vehicle.VIN"] = JsonSerializer.Serialize(new { VIN = Vin }),
-            ["vehicle.language"] = """{"language":1}""",
-            ["vehicle.country"] = """{"country":4}""",
-            ["vehicle.type"] = """{"type":15}""",
-            ["hmi.iDrive"] = """{"iDrive":5}""",
-        };
+        _cdsIdents = CdsPropertyIdents.TryLoad(out var idents)
+            ? idents
+            : new Dictionary<string, string>(StringComparer.Ordinal);
+        CdsValues = BuildCdsValues(Vin, cdsProfilePath, loadDefaultCdsProfile);
     }
 
     public string Vin { get; }
@@ -684,7 +683,7 @@ public sealed class EtchSasStub
         var ident = EtchCodec.TryExtractStringField(msg, EtchHashes.Ident);
         if (string.IsNullOrEmpty(ident))
         {
-            ident = KnownCdsIdent(prop);
+            ident = ResolveCdsIdent(prop);
         }
 
         var handle = (int)(EtchCodec.TryExtractHandle(msg) ?? 10);
@@ -693,18 +692,72 @@ public sealed class EtchSasStub
         yield return BuildCdsPropertyEvent(handle, prop, valueJson, ident, NextMsgId());
     }
 
-    /// <summary>IDriveConnectKit CDSProperty idents, used when a request omits the field.</summary>
-    private static string KnownCdsIdent(string propertyName) => propertyName switch
+    private string ResolveCdsIdent(string propertyName)
     {
-        "vehicle.country" => "82",
-        "vehicle.language" => "83",
-        "vehicle.type" => "84",
-        "vehicle.unitSpeed" => "85",
-        "vehicle.units" => "86",
-        "vehicle.VIN" => "87",
-        "hmi.iDrive" => "95",
-        _ => "0",
-    };
+        if (FieldCdsProfile.TryLoadActive(out var profile)
+            && profile.TryGetValue(propertyName, out var entry)
+            && !string.IsNullOrEmpty(entry.Ident))
+        {
+            return entry.Ident;
+        }
+
+        return _cdsIdents.TryGetValue(propertyName, out var ident) ? ident : "0";
+    }
+
+    private static Dictionary<string, string> BuildCdsValues(
+        string vin,
+        string? cdsProfilePath,
+        bool loadDefaultCdsProfile)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["vehicle.VIN"] = JsonSerializer.Serialize(new { VIN = vin }),
+            ["vehicle.language"] = """{"language":1}""",
+            ["vehicle.country"] = """{"country":4}""",
+            ["vehicle.type"] = """{"type":15}""",
+            ["hmi.iDrive"] = """{"iDrive":5}""",
+        };
+
+        if (!loadDefaultCdsProfile)
+        {
+            return map;
+        }
+
+        try
+        {
+            IReadOnlyDictionary<string, FieldCdsProperty> profile;
+            if (!string.IsNullOrWhiteSpace(cdsProfilePath))
+            {
+                profile = FieldCdsProfile.LoadFile(Path.GetFullPath(cdsProfilePath));
+            }
+            else if (FieldCdsProfile.ResolveActivePath() is { } overridePath)
+            {
+                profile = FieldCdsProfile.LoadFile(overridePath);
+            }
+            else
+            {
+                profile = FieldCdsProfile.LoadDefaultEmbedded();
+            }
+
+            foreach (var (name, entry) in profile)
+            {
+                if (name == "vehicle.VIN")
+                {
+                    map[name] = JsonSerializer.Serialize(new { VIN = vin });
+                }
+                else
+                {
+                    map[name] = entry.PropertyValue;
+                }
+            }
+        }
+        catch
+        {
+            // Keep the minimal boot values when the profile cannot be loaded.
+        }
+
+        return map;
+    }
 
     private static bool TryMapCreate(uint? typeHash, out uint resultHash, out string kind)
     {
