@@ -74,7 +74,16 @@ def main() -> int:
         bcl_gaps.append("no phone HANDSHAKE")
     if not any(e.get("name") == "OPEN" for e in events):
         bcl_gaps.append("no BCL OPEN")
-    if not any("watchdog" in (e.get("protocol") or {}) for e in events):
+    def _watchdog_seen() -> bool:
+        for e in events:
+            proto = e.get("protocol") or {}
+            if proto.get("port") == "watchdog":
+                return True
+            if any("watchdog" in str(v).lower() for v in proto.values()):
+                return True
+        return False
+
+    if not _watchdog_seen():
         bcl_gaps.append("no watchdog frames decoded")
     if bcl_gaps:
         print("\nBCL gaps (F20 / strict iDriveSim):")
