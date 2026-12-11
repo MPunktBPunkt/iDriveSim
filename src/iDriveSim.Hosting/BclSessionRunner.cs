@@ -24,6 +24,8 @@ public sealed class BclSessionRunnerOptions
     public RhmiCapabilitiesSource CapabilitiesSource { get; set; } = RhmiCapabilitiesSource.FieldB3;
     /// <summary>Optional CDS profile JSON; null uses <see cref="FieldCdsProfile.OverridePath"/> or embedded F20 default.</summary>
     public string? CdsProfilePath { get; set; }
+    /// <summary>Reject Etch on 4004 until peer HANDSHAKE and OPEN 4004 (F20/iDriveLab training).</summary>
+    public bool RequirePeerBclEtch { get; set; }
     /// <summary>Optional multi-file JSONL event log (category → *.jsonl).</summary>
     public SessionEventLog? EventLog { get; set; }
     /// <summary>Invoked after each ingest when Etch stub is present (live HU projection).</summary>
@@ -79,7 +81,10 @@ public sealed class BclSessionRunner
             capabilitiesSource: _options.CapabilitiesSource,
             cdsProfilePath: _options.CdsProfilePath);
         etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
-        var hu = new BclSessionHandler(BclHandshakePayload.F20Measured(), etchStub: etchStub);
+        var hu = new BclSessionHandler(
+            BclHandshakePayload.F20Measured(),
+            requirePeerBclEtch: _options.RequirePeerBclEtch,
+            etchStub: etchStub);
         var eventLog = _options.EventLog;
         eventLog?.WriteMeta(new
         {
@@ -90,6 +95,7 @@ public sealed class BclSessionRunner
             CapabilitiesCount = etchStub.ActiveCapabilities.Count,
             CdsProfilePath = _options.CdsProfilePath ?? FieldCdsProfile.ResolveActivePath(),
             CdsValuesCount = etchStub.CdsValues.Count,
+            RequirePeerBclEtch = _options.RequirePeerBclEtch,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });

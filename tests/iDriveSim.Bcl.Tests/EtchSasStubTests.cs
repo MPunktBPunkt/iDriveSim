@@ -322,8 +322,9 @@ public class EtchSasStubTests
 
         var replies = stub.OnEtchData(10, MinimalRequest(EtchHashes.RhmiGetCapabilities, msgId: 12));
         replies.Should().HaveCount(1);
-        replies[0].Length.Should().BeGreaterThan(4000);
-        stub.LastEvent.Should().StartWith("rhmi_capabilities_tx field_n=");
+        replies[0].Length.Should().Be(FieldCapabilities.FieldWireWrappedSize);
+        stub.LastEvent.Should().StartWith("rhmi_capabilities_tx field_wire_n=");
+        stub.ActiveCapabilities.Count.Should().Be(176);
     }
 
     [Fact]

@@ -7,6 +7,11 @@ public static class LabBtOptions
     public const string ConnectTimeoutEnv = "IDRIVESIM_BT_CONNECT_TIMEOUT_SEC";
     /// <summary>Force tcp-fake lab phone for every peer (overrides fixture connectMode).</summary>
     public const string LabPhoneEnv = "IDRIVESIM_LAB_PHONE";
+    /// <summary>Reject Etch until phone completes BCL HANDSHAKE + OPEN 4004 (iDriveLab parity).</summary>
+    public const string StrictBclEnv = "IDRIVESIM_STRICT_BCL";
+
+    public static bool StrictBclEnabled =>
+        IsTruthy(Environment.GetEnvironmentVariable(StrictBclEnv));
 
     public static bool IsRealBtEnabled =>
         IsTruthy(Environment.GetEnvironmentVariable(RealBtEnv));

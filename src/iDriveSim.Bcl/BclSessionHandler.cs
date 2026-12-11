@@ -28,18 +28,22 @@ public sealed class BclSessionHandler
     private readonly SemaphoreSlim _outboundReady = new(0);
     private readonly bool _echoWatchdog;
     private readonly bool _sendDataAck;
+    private readonly bool _requirePeerBclEtch;
     private readonly EtchSasStub? _etch;
+    private bool _peerEtchOpen;
 
     public BclSessionHandler(
         BclHandshakePayload? huProfile = null,
         bool echoWatchdog = true,
         bool sendDataAck = true,
         bool enableEtchStub = true,
+        bool requirePeerBclEtch = false,
         EtchSasStub? etchStub = null)
     {
         _huProfile = huProfile ?? BclHandshakePayload.F20Measured();
         _echoWatchdog = echoWatchdog;
         _sendDataAck = sendDataAck;
+        _requirePeerBclEtch = requirePeerBclEtch;
         _etch = enableEtchStub ? (etchStub ?? new EtchSasStub()) : null;
         State = BclSessionState.WaitInit;
         Evidence = _huProfile.Evidence;
@@ -200,6 +204,7 @@ public sealed class BclSessionHandler
                 if (_etch is not null && frame.Dest == BclDestinations.Etch)
                 {
                     // f20_full: silent — only outer DATAACK already queued.
+                    _peerEtchOpen = true;
                     _ = _etch.OnEtchOpen(frame.Src);
                 }
                 break;
@@ -223,6 +228,14 @@ public sealed class BclSessionHandler
                 }
                 else if (_etch is not null && frame.Dest == BclDestinations.Etch)
                 {
+                    if (_requirePeerBclEtch && (PeerHandshake is null || !_peerEtchOpen))
+                    {
+                        LastTransportEvent = PeerHandshake is null
+                            ? "etch_rejected_no_peer_handshake"
+                            : "etch_rejected_no_open_4004";
+                        break;
+                    }
+
                     var replies = _etch.OnEtchData(frame.Src, frame.Payload);
                     foreach (var etchBody in replies)
                     {

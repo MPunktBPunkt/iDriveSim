@@ -76,6 +76,17 @@ In **`capabilities.json`**: `linkProfile` wie oben; `evidence: OBSERVED` = Map w
 5. **CDS:** `cds_onPropertyChangedEvent` in `cds.jsonl` — JSON-Werte und `ident` gegen [FIELD-CDS.md](FIELD-CDS.md) und Sim-CDS-Profil.
 6. **Änderung in iDriveSim:** Fixture oder Stub anpassen, erneut iDriveLab-Lauf `idrivesim` → erneut **Senden** → erneuter Diff bis `vehicle-bmw`-Trace passt (oder dokumentierte Abweichung bleibt).
 
+### Hilfsskripte (iDriveSim-Repo)
+
+```bash
+scripts/analyze_idrivelab_session.py ~/idrive-lab/inbox/session-<id> --compare-caps
+scripts/import_idrivelab_cds.py ~/idrive-lab/inbox/session-<id> -o /tmp/cds.json --simulator-only
+```
+
+**Simulator-Schärfe:** `IDRIVESIM_STRICT_BCL=1` (oder `dotnet … listen --strict-bcl`) lehnt Etch auf 4004 ab, bis das Telefon **HANDSHAKE** und **OPEN 4004** gesendet hat — trainiert iDriveLab auf F20-BCL vor dem Autotag. Ohne Flag bleibt das bisherige tolerant Verhalten (AAIdrive/iDriveLab-Minimalpfad).
+
+**Capabilities-Bytes:** Field B3 liefert standardmäßig die wire-exakte **5306 B**-Antwort aus `field_rhmi_getCapabilities_result.bin` (nicht nur neu encodierte ~5313 B).
+
 Protokoll-Hashes und Ports: [BT-PARAMETERS.md](BT-PARAMETERS.md). SAS-Ablauf: [F20-SAS-AUTHENTISIERUNG.md](F20-SAS-AUTHENTISIERUNG.md).
 
 ---

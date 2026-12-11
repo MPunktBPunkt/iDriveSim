@@ -11,6 +11,8 @@ namespace iDriveSim.Bcl.Etch;
 public static class FieldCapabilities
 {
     public const string EmbeddedResourceName = "iDriveSim.Bcl.Etch.field_capabilities.json";
+    public const string EmbeddedWireResourceName = "iDriveSim.Bcl.Etch.field_rhmi_getCapabilities_result.bin";
+    public const int FieldWireWrappedSize = 5306;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -20,6 +22,7 @@ public static class FieldCapabilities
     };
 
     private static IReadOnlyDictionary<string, string>? _cached;
+    private static byte[]? _wireTemplate;
 
     public static IReadOnlyDictionary<string, string> Load(string? fixtureRoot = null)
     {
@@ -53,7 +56,63 @@ public static class FieldCapabilities
         }
     }
 
-    public static void ClearCache() => _cached = null;
+    public static void ClearCache()
+    {
+        _cached = null;
+        _wireTemplate = null;
+    }
+
+    /// <summary>B3 field capture Etch message (5306 B wrapped), with fresh reply/msg ids.</summary>
+    public static bool TryBuildWireReply(long inReplyTo, long msgId, out byte[] reply, string? fixtureRoot = null)
+    {
+        reply = [];
+        var template = LoadWireTemplate(fixtureRoot);
+        if (template is null)
+        {
+            return false;
+        }
+
+        var copy = (byte[])template.Clone();
+        if (!EtchCodec.TryReplaceIntFieldInPlace(copy, EtchHashes.InReplyTo, inReplyTo, forceI64: true)
+            || !EtchCodec.TryReplaceIntFieldInPlace(copy, EtchHashes.MessageId, msgId, forceI64: true))
+        {
+            return false;
+        }
+
+        reply = copy;
+        return true;
+    }
+
+    private static byte[]? LoadWireTemplate(string? fixtureRoot)
+    {
+        if (_wireTemplate is not null)
+        {
+            return _wireTemplate;
+        }
+
+        var embedded = TryReadEmbeddedBytes(EmbeddedWireResourceName);
+        if (embedded is not null)
+        {
+            _wireTemplate = embedded;
+            return _wireTemplate;
+        }
+
+        try
+        {
+            var root = fixtureRoot ?? B3GoldenFixture.ResolveRoot();
+            var path = Path.Combine(root, "rhmi", "field_rhmi_getCapabilities_result.bin");
+            if (File.Exists(path))
+            {
+                _wireTemplate = File.ReadAllBytes(path);
+                return _wireTemplate;
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+        }
+
+        return null;
+    }
 
     private static string? TryReadEmbedded()
     {
@@ -66,6 +125,20 @@ public static class FieldCapabilities
 
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    private static byte[]? TryReadEmbeddedBytes(string resourceName)
+    {
+        var asm = typeof(FieldCapabilities).Assembly;
+        using var stream = asm.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return ms.ToArray();
     }
 
     private static string? TryReadFile(string? fixtureRoot)

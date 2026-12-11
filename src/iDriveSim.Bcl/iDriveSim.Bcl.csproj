@@ -8,6 +8,8 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\fixtures\b3_gateb_20261121\rhmi\field_capabilities.json"
                       LogicalName="iDriveSim.Bcl.Etch.field_capabilities.json" />
+    <EmbeddedResource Include="..\..\fixtures\b3_gateb_20261121\rhmi\field_rhmi_getCapabilities_result.bin"
+                      LogicalName="iDriveSim.Bcl.Etch.field_rhmi_getCapabilities_result.bin" />
     <EmbeddedResource Include="..\..\fixtures\bmw\f20-hs\cds_idle_sport.json"
                       LogicalName="iDriveSim.Bcl.Etch.cds_idle_sport.json" />
     <EmbeddedResource Include="..\..\fixtures\bmw\f20-hs\cds_property_idents.json"

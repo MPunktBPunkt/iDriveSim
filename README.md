@@ -22,6 +22,7 @@ Not a full NBT Evo emulator — bridge from closed Field RE to a minimal own RHM
 | Music NP Spine | Dual-ESP **PASS** (`d4c1281`) | LAB CLOSED |
 | Field caps | **176 flags / ~5306 B** (default) | Stops AAIdrive re-login storm; `--lab-caps` = old stub |
 | Field CDS | **~50 properties** idle F20 snapshot (default) | [FIELD-CDS](docs/FIELD-CDS.md); `IDRIVESIM_CDS_PROFILE` / `--cds-profile` |
+| iDriveLab inbox | Session-Analyse / CDS-Import | [IDRIVELAB-SESSION-INBOX](docs/IDRIVELAB-SESSION-INBOX.md); `IDRIVESIM_STRICT_BCL=1` optional |
 
 **Preview without phone:** `curl -X POST http://host:38304/api/runtime/b3-demo` → AM apps + Halestorm Now Playing.
 

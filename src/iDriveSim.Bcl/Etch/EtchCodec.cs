@@ -478,6 +478,44 @@ public static class EtchCodec
         };
     }
 
+    /// <summary>
+    /// Replace a struct int field when the encoded width stays the same (wire templates).
+    /// </summary>
+    public static bool TryReplaceIntFieldInPlace(byte[] message, uint fieldHash, long newValue, bool forceI64 = false)
+    {
+        if (!TryUnwrap(message, out var body))
+        {
+            return false;
+        }
+
+        var bodyOffset = message.Length - body.Length;
+        var needle = new byte[5];
+        needle[0] = TcInt;
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        var idx = LastIndexOf(body, needle);
+        if (idx < 0)
+        {
+            return false;
+        }
+
+        var valueStart = bodyOffset + idx + 5;
+        var oldSpan = message.AsSpan(valueStart);
+        var oldWidth = IntValueByteCount(oldSpan);
+        if (oldWidth is null)
+        {
+            return false;
+        }
+
+        var encoded = EncodeIntValue(newValue, forceI64: forceI64 || oldWidth == 9);
+        if (encoded.Length != oldWidth)
+        {
+            return false;
+        }
+
+        encoded.CopyTo(message, valueStart);
+        return true;
+    }
+
     private static int IndexOf(ReadOnlySpan<byte> haystack, ReadOnlySpan<byte> needle)
     {
         for (var i = 0; i <= haystack.Length - needle.Length; i++)

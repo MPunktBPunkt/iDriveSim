@@ -449,10 +449,21 @@ public sealed class EtchSasStub
         {
             CapsSent++;
             Behavioral.NoteRhmiCapabilities();
-            LastEvent = CapabilitiesSource == RhmiCapabilitiesSource.FieldB3
-                ? $"rhmi_capabilities_tx field_n={_capabilities.Count}"
-                : $"rhmi_capabilities_tx lab_n={_capabilities.Count}";
-            yield return BuildRhmiCapabilitiesPayload(_capabilities, replyTo, NextMsgId());
+            var msgId = NextMsgId();
+            if (CapabilitiesSource == RhmiCapabilitiesSource.FieldB3
+                && FieldCapabilities.TryBuildWireReply(replyTo, msgId, out var wire))
+            {
+                LastEvent = $"rhmi_capabilities_tx field_wire_n={_capabilities.Count} bytes={wire.Length}";
+                yield return wire;
+            }
+            else
+            {
+                LastEvent = CapabilitiesSource == RhmiCapabilitiesSource.FieldB3
+                    ? $"rhmi_capabilities_tx field_n={_capabilities.Count}"
+                    : $"rhmi_capabilities_tx lab_n={_capabilities.Count}";
+                yield return BuildRhmiCapabilitiesPayload(_capabilities, replyTo, msgId);
+            }
+
             yield break;
         }
 

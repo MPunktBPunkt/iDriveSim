@@ -22,7 +22,8 @@ public sealed class RfcommSessionScenario
         SasVerifyMode sasVerifyMode = SasVerifyMode.AcceptAny,
         SessionEventLog? eventLog = null,
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
-        string? cdsProfilePath = null)
+        string? cdsProfilePath = null,
+        bool requirePeerBclEtch = false)
     {
         await using var bridge = new LoopbackTcpBridge();
         bridge.Start();
@@ -40,6 +41,7 @@ public sealed class RfcommSessionScenario
                 SasVerifyMode = sasVerifyMode,
                 CapabilitiesSource = capabilitiesSource,
                 CdsProfilePath = cdsProfilePath,
+                RequirePeerBclEtch = requirePeerBclEtch,
                 EventLog = eventLog,
             }, sink);
             return await runner.RunAsync(hu, "loopback-tcp", cancellationToken).ConfigureAwait(false);
@@ -76,6 +78,7 @@ public sealed class RfcommSessionScenario
         SessionEventLog? eventLog = null,
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         string? cdsProfilePath = null,
+        bool requirePeerBclEtch = false,
         CancellationToken cancellationToken = default)
     {
         options ??= new BlueZHostOptions();
@@ -101,6 +104,7 @@ public sealed class RfcommSessionScenario
             SasVerifyMode = sasVerifyMode,
             CapabilitiesSource = capabilitiesSource,
             CdsProfilePath = cdsProfilePath,
+            RequirePeerBclEtch = requirePeerBclEtch,
             EventLog = eventLog,
         }, sink);
 
