@@ -2,7 +2,7 @@
 
 Stand: 12. Dezember 2026.
 
-**Zweck:** Den **zweiten Transportweg** aus [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab) (ab **0.3.31**, `LinkTransport.MYBMW_TUNNEL`) so beschreiben, dass iDriveSim ihn später **nachbilden** oder **gegen den Simulator testen** kann.
+**Zweck:** Den **zweiten Transportweg** aus [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab) (ab **0.3.31**, produktiv ab **0.3.32** mit Auto-**Etch-Ping**, `LinkTransport.MYBMW_TUNNEL`) so beschreiben, dass iDriveSim ihn später **nachbilden** oder **gegen den Simulator testen** kann.
 
 **Kurzantwort „Immer Port 4004?“:** Nein. **4004** ist der kanonische **BCL-Etch-Dest-Port** und der häufigste **localhost-TCP-Port** (USB-Pfad). Für **Bluetooth-Car-Apps** nutzt Connected/MyBMW oft **4007** als BT-Proxy; AAIdrive scannt **4004–4008**. Die Ankündigung liefert den **tatsächlichen** `EXTRA_PORT`.
 
@@ -48,6 +48,8 @@ Quellen Desk: BMWConnectedAnalysis / IDriveConnectKit (`IDriveConnectionReceiver
    `com.bmwgroup.connected.accessory.ACTION_CAR_ACCESSORY_ATTACHED`  
    Extras u. a. `EXTRA_BRAND`, `EXTRA_HOST` (meist `127.0.0.1`), `EXTRA_PORT`, `EXTRA_INSTANCE_ID`.
 5. **Security:** `getCertificates` / `signChallenge` bleiben in MyBMW; die Car-App macht **eigene SAS** auf dem Tunnel (`sas_certificate` → 16 B Challenge → `sas_login`).
+6. **Nach AUTHENTICATED:** `cds_create` / `cds_getPropertyAsync` wie AAIdrive (iDriveLab Tab **Register lesen**; gleiche Property-Namen wie RFCOMM-Pfad).
+7. **0.3.32+ Lebenszeichen:** Direkt nach `TCP_TUNNEL_OPEN` sendet iDriveLab **`rhmi_getCapabilities`** (`LAB_DIAG` → `tunnel_etch_ping`). Erfolg = **eingehende** Bytes vom Proxy (Antwort, Fehler oder SecurityException zählen). **30 s** ohne RX → `LINK_FAULT`.
 
 **Wichtig:** Der Tunnel ist **kein** Ersatz für SAS-PKI. Er ändert nur, **wer** den Bluetooth-Stack hält. Zertifikat-Merge (APP-P7B + Connection-Leaf) bleibt wie bei AAIdrive relevant ([iDriveLab F20-SAS-TECHNICAL-REPORT](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/F20-SAS-TECHNICAL-REPORT.md)).
 
@@ -127,7 +129,8 @@ Ziel: **Pfad B** im Labor testbar machen, ohne echtes Fahrzeug — optional para
 | Thema | Ort (iDriveLab Repo) |
 |--------|----------------------|
 | Transportwahl UI | `ConsoleApp.kt` — TransportPicker, TunnelCard |
-| TCP-Link | `tunnel/TcpTunnelLink.kt` |
+| TCP-Link | `tunnel/TcpTunnelLink.kt` (30 s RX-Watchdog nach Open) |
+| Etch-Ping bei Open | `ConsoleViewModel.sendTunnelEtchPing()` |
 | Car-Accessory Intents | `tunnel/CarAccessoryListener.kt` (gleiche Actions wie IDriveConnectKit) |
 | Rohes Etch senden/parse | `LinkEncoding.TCP_ETCH`, `StreamMode.TCP_ETCH` |
 | Ports Scan | `MyBmwTunnelPorts.PROBE_ORDER` = 4004 … 4008 |
