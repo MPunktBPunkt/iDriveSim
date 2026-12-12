@@ -104,15 +104,10 @@ Details: [IDRIVELAB-SESSION-INBOX.md](IDRIVELAB-SESSION-INBOX.md).
 ## Tests (ohne Telefon)
 
 ```bash
-cd /path/to/idrivesim
-dotnet test tests/iDriveSim.Bcl.Tests --filter F20SasCertTests
-```
-
-iDriveLab-Repo:
-
-```bash
 ./scripts/verify-idrivesim-f20-parity.sh
 ```
+
+(iDriveLab-Repo: gleiches Skript mit `IDRIVESIM_ROOT` auf dieses Verzeichnis.)
 
 ---
 

@@ -191,6 +191,16 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAv
                     _log.LogInformation("ACL connect attempt {Bdaddr} via {Adapter}", bdaddr, _blueZOptions.AdapterAddress);
                     try
                     {
+                        try
+                        {
+                            await controller.EnsureA2dpStackAsync(cancellationToken).ConfigureAwait(false);
+                            _log.LogInformation("BlueZ host A2DP stack ensured before ACL connect");
+                        }
+                        catch (Exception ex)
+                        {
+                            _log.LogWarning(ex, "A2DP stack ensure failed; Android may stay paired-not-connected");
+                        }
+
                         await controller.ConnectDeviceAsync(bdaddr, cancellationToken).ConfigureAwait(false);
                         aclUp = true;
                         _log.LogInformation("ACL Connected: yes for {Bdaddr}", bdaddr);

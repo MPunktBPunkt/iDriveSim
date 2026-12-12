@@ -213,7 +213,7 @@ listenCmd.SetHandler(async (string transport, int timeout, string sasVerify, str
     {
         eventLog?.Dispose();
     }
-}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt, labCapsOpt, cdsProfileOpt, strictBclOpt);
+}, transportOpt, timeoutOpt, sasVerifyOpt, logDirOpt, labCapsOpt, cdsProfileOpt, strictBclOpt, f20SpineOpt);
 
 static bool TryParseSasVerify(string raw, out SasVerifyMode mode)
 {

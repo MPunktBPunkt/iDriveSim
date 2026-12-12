@@ -31,6 +31,7 @@ Field proves HU acceptance of *authorized* live credentials.
 | `AcceptAny` (default) | f20_full: accept any login → `AUTHENTICATED` |
 | `Observe` | same accept, plus RSA-VERIFY logged (`LastVerify`) |
 | `Strict` | VOID login OK only when verdict `VALID`; else `LOGIN_REJECTED` (no OK). Also rejects **expired / unparseable** certs before challenge. |
+| `IDRIVESIM_SAS_CHALLENGE_HEX` | Fixed 16-byte challenge (32 hex digits). B3 first pair: `fixtures/b3_gateb_20261121/sas/first_challenge.hex`. Default: random per stub. |
 | `IDRIVESIM_F20_SAS_CERT_POLICY=observed` | MEASURED F20 (Dec 2025): reject untrusted PKCS#7 with `_result_sas_certificate` **SecurityException** text `Certificate is invalid or expired.` (fixture `fixtures/f20_sas/`). Default `off`. |
 | `IDRIVESIM_F20_SAS_RATE_LIMIT=1` | With **observed** (default on): second `sas_certificate` with **same** cert SHA → `Too many login attempts.` (fixture `result_sas_certificate_rate_limit_20261211`). Set `=0` to disable. |
 

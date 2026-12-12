@@ -20,6 +20,8 @@ public sealed class BclSessionRunnerOptions
     public Action<BclSessionHandler>? OnActiveIdle { get; set; }
     /// <summary>Lab default AcceptAny; Observe logs RSA-VERIFY; Strict rejects INVALID.</summary>
     public SasVerifyMode SasVerifyMode { get; set; } = SasVerifyMode.AcceptAny;
+    /// <summary>Fixed 16-byte SAS challenge; null uses <see cref="SasChallengeOptions"/> env or random.</summary>
+    public byte[]? SasChallenge { get; set; }
     /// <summary>Default Field B3 caps (~5306 B); set LabStub to reproduce AAIdrive re-login storm.</summary>
     public RhmiCapabilitiesSource CapabilitiesSource { get; set; } = RhmiCapabilitiesSource.FieldB3;
     /// <summary>Optional CDS profile JSON; null uses <see cref="FieldCdsProfile.OverridePath"/> or embedded F20 default.</summary>
@@ -79,6 +81,7 @@ public sealed class BclSessionRunner
         sm.Publish(new BluetoothBecameDiscoverable(DateTimeOffset.UtcNow, session.Id, "runner"));
 
         var etchStub = new EtchSasStub(
+            challenge: _options.SasChallenge,
             verifyMode: _options.SasVerifyMode,
             capabilitiesSource: _options.CapabilitiesSource,
             cdsProfilePath: _options.CdsProfilePath,
@@ -96,6 +99,7 @@ public sealed class BclSessionRunner
             Transport = transportName,
             SessionId = session.Id,
             SasVerifyMode = _options.SasVerifyMode.ToString(),
+            SasChallengeHex = etchStub.ChallengeHex,
             CapabilitiesSource = _options.CapabilitiesSource.ToString(),
             CapabilitiesCount = etchStub.ActiveCapabilities.Count,
             CdsProfilePath = _options.CdsProfilePath ?? FieldCdsProfile.ResolveActivePath(),

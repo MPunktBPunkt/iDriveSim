@@ -42,6 +42,19 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
             BluetoothIdentity.FindScript(),
             $"{_options.RemoteDir}/bt_host_identity.py",
             cancellationToken).ConfigureAwait(false);
+        var a2dpScript = FindA2dpScript();
+        if (File.Exists(a2dpScript))
+        {
+            await SshProcess.ScpAsync(
+                _options.SshTarget,
+                a2dpScript,
+                $"{_options.RemoteDir}/bt_host_a2dp.sh",
+                cancellationToken).ConfigureAwait(false);
+            await SshProcess.RunAsync(
+                _options.SshTarget,
+                $"chmod +x {_options.RemoteDir}/bt_host_a2dp.sh",
+                cancellationToken).ConfigureAwait(false);
+        }
 
         var unit = ServiceUnitText(_options);
 
@@ -57,8 +70,34 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// PipeWire/WirePlumber on the BlueZ host — Android often stays „gekoppelt“ without A2DP until this runs.
+    /// </summary>
+    public async Task EnsureA2dpStackAsync(CancellationToken cancellationToken = default)
+    {
+        var (code, stdout, stderr) = await SshProcess.RunAsync(
+            _options.SshTarget,
+            $"{_options.RemoteDir}/bt_host_a2dp.sh start 2>&1 || true",
+            cancellationToken,
+            25_000).ConfigureAwait(false);
+        if (code != 0)
+        {
+            throw new InvalidOperationException(
+                $"A2DP stack start failed (exit {code}): {stderr}\n{stdout}".Trim());
+        }
+    }
+
     public async Task EnsureForwardAsync(CancellationToken cancellationToken = default)
     {
+        try
+        {
+            await EnsureA2dpStackAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        {
+            // Lab may still work if A2DP was started manually; RFCOMM is the hard gate.
+        }
+
         // Ensure remote service is up
         var (code, stdout, stderr) = await SshProcess.RunAsync(
             _options.SshTarget,
@@ -249,6 +288,20 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
             "iDriveSim RFCOMM bridge service",
             $"state={state}; adapter={_options.AdapterAddress}; ch={_options.RfcommChannel}; tcp={_options.TcpPort}",
             state == "active" ? null : "Run: idrivesim bluez deploy"));
+
+        var a2dp = await SshProcess.RunAsync(
+            _options.SshTarget,
+            $"{_options.RemoteDir}/bt_host_a2dp.sh status 2>/dev/null || echo absent",
+            cancellationToken).ConfigureAwait(false);
+        var a2dpLine = a2dp.StdOut.Trim().Split('\n').FirstOrDefault() ?? "unknown";
+        report.Add(new DoctorFinding(
+            "bt.host.a2dp",
+            a2dpLine.Contains("running", StringComparison.OrdinalIgnoreCase) ? DoctorSeverity.Ok : DoctorSeverity.Warning,
+            "Host A2DP stack (Android „verbunden“)",
+            a2dpLine,
+            a2dpLine.Contains("running", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : $"SSH: {_options.RemoteDir}/bt_host_a2dp.sh start"));
     }
 
     public async ValueTask DisposeAsync()
@@ -331,5 +384,24 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         }
 
         throw new FileNotFoundException("bt_host_rfcomm_bridge.py not found (run from repo root or deploy scripts/)");
+    }
+
+    private static string FindA2dpScript()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "scripts", "bt_host_a2dp.sh"),
+            Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "scripts", "bt_host_a2dp.sh")),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "scripts", "bt_host_a2dp.sh")),
+        };
+        foreach (var c in candidates)
+        {
+            if (File.Exists(c))
+            {
+                return c;
+            }
+        }
+
+        return candidates[^1];
     }
 }

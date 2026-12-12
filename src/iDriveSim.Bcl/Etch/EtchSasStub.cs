@@ -49,7 +49,7 @@ public sealed class EtchSasStub
         {
             simulatorMode = SimulatorMode.BehavioralSim;
         }
-        _challenge = challenge ?? FreshChallenge();
+        _challenge = challenge ?? SasChallengeOptions.TryResolve() ?? FreshChallenge();
         if (_challenge.Length != 16)
         {
             throw new ArgumentException("SAS challenge must be 16 bytes", nameof(challenge));

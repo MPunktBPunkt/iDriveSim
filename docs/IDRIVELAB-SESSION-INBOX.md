@@ -4,6 +4,8 @@ Stand: 11. Dezember 2026.
 
 Die Android-**Forschungsconsole [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab)** (Paket `lab.idrive.console`) ersetzt schrittweise das Konzept in [Android-Hilfsapp](ideas/android-hilfsapp.md): RFCOMM Kanal 6, BCL, Etch/SAS über myBMW, `rhmi_getCapabilities`, `am_registerApp`, `rhmi_setData`, CDS-Lesen. Jede Verbindung erzeugt ein **Session-Bundle** mit Rohbytes und Parser-Ereignissen.
 
+Ab iDriveLab **0.3.31** gibt es zusätzlich den Transport **myBMW-Tunnel** (TCP `127.0.0.1:4004–4008`, rohes Etch wie AAIdrive). Beschreibung und **Simulator-Lücke**: [CONNECTED-LOCALHOST-TUNNEL.md](CONNECTED-LOCALHOST-TUNNEL.md). **Gegen iDriveSim heute:** weiter **RFCOMM direkt** wählen; der Tunnel setzt MyBMWs localhost-Proxy voraus (noch nicht in iDriveSim nachgebaut).
+
 **Zweck für iDriveSim:** Sessions vom **echten F20** (`linkProfile=vehicle-bmw`) mit Sessions gegen **diesen Simulator** (`linkProfile=idrivesim`) vergleichen — Bytes, Reihenfolge, Capabilities-Map, CDS-Antworten — und Stubs (`FieldCapabilities`, `EtchSasStub`, CDS-Profile) näher ans Feld bringen.
 
 ---
@@ -53,6 +55,11 @@ session-<id>/
 
 In **`metadata.json`** (ab iDriveLab 0.3.8):
 
+| Transport in iDriveLab | `metadata` / Events | iDriveSim heute |
+|------------------------|---------------------|-----------------|
+| **RFCOMM direkt** | `RFCOMM_OPEN`, BCL in `packets.bin` | **Ja** (ch6 → Brücke :38306) |
+| **myBMW-Tunnel** | `TCP_TUNNEL_OPEN`, Etch ohne BCL im Parser | **Nein** — siehe [CONNECTED-LOCALHOST-TUNNEL.md](CONNECTED-LOCALHOST-TUNNEL.md) |
+
 | `linkProfile` | Bedeutung |
 |---------------|-----------|
 | `idrivesim` | Lab-Gegenstelle BMW 38304 / MAC `00:1A:7D:DA:71:02` |
@@ -89,6 +96,8 @@ scripts/import_idrivelab_cds.py ~/idrive-lab/inbox/session-<id> -o /tmp/cds.json
 
 **F20 Music spine (B3):** standardmäßig an (`IDRIVESIM_F20_MUSIC_SPINE=0` zum Abschalten). Layout-Seed für Handle 23, `av_connectionGranted` nach `av_requestConnection`, Vorschau sendet **`rhmi_onActionEvent`** bei RHMI-Zeilen mit bekannter Wire-Action.
 
+**F20-Parität testen (ohne Telefon):** `scripts/verify-idrivesim-f20-parity.sh` (oder iDriveLab-Repo gleicher Name mit `IDRIVESIM_ROOT`).
+
 **Capabilities-Bytes:** Field B3 liefert standardmäßig die wire-exakte **5306 B**-Antwort aus `field_rhmi_getCapabilities_result.bin` (nicht nur neu encodierte ~5313 B).
 
 Protokoll-Hashes und Ports: [BT-PARAMETERS.md](BT-PARAMETERS.md). SAS-Ablauf: [F20-SAS-AUTHENTISIERUNG.md](F20-SAS-AUTHENTISIERUNG.md).
@@ -103,6 +112,22 @@ Protokoll-Hashes und Ports: [BT-PARAMETERS.md](BT-PARAMETERS.md). SAS-Ablauf: [F
 | `cds.jsonl` | [FIELD-CDS.md](FIELD-CDS.md), CDS-Profile / `IDRIVESIM_CDS_PROFILE` |
 | `packets.bin` (BCL/Etch) | `BclSessionRunner`, [ETCH-SAS-STUB.md](ETCH-SAS-STUB.md), [B3-GOLDEN-TRACE.md](B3-GOLDEN-TRACE.md) |
 | SAS-Zertifikat/Login in `events.jsonl` | `EtchSasStub`, Observe/Strict-Modi |
+
+---
+
+## Fehlerbild: nur `BLUETOOTH_CONNECTED`, kein RFCOMM/BCL
+
+Wenn `events.jsonl` fast nur ein lokales `BLUETOOTH_CONNECTED` hat, `packets.bin` leer ist und der Status `rfcomm=NOT_SEEN` meldet, ist das **kein SAS- oder Etch-Bug** — der SPP-Socket wurde nicht aufgebaut.
+
+Checkliste:
+
+1. **Handy:** In den Bluetooth-Einstellungen **BMW 38304 verbunden** (nicht nur gekoppelt). iDriveLab 0.3.9+ warnt nach 15 s ohne HU-Bytes mit Hinweis auf A2DP.
+2. **BlueZ-Host (CSR):** `ssh root@192.168.178.108 /opt/idrivesim/bt_host_a2dp.sh start` — ohne A2DP oft „Protocol not available“. iDriveSim startet das bei Real-BT-Verbindungen jetzt automatisch per SSH, wenn das Skript unter `/opt/idrivesim/` liegt ([LAB-REAL-BT-ONEPLUS.md](LAB-REAL-BT-ONEPLUS.md)).
+3. **Brücke:** `systemctl is-active idrivesim-rfcomm-bridge` auf dem Host **active**; iDriveSim-Web mit `IDRIVESIM_REAL_BT=1` läuft (BCL-Listen hält TCP zur Brücke).
+4. **Konkurrenz:** AAIdrive/MyBMW nicht gleichzeitig auf RFCOMM Kanal 6; nach Abbruch kurz warten (Brücke loggt `pipe_closed` / `rfcomm_flap_rearm`).
+5. **Analyzer:** `scripts/analyze_idrivelab_session.py <session-dir>` druckt einen Transport-Block für diese Fälle.
+
+Referenz-Session am selben Tag mit vollem Stack: Status-Snapshot `session-20261212-094402` (322 Events, 176 Capabilities); erfolgreiche Vorlage weiterhin `20261211-143009` / `205719`.
 
 ---
 

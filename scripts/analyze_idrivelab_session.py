@@ -69,6 +69,33 @@ def main() -> int:
         if names.get(key):
             print(f"  {key}: {names[key]}")
 
+    pkt_size = (sd / "packets.bin").stat().st_size if (sd / "packets.bin").is_file() else None
+    transport_hints: list[str] = []
+    saw_rfcomm = any(
+        e.get("name") in ("RFCOMM_OPEN", "INIT", "rfcomm_open") or "rfcomm" in str(e.get("name", "")).lower()
+        for e in events
+    )
+    saw_init = any(e.get("name") == "INIT" for e in events)
+    if len(events) <= 3 and not saw_rfcomm and not saw_init:
+        transport_hints.append(
+            "nur ACL/LOCAL — kein RFCOMM/BCL (packets.bin leer oder klein); iDriveLab konnte den SPP-Socket nicht nutzen"
+        )
+        transport_hints.append(
+            "Android: BMW 38304 muss verbunden sein (nicht nur gekoppelt); BlueZ-Host: /opt/idrivesim/bt_host_a2dp.sh start"
+        )
+        transport_hints.append(
+            "Sim: idrivesim-web.service mit IDRIVESIM_REAL_BT=1, Brücke aktiv (systemctl is-active idrivesim-rfcomm-bridge auf .108)"
+        )
+        transport_hints.append(
+            "MyBMW/AAIdrive nicht parallel auf Kanal 6; nach Fehler 5–10 s warten und erneut verbinden"
+        )
+    if pkt_size == 0:
+        transport_hints.append("packets.bin ist 0 Byte — keine Socket-Bytes aufgezeichnet")
+    if transport_hints:
+        print("\nTransport / RFCOMM (iDriveSim-Labor):")
+        for h in transport_hints:
+            print(f"  - {h}")
+
     bcl_gaps: list[str] = []
     if not any(e.get("direction") == "PHONE_TO_HU" and e.get("name") == "HANDSHAKE" for e in events):
         bcl_gaps.append("no phone HANDSHAKE")
