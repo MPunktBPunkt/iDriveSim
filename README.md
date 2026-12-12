@@ -33,6 +33,8 @@ Write-ups: [`docs/lab-results-2026-11-21-music-np-spine.md`](docs/lab-results-20
 
 **Phone capture → Sim tuning:** Android console [**iDriveLab**](https://github.com/MPunktBPunkt/iDriveLab) uploads session trees to `~/idrive-lab/inbox/` on the research host. Format, `linkProfile` (sim vs. F20), and agent workflow: [`docs/IDRIVELAB-SESSION-INBOX.md`](docs/IDRIVELAB-SESSION-INBOX.md). **F20-näher konfigurieren** (SAS reject, rate-limit, BCL): [`docs/F20-FIELD-PARITY.md`](docs/F20-FIELD-PARITY.md). iDriveLab **myBMW-Tunnel** (localhost Etch, Ports 4004–8) vs. Sim: [`docs/CONNECTED-LOCALHOST-TUNNEL.md`](docs/CONNECTED-LOCALHOST-TUNNEL.md) — **am Simulator weiter RFCOMM direkt**.
 
+**Standbericht (13.12.2026):** [`docs/STAND-20261213-IDRIVELAB-SIM-LAB.md`](docs/STAND-20261213-IDRIVELAB-SIM-LAB.md)
+
 ---
 
 ## What works today
