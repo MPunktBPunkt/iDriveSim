@@ -5,6 +5,7 @@ public static class EtchHashes
 {
     public static readonly uint SasCertificate = EtchSdbm.BmwRemoting("sas_certificate");
     public static readonly uint ResultSasCertificate = EtchSdbm.BmwRemoting("_result_sas_certificate");
+    public static readonly uint SecurityException = EtchSdbm.BmwRemoting("SecurityException");
     public static readonly uint SasLogin = EtchSdbm.BmwRemoting("sas_login");
     public static readonly uint ResultSasLogin = EtchSdbm.BmwRemoting("_result_sas_login");
     public static readonly uint SasPermission = EtchSdbm.BmwRemoting("sas_permission");

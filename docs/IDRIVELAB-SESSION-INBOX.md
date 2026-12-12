@@ -85,6 +85,8 @@ scripts/import_idrivelab_cds.py ~/idrive-lab/inbox/session-<id> -o /tmp/cds.json
 
 **Simulator-Schärfe:** `IDRIVESIM_STRICT_BCL=1` (oder `dotnet … listen --strict-bcl`) lehnt Etch auf 4004 ab, bis das Telefon **HANDSHAKE** und **OPEN 4004** gesendet hat — trainiert iDriveLab auf F20-BCL vor dem Autotag. Ohne Flag bleibt das bisherige tolerant Verhalten (AAIdrive/iDriveLab-Minimalpfad).
 
+**F20 SAS (Fall A + Rate-Limit):** `IDRIVESIM_F20_SAS_CERT_POLICY=observed` und optional `IDRIVESIM_F20_SAS_RATE_LIMIT=1` — gleiche Ablehnungstexte wie Inbox `174846` (invalid/expired, dann *Too many login attempts* bei identischem PKCS#7). Für grünes SAS/RHMI am Sim Policy `off` lassen (AcceptAny). Übersicht: [F20-FIELD-PARITY.md](F20-FIELD-PARITY.md).
+
 **F20 Music spine (B3):** standardmäßig an (`IDRIVESIM_F20_MUSIC_SPINE=0` zum Abschalten). Layout-Seed für Handle 23, `av_connectionGranted` nach `av_requestConnection`, Vorschau sendet **`rhmi_onActionEvent`** bei RHMI-Zeilen mit bekannter Wire-Action.
 
 **Capabilities-Bytes:** Field B3 liefert standardmäßig die wire-exakte **5306 B**-Antwort aus `field_rhmi_getCapabilities_result.bin` (nicht nur neu encodierte ~5313 B).

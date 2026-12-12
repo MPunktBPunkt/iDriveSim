@@ -82,7 +82,9 @@ public sealed class BclSessionRunner
             verifyMode: _options.SasVerifyMode,
             capabilitiesSource: _options.CapabilitiesSource,
             cdsProfilePath: _options.CdsProfilePath,
-            f20MusicSpine: _options.F20MusicSpine);
+            f20MusicSpine: _options.F20MusicSpine,
+            f20SasCertPolicy: F20SasCertPolicyOptions.Active,
+            f20SasRateLimit: F20SasRateLimitOptions.Active);
         etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
         var hu = new BclSessionHandler(
             BclHandshakePayload.F20Measured(),
@@ -100,6 +102,8 @@ public sealed class BclSessionRunner
             CdsValuesCount = etchStub.CdsValues.Count,
             RequirePeerBclEtch = _options.RequirePeerBclEtch,
             F20MusicSpine = _options.F20MusicSpine ?? F20MusicSpineOptions.Enabled,
+            F20SasCertPolicy = F20SasCertPolicyOptions.Active.ToString(),
+            F20SasRateLimit = F20SasRateLimitOptions.Active,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });

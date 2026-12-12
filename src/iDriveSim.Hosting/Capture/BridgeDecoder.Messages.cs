@@ -145,6 +145,38 @@ public sealed partial class BridgeDecoder
         f.Get("result") is BridgeFields result && ExceptionTypes.TryGetValue(result.Type, out var type)
             ? $" exception={type}" : "";
 
+    private static string? TryCertificateErrorFromFields(BridgeFields f)
+    {
+        foreach (var text in EnumerateFieldTexts(f))
+        {
+            if (text.Contains("Certificate", StringComparison.OrdinalIgnoreCase)
+                || text.Contains("expired", StringComparison.OrdinalIgnoreCase))
+            {
+                return text.Trim();
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> EnumerateFieldTexts(BridgeFields f)
+    {
+        foreach (var value in f.Fields.Values)
+        {
+            if (value is BridgeText t)
+            {
+                yield return t.Display();
+            }
+            else if (value is BridgeFields nested)
+            {
+                foreach (var inner in EnumerateFieldTexts(nested))
+                {
+                    yield return inner;
+                }
+            }
+        }
+    }
+
     private Call? MatchException(Pair pair, Site site, long? to, string reference)
     {
         if (to == null) return null;
@@ -161,7 +193,17 @@ public sealed partial class BridgeDecoder
     private static string SasResultDetail(string method, BridgeFields f, Call? call, string direction)
     {
         string exception = ExceptionTypeDetail(f);
-        if (exception.Length != 0) return " status=exception" + exception;
+        if (exception.Length != 0)
+        {
+            string detail = " status=exception" + exception;
+            if (method == "sas_certificate" && TryCertificateErrorFromFields(f) is { } certErr)
+            {
+                detail += " certificateError=" + Quote(certErr);
+            }
+
+            return detail;
+        }
+
         if (method == "sas_certificate" && f.Get("result") is BridgeBytes { Length: 16 })
             return " status=challenge-observed";
         if (method != "sas_login") return " status=result-observed";

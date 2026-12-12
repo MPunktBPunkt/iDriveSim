@@ -30,7 +30,11 @@ Field proves HU acceptance of *authorized* live credentials.
 |------|-----------|
 | `AcceptAny` (default) | f20_full: accept any login → `AUTHENTICATED` |
 | `Observe` | same accept, plus RSA-VERIFY logged (`LastVerify`) |
-| `Strict` | VOID login OK only when verdict `VALID`; else `LOGIN_REJECTED` (no OK) |
+| `Strict` | VOID login OK only when verdict `VALID`; else `LOGIN_REJECTED` (no OK). Also rejects **expired / unparseable** certs before challenge. |
+| `IDRIVESIM_F20_SAS_CERT_POLICY=observed` | MEASURED F20 (Dec 2025): reject untrusted PKCS#7 with `_result_sas_certificate` **SecurityException** text `Certificate is invalid or expired.` (fixture `fixtures/f20_sas/`). Default `off`. |
+| `IDRIVESIM_F20_SAS_RATE_LIMIT=1` | With **observed** (default on): second `sas_certificate` with **same** cert SHA → `Too many login attempts.` (fixture `result_sas_certificate_rate_limit_20261211`). Set `=0` to disable. |
+
+Lab workflow vs. real car: [F20-FIELD-PARITY.md](F20-FIELD-PARITY.md).
 
 HU needs the formula only to **check** foreign signatures. Client/standalone
 signing is a separate product question and is not derived from the stub.

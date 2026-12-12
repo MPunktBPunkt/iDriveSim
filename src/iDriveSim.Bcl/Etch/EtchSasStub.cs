@@ -37,10 +37,14 @@ public sealed class EtchSasStub
         RhmiCapabilitiesSource capabilitiesSource = RhmiCapabilitiesSource.FieldB3,
         string? cdsProfilePath = null,
         bool loadDefaultCdsProfile = true,
-        bool? f20MusicSpine = null)
+        bool? f20MusicSpine = null,
+        F20SasCertPolicyOptions.Policy? f20SasCertPolicy = null,
+        bool? f20SasRateLimit = null)
     {
         var spine = f20MusicSpine ?? false;
         F20MusicSpine = spine;
+        F20SasCertPolicy = f20SasCertPolicy ?? F20SasCertPolicyOptions.Policy.Off;
+        F20SasRateLimit = f20SasRateLimit ?? F20SasRateLimitOptions.Active;
         if (spine && simulatorMode == SimulatorMode.LabStub)
         {
             simulatorMode = SimulatorMode.BehavioralSim;
@@ -84,6 +88,10 @@ public sealed class EtchSasStub
     public SimulatorMode Mode { get; }
     public RhmiCapabilitiesSource CapabilitiesSource { get; }
     public bool F20MusicSpine { get; }
+    public F20SasCertPolicyOptions.Policy F20SasCertPolicy { get; }
+    public bool F20SasRateLimit { get; }
+    public SasCertificateEvaluator.Evaluation? LastCertEvaluation { get; private set; }
+    private readonly HashSet<string> _rejectedCertSha256 = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, string> ActiveCapabilities => _capabilities;
     /// <summary>RHMI/AM/Music behavioural model (Handle 23 spine + resource cache).</summary>
     public RhmiBehavioralSimulator Behavioral { get; }
@@ -230,6 +238,17 @@ public sealed class EtchSasStub
 
     public static byte[] BuildSasLoginOkPayload(long inReplyTo, long msgId) =>
         BuildVoidResult(EtchHashes.ResultSasLogin, inReplyTo, msgId);
+
+    /// <summary>F20 MEASURED rejection (ServiceException text, not a 16-B challenge).</summary>
+    public static byte[] BuildSasCertificateRejectedPayload(long inReplyTo, long msgId) =>
+        F20SasFixtures.CertificateRejectedEtchBody(inReplyTo, msgId);
+
+    /// <summary>F20 MEASURED rate-limit rejection after repeated identical cert.</summary>
+    public static byte[] BuildSasCertificateRateLimitPayload(long inReplyTo, long msgId) =>
+        F20SasFixtures.RateLimitRejectedEtchBody(inReplyTo, msgId);
+
+    private static string CertSha256Hex(ReadOnlySpan<byte> certBlob) =>
+        Convert.ToHexString(SHA256.HashData(certBlob)).ToLowerInvariant();
 
     public static byte[] BuildVoidResult(uint resultTypeHash, long inReplyTo, long msgId) =>
         EtchCodec.EncodeTopStruct(
@@ -473,6 +492,33 @@ public sealed class EtchSasStub
             CertsSeen++;
             AuthState = SasAuthState.CertificateReceived;
             _lastCertBlob = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
+            if (_lastCertBlob is { Length: > 0 } blobForSha
+                && F20SasRateLimit
+                && _rejectedCertSha256.Contains(CertSha256Hex(blobForSha)))
+            {
+                AuthState = SasAuthState.CertificateRejected;
+                LastEvent = "sas_certificate_rate_limited";
+                yield return BuildSasCertificateRateLimitPayload(replyTo, NextMsgId());
+                yield break;
+            }
+
+            LastCertEvaluation = _lastCertBlob is { Length: > 0 } cert
+                ? SasCertificateEvaluator.Evaluate(cert)
+                : null;
+            if (LastCertEvaluation != null
+                && SasCertificateEvaluator.ShouldReject(LastCertEvaluation, F20SasCertPolicy, VerifyMode))
+            {
+                AuthState = SasAuthState.CertificateRejected;
+                LastEvent = $"sas_certificate_rejected verdict={LastCertEvaluation.Verdict}";
+                if (_lastCertBlob is { Length: > 0 } rejectedBlob && F20SasRateLimit)
+                {
+                    _rejectedCertSha256.Add(CertSha256Hex(rejectedBlob));
+                }
+
+                yield return BuildSasCertificateRejectedPayload(replyTo, NextMsgId());
+                yield break;
+            }
+
             ChallengesSent++;
             AuthState = SasAuthState.ChallengeSent;
             LastEvent = "sas_challenge_tx";
