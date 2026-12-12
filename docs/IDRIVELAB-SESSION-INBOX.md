@@ -1,6 +1,6 @@
 # iDriveLab — Session-Inbox für Simulator-Tuning
 
-Stand: 11. Dezember 2026.
+Stand: 12. Dezember 2026.
 
 Die Android-**Forschungsconsole [iDriveLab](https://github.com/MPunktBPunkt/iDriveLab)** (Paket `lab.idrive.console`) ersetzt schrittweise das Konzept in [Android-Hilfsapp](ideas/android-hilfsapp.md): RFCOMM Kanal 6, BCL, Etch/SAS über myBMW, `rhmi_getCapabilities`, `am_registerApp`, `rhmi_setData`, CDS-Lesen. Jede Verbindung erzeugt ein **Session-Bundle** mit Rohbytes und Parser-Ereignissen.
 
@@ -128,6 +128,8 @@ Checkliste:
 5. **Analyzer:** `scripts/analyze_idrivelab_session.py <session-dir>` druckt einen Transport-Block für diese Fälle.
 
 Referenz-Session am selben Tag mit vollem Stack: Status-Snapshot `session-20261212-094402` (322 Events, 176 Capabilities); erfolgreiche Vorlage weiterhin `20261211-143009` / `205719`.
+
+**Fall 12.12.2026 22:24 UTC:** `session-20261212-222437` (0.3.34, &lt;1 s, `packets.bin` leer) bei gleichzeitigem **Tunnel-Erfolg** `20261212-222327` (176 Caps über `127.0.0.1:4007`) — siehe [lab-results-20261212-idrivelab-connect.md](lab-results-20261212-idrivelab-connect.md) und [RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md](RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md).
 
 ---
 
