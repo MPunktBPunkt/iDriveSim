@@ -2,7 +2,7 @@
 
 **Erstellt:** 2026-12-13 (Europe/Berlin)  
 **Gültigkeit:** Research-Host Debian, OnePlus 12 (CPH2581), CSR-Adapter **BMW 38304** `00:1A:7D:DA:71:02`  
-**Git (zum Bericht):** iDriveLab `02609c5` · iDriveSim `59d8670` (jeweils `origin/main`)
+**Git (zum Bericht):** iDriveLab `623dbd4` · iDriveSim `5ea7ffb` (jeweils `origin/main`)
 
 ---
 
@@ -151,4 +151,4 @@ Vollständig: [RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md](RECOMMENDATION-IDRIVELAB
 
 | Datum | Inhalt |
 |-------|--------|
-| 2026-12-13 | Erstfassung nach Inbox-Lauf 12.12., Dokumentation `59d8670` / `02609c5` |
+| 2026-12-13 | Erstfassung nach Inbox-Lauf 12.12.; Standbericht `5ea7ffb` / iDriveLab `623dbd4` |
