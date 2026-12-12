@@ -3,7 +3,7 @@
 **Stand:** 12. Dezember 2026 (UTC 22:23–22:25 Inbox-Lauf, App **0.3.34**)  
 **Auslöser:** Verbindungsversuch schlug auf **RFCOMM** fehl; **myBMW-Tunnel** im selben Fenster lieferte **176 Capabilities**.  
 **Evidenz:** [lab-results-20261212-idrivelab-connect.md](lab-results-20261212-idrivelab-connect.md)  
-**Repo-Stand Sim:** `main` @ Merge-Dokumentation Tunnel (`30d5094` — kein Sim-Protokoll-Change, nur [CONNECTED-LOCALHOST-TUNNEL.md](CONNECTED-LOCALHOST-TUNNEL.md)).
+**Repo-Stand Sim:** `main` @ `59d8670` (Laborbericht + diese Empfehlung); Feldtuning-Code/Doku ab `30d5094`. Gesamtstand: [lab-stand-2026-12-13.md](lab-stand-2026-12-13.md).
 
 ---
 

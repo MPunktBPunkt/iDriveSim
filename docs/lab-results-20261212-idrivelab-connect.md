@@ -60,14 +60,14 @@ Gegen **iDriveSim** weiter **RFCOMM direkt** nutzen — Tunnel ist AAIdrive/myBM
 
 ## Server-Log / Diagnose (Research-Host `.187`)
 
-| Quelle | Befund um 22:23–22:25 UTC |
-|--------|---------------------------|
-| `journalctl -u idrivesim-web.service` | keine Einträge |
-| `journalctl --user -u idrivesim-web.service` | keine Einträge |
-| `GET /api/diagnostics?limit=20` | letzte `bluez-bridge`-Ereignisse bis ca. **18:49 UTC** (`phone-menu-disconnected`); **nichts** zum Verbindungszeitpunkt 22:24 |
-| Prozess | `iDriveSim.Web` lauscht auf **:38304**; SSH-Forward **127.0.0.1:38306** (Brücke zum BlueZ-Host) |
+| Quelle | Befund (Hinweis Zeitzonen) |
+|--------|----------------------------|
+| `journalctl -u idrivesim-web.service` | um **22:23–22:25 UTC** keine Einträge |
+| `journalctl --user -u idrivesim-web.service` | um **23:22–23:23 Ortszeit (UTC+1)** volle Real-BT-Sitzung (BCL, SAS, CDS, `ipaThirdParty`-Hello) — **MyBMW/Connected**, nicht iDriveLab-Session `222437` |
+| `GET /api/diagnostics?limit=20` | letzte `bluez-bridge`-Ereignisse bis ca. **18:49 UTC**; für **22:24 UTC** kein neues Bridge-Event zur fehl-Session |
+| Prozess | `iDriveSim.Web` auf **:38304**; Forward **127.0.0.1:38306** |
 
-**Schluss:** Der Simulator hat zum Zeitpunkt des Versuchs **keine RFCOMM-Pipe-Bytes** vom Telefon gesehen. Die App meldete ACL „verbunden“, konnte aber den **Kanal-6-Socket** nicht nutzen — konsistent mit leerem `packets.bin`.
+**Schluss:** Session `222437` lieferte **keine** Socket-Bytes in der Inbox. Um **23:23 Ortszeit** nutzte **MyBMW** dieselbe CSR-Kopplung erfolgreich (Journal) — plausibel **Kanal-Konkurrenz** beim unmittelbar folgenden iDriveLab-RFCOMM-Versuch (**23:24**). Nicht verwechseln mit „Sim komplett tot“.
 
 **Nicht geprüft (SSH zu `192.168.178.108` von diesem Host blockiert):** `systemctl is-active idrivesim-rfcomm-bridge`, `/opt/idrivesim/bt_host_a2dp.sh start`. Diese Schritte stehen in der Empfehlung [RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md](RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md).
 
