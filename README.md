@@ -31,9 +31,11 @@ Next: one F20 sufficiency probe with synthetic PiDrive strings — [`docs/F20-RH
 
 Write-ups: [`docs/lab-results-2026-11-21-music-np-spine.md`](docs/lab-results-2026-11-21-music-np-spine.md) · [`docs/B3-GOLDEN-TRACE.md`](docs/B3-GOLDEN-TRACE.md) · [`docs/lab-results-2026-11-21-csr-observe.md`](docs/lab-results-2026-11-21-csr-observe.md) · [`docs/lab-stand-2026-12-13.md`](docs/lab-stand-2026-12-13.md) · [`docs/lab-results-20261212-idrivelab-connect.md`](docs/lab-results-20261212-idrivelab-connect.md) (Empfehlung: [`RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md`](docs/RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md))
 
-**Phone capture → Sim tuning:** Android console [**iDriveLab**](https://github.com/MPunktBPunkt/iDriveLab) uploads session trees to `~/idrive-lab/inbox/` on the research host. Format, `linkProfile` (sim vs. F20), and agent workflow: [`docs/IDRIVELAB-SESSION-INBOX.md`](docs/IDRIVELAB-SESSION-INBOX.md). **F20-näher konfigurieren** (SAS reject, rate-limit, BCL): [`docs/F20-FIELD-PARITY.md`](docs/F20-FIELD-PARITY.md). iDriveLab **myBMW-Tunnel** (localhost Etch, Ports 4004–8) vs. Sim: [`docs/CONNECTED-LOCALHOST-TUNNEL.md`](docs/CONNECTED-LOCALHOST-TUNNEL.md) — **am Simulator weiter RFCOMM direkt**.
+**Phone capture → Sim tuning:** Android console [**iDriveLab**](https://github.com/MPunktBPunkt/iDriveLab) uploads session trees to `~/idrive-lab/inbox/` on the research host. Format, `linkProfile` (sim vs. F20), and agent workflow: [`docs/IDRIVELAB-SESSION-INBOX.md`](docs/IDRIVELAB-SESSION-INBOX.md). **ADB-Fähigkeiten am Lab-Handy (OnePlus 7T):** [`docs/LAB-PHONE-ADB-CAPABILITIES.md`](docs/LAB-PHONE-ADB-CAPABILITIES.md). **Lab Agent (Bond/RFCOMM vom Host):** [`docs/LAB-AGENT-PHONE.md`](docs/LAB-AGENT-PHONE.md) · `scripts/lab_agent_phone.sh`. **F20-näher konfigurieren** (SAS reject, rate-limit, BCL): [`docs/F20-FIELD-PARITY.md`](docs/F20-FIELD-PARITY.md). iDriveLab **myBMW-Tunnel** (localhost Etch, Ports 4004–8) vs. Sim: [`docs/CONNECTED-LOCALHOST-TUNNEL.md`](docs/CONNECTED-LOCALHOST-TUNNEL.md) — **am Simulator weiter RFCOMM direkt**.
 
 **Standbericht (13.12.2026):** [`docs/STAND-20261213-IDRIVELAB-SIM-LAB.md`](docs/STAND-20261213-IDRIVELAB-SIM-LAB.md)
+
+**Verbesserungsplan (RHMI, Screen Mirroring, Tunnel, SAS):** [`docs/SIMULATION-IMPROVEMENT-PLAN.md`](docs/SIMULATION-IMPROVEMENT-PLAN.md)
 
 ---
 
@@ -111,6 +113,7 @@ Details: [`docs/bluez-host-bridge.md`](docs/bluez-host-bridge.md)
 | Wire numbers | [`docs/BT-PARAMETERS.md`](docs/BT-PARAMETERS.md) |
 | USB port changes | [`docs/USB-IDENTITY.md`](docs/USB-IDENTITY.md) |
 | Real BT + OnePlus lab | [`docs/LAB-REAL-BT-ONEPLUS.md`](docs/LAB-REAL-BT-ONEPLUS.md) |
+| Lab Agent on phone | [`docs/LAB-AGENT-PHONE.md`](docs/LAB-AGENT-PHONE.md) |
 | Eligibility / knock | [`docs/DEADBEEF_ELIGIBILITY.md`](docs/DEADBEEF_ELIGIBILITY.md) |
 | HU UI / evidence | [`docs/ui-concept.md`](docs/ui-concept.md) · [`docs/ui-evidence.md`](docs/ui-evidence.md) |
 | Lab JSON evidence | [`docs/lab/`](docs/lab/) |

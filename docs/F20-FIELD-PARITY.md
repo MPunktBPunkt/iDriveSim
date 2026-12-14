@@ -99,6 +99,8 @@ Unit-Tests: `tests/iDriveSim.Bcl.Tests/F20SasCertTests.cs`.
 
 Details: [IDRIVELAB-SESSION-INBOX.md](IDRIVELAB-SESSION-INBOX.md).
 
+Geplanter Sim-Ausbau (RHMI-Grafik, IMAGEDATA, localhost-Tunnel): [SIMULATION-IMPROVEMENT-PLAN.md](SIMULATION-IMPROVEMENT-PLAN.md).
+
 ---
 
 ## Tests (ohne Telefon)

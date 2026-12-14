@@ -99,7 +99,8 @@ Gegen **iDriveSim** immer **RFCOMM direkt**. Ein grüner Tunnel-Test ersetzt kei
 | **P3 RHMI** | Minimal-Shell (`rhmi_create` / `initialize` / kleines DESCRIPTION-XML) |
 | **Offen P0** | Feld-PKCS#7 HU-Akzeptanz (`sas-bundle.p7b` / Mensch+Inbox) |
 | **Offen P3+** | TEXTDB/IMAGEDB, voller RHMI-Runtime |
-| **Offen P4** | iDriveSim Etch-only Tunnel-Listener (separates Sim-Feature) |
+| **Offen P4** | iDriveSim Etch-only Tunnel-Listener — siehe [SIMULATION-IMPROVEMENT-PLAN.md](SIMULATION-IMPROVEMENT-PLAN.md) §P3 |
+| **Offen RHMI/Mirror** | IMAGEDATA-Decoder, Map-Spine, Web-Live-Frame — dort §P1–P2 |
 
 Details: iDriveLab `docs/AAIDRIVE-PARITY-BACKLOG.md`.
 
