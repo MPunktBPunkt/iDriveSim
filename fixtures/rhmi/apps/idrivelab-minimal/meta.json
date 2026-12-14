@@ -1,0 +1,9 @@
+{
+  "appId": "com.idrivelab.shell",
+  "models": {
+    "textTitle": 10,
+    "textStatus": 11,
+    "imageFullscreen": 12
+  },
+  "notes": "Minimal P3 shell for initialize + setData on one text and one image model against iDriveSim."
+}

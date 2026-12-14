@@ -73,6 +73,7 @@ public sealed class EtchSasStub
         Behavioral = behavioral ?? new RhmiBehavioralSimulator(
             mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
             seedB3: seedResources);
+        Behavioral.StrictModels = RhmiStrictModelsOptions.Active;
 
         Vin = vin ?? "WBA1S51080V838304";
         _cdsIdents = CdsPropertyIdents.TryLoad(out var idents)
@@ -113,6 +114,8 @@ public sealed class EtchSasStub
     public int AmRegisterAppSeen { get; private set; }
     /// <summary>Phone <c>rhmi_setData</c> void-acks (RHMI model updates — parse Partial).</summary>
     public int RhmiSetDataSeen { get; private set; }
+    public int RhmiSetDataRejected { get; private set; }
+    public string? LastRhmiError { get; private set; }
     public int RhmiSetPropertySeen { get; private set; }
     public int RhmiInitializeSeen { get; private set; }
     public int AmAddAppEventHandlerSeen { get; private set; }
@@ -249,6 +252,25 @@ public sealed class EtchSasStub
 
     private static string CertSha256Hex(ReadOnlySpan<byte> certBlob) =>
         Convert.ToHexString(SHA256.HashData(certBlob)).ToLowerInvariant();
+
+    public static byte[] BuildServiceExceptionResult(
+        uint resultTypeHash,
+        long inReplyTo,
+        long msgId,
+        int errorCode = 213,
+        string detail = "SetData was not successful.") =>
+        EtchCodec.EncodeTopStruct(
+            resultTypeHash,
+            [
+                (EtchHashes.InReplyTo, EtchCodec.EncodeIntValue(inReplyTo, forceI64: true)),
+                (EtchHashes.MessageId, EtchCodec.EncodeIntValue(msgId, forceI64: true)),
+                (EtchHashes.Result, EtchCodec.EncodeCustomStruct(
+                    EtchHashes.ServiceException,
+                    [
+                        (EtchHashes.ErrorCode, EtchCodec.EncodeIntValue(errorCode)),
+                        (EtchHashes.DetailMessage, EtchCodec.EncodeString(detail)),
+                    ])),
+            ]);
 
     public static byte[] BuildVoidResult(uint resultTypeHash, long inReplyTo, long msgId) =>
         EtchCodec.EncodeTopStruct(
@@ -693,9 +715,18 @@ public sealed class EtchSasStub
         {
             VoidAcksSent++;
             RhmiSetResourceSeen++;
-            var digest = TryExtractResourceDigest(msg) ?? MusicRhmiSpine.DescriptionMd5Hex;
-            Behavioral.Resources.MarkUploaded(digest);
-            Behavioral.NoteImages(msg, "Ressource", "resource");
+            var digest = TryExtractResourceDigest(msg);
+            if (digest is null
+                && EtchCodec.TryExtractBytesField(msg, EtchHashes.Data) is { Length: > 0 } payload)
+            {
+                digest = Convert.ToHexString(MD5.HashData(payload)).ToLowerInvariant();
+            }
+
+            var cached = digest is not null && Behavioral.Resources.NoteSetResourceCached(digest);
+            if (!cached)
+            {
+                Behavioral.NoteImages(msg, "Ressource", "resource");
+            }
             var layout = false;
             if (EtchCodec.TryExtractHandle(msg) is long resourceHandle
                 && RhmiDescription.TryExtractXml(msg, out var xml)
@@ -705,9 +736,30 @@ public sealed class EtchSasStub
                 layout = true;
             }
 
-            LastEvent = layout ? "rhmi_set_resource_ok layout" : "rhmi_set_resource_ok";
+            LastEvent = cached
+                ? "rhmi_set_resource_cached_hit"
+                : layout ? "rhmi_set_resource_ok layout" : "rhmi_set_resource_ok";
             yield return BuildVoidResult(EtchHashes.ResultRhmiSetResource, replyTo, NextMsgId());
             yield break;
+        }
+
+        if (typeHash == EtchHashes.RhmiSetData)
+        {
+            var decoded = RhmiSetDataDecoder.TryDecode(msg);
+            if (decoded is not null && Behavioral.ShouldRejectSetData(decoded))
+            {
+                RhmiSetDataRejected++;
+                LastRhmiError = decoded.IsImageIdZero
+                    ? "RHMIResourceIdentifier IMAGEID id=0"
+                    : $"modelId {decoded.ModelId} not in DESCRIPTION";
+                LastEvent = "rhmi_setdata_reject";
+                yield return BuildServiceExceptionResult(
+                    EtchHashes.ResultRhmiSetData,
+                    replyTo,
+                    NextMsgId(),
+                    detail: LastRhmiError);
+                yield break;
+            }
         }
 
         if (typeHash == EtchHashes.CdsGetPropertyAsync
@@ -990,11 +1042,11 @@ public sealed class EtchSasStub
             case "rhmi_initialize":
                 RhmiInitializeSeen++;
                 var initHandle = EtchCodec.TryExtractHandle(msg);
-                if (initHandle is long ih && Behavioral.Apps.IsMusicHandle((int)ih))
+                if (initHandle is long ih)
                 {
-                    Behavioral.NoteMusicInitialize();
+                    Behavioral.NoteRhmiInitialize((int)ih);
                 }
-                else if (initHandle is null && Behavioral.MusicHandleCreated)
+                else if (Behavioral.MusicHandleCreated)
                 {
                     Behavioral.NoteMusicInitialize();
                 }

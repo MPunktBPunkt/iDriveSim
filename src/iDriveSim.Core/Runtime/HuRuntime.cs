@@ -30,6 +30,9 @@ public sealed partial class HuRuntime
     /// <summary>Phone PNGs and JPEGs. Not part of the polled runtime state.</summary>
     public PhoneGraphicStore Graphics { get; } = new();
 
+    /// <summary>Last RHMI IMAGEDATA / screen-mirror frame for debug preview.</summary>
+    public RhmiLiveFrameStore RhmiLive { get; } = new();
+
     public HuRuntime(
         IClock clock,
         IDiagnosticEventSink diagnostics,

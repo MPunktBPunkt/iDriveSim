@@ -34,6 +34,11 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
             runtime.Graphics.Upsert(image.Id, image.Label, image.Kind, image.ContentType, image.Bytes);
         }
 
+        if (sim.LastLiveFrame is { } live)
+        {
+            runtime.RhmiLive.Publish(live.Handle, live.ModelId, live.Bytes, live.ContentType);
+        }
+
         var apps = sim.AmApps.Apps.Select(app =>
             FakeMediaSourceProvider.FromConnectedApp(
                 app.Name,

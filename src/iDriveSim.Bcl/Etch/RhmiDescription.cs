@@ -349,6 +349,37 @@ public sealed class RhmiLayoutBook
         Revision++;
     }
 
+    public bool KnowsModel(int handle, int modelId)
+    {
+        if (!_slots.TryGetValue(handle, out var slot))
+        {
+            return false;
+        }
+
+        foreach (var app in slot.Apps)
+        {
+            foreach (var state in app.States)
+            {
+                if (state.TextModel == modelId)
+                {
+                    return true;
+                }
+
+                foreach (var component in state.Components)
+                {
+                    if (component.Model == modelId
+                        || component.TextModel == modelId
+                        || component.TooltipModel == modelId)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return slot.Texts.ContainsKey(modelId) || slot.Lists.ContainsKey(modelId);
+    }
+
     public void NoteModel(int handle, int modelId, string? text, IReadOnlyList<string>? rows)
     {
         var usefulRows = rows?

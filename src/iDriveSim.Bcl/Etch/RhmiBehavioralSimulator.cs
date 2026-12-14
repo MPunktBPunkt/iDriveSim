@@ -5,6 +5,14 @@ namespace iDriveSim.Bcl.Etch;
 /// <summary>One image taken from a phone Etch message. <see cref="Id"/> is the SHA-256 prefix.</summary>
 public sealed record WireImage(string Id, string Label, string Kind, string ContentType, byte[] Bytes);
 
+/// <summary>Latest IMAGEDATA frame from screen mirror / fullscreen image model.</summary>
+public sealed record RhmiLiveFrameSnapshot(
+    int Handle,
+    int ModelId,
+    string ContentType,
+    byte[] Bytes,
+    DateTimeOffset UpdatedAt);
+
 /// <summary>
 /// Behavioral HU model for Music RHMI (Handle 23) + Music E2E planes (AV / Audio).
 /// Input → state machine → expected events / setData emissions.
@@ -20,6 +28,7 @@ public sealed class RhmiBehavioralSimulator
     private readonly HashSet<int> _modelsTouched = [];
     private readonly List<WireImage> _images = [];
     private readonly object _imageGate = new();
+    private readonly HashSet<int> _initializedHandles = [];
 
     public RhmiBehavioralSimulator(SimulatorMode mode = SimulatorMode.BehavioralSim, bool seedB3 = true)
     {
@@ -58,7 +67,13 @@ public sealed class RhmiBehavioralSimulator
     /// <summary>When set, only <see cref="RegisteredMusicHandle"/> accepts Music setData.</summary>
     public bool RequireMusicRegistration { get; set; }
 
+    /// <summary>Reject setData on unknown models after initialize (env <c>IDRIVESIM_RHMI_STRICT_MODELS</c>).</summary>
+    public bool StrictModels { get; set; }
+
     public int SetDataSeen { get; private set; }
+    public int ImageDataSeen { get; private set; }
+    public int ImageIdSeen { get; private set; }
+    public RhmiLiveFrameSnapshot? LastLiveFrame { get; private set; }
     public int SetPropertySeen { get; private set; }
 
     public IReadOnlyList<WireImage> Images
@@ -279,13 +294,31 @@ public sealed class RhmiBehavioralSimulator
     public void ForgetDisplayedContent() => Music.ClearDisplayed();
 
     public void ApplySetData(int handle, int modelId, string? value) =>
-        ApplySetData(new RhmiSetDataCall(handle, modelId, value, null));
+        ApplySetData(new RhmiSetDataCall(handle, modelId, RhmiSetDataValueKind.String, value, null));
 
     public void ApplySetData(RhmiSetDataCall call)
     {
         ArgumentNullException.ThrowIfNull(call);
         SetDataSeen++;
         _modelsTouched.Add(call.ModelId);
+
+        if (call.Kind == RhmiSetDataValueKind.ImageData && call.ImageBytes is { Length: > 0 } frame)
+        {
+            ImageDataSeen++;
+            var type = call.ImageContentType ?? "application/octet-stream";
+            LastLiveFrame = new RhmiLiveFrameSnapshot(
+                call.Handle,
+                call.ModelId,
+                type,
+                frame,
+                DateTimeOffset.UtcNow);
+            NoteImage(frame, type, $"Mirror M{call.ModelId}", "live-frame");
+        }
+        else if (call.Kind == RhmiSetDataValueKind.ImageId)
+        {
+            ImageIdSeen++;
+        }
+
         Layouts.NoteModel(call.Handle, call.ModelId, call.StringValue, call.TableRows);
         // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
         // rhmi_create, the first now-playing model still identifies the music handle.
@@ -342,6 +375,42 @@ public sealed class RhmiBehavioralSimulator
         {
             MaybeEmitNowPlayingEvents();
         }
+    }
+
+    public void NoteRhmiInitialize(int handle)
+    {
+        _initializedHandles.Add(handle);
+        if (Apps.IsMusicHandle(handle))
+        {
+            NoteMusicInitialize();
+        }
+    }
+
+    public bool IsInitialized(int handle) => _initializedHandles.Contains(handle);
+
+    public bool ShouldRejectSetData(RhmiSetDataCall call)
+    {
+        if (call.IsImageIdZero)
+        {
+            return true;
+        }
+
+        if (!StrictModels || !_initializedHandles.Contains(call.Handle))
+        {
+            return false;
+        }
+
+        if (Apps.IsMusicHandle(call.Handle) && MusicRhmiSpine.IsSpineModel(call.ModelId))
+        {
+            return false;
+        }
+
+        if (call.Kind is RhmiSetDataValueKind.ImageData or RhmiSetDataValueKind.ImageId or RhmiSetDataValueKind.TextId)
+        {
+            return false;
+        }
+
+        return !Layouts.KnowsModel(call.Handle, call.ModelId);
     }
 
     public void NoteMusicInitialize()

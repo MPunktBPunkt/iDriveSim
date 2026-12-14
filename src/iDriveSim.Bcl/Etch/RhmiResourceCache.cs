@@ -20,12 +20,16 @@ public sealed class RhmiResourceCache
     public int CheckTrue { get; private set; }
     public int CheckFalse { get; private set; }
     public int SetResourceSeen { get; private set; }
+    public int SetResourceCacheHits { get; private set; }
 
     public void SeedAvailable(string digestHex) =>
         _byDigest[Normalize(digestHex)] = RhmiResourceStatus.Available;
 
-    public void SeedMusicDescriptionFromB3() =>
+    public void SeedMusicDescriptionFromB3()
+    {
         SeedAvailable(MusicRhmiSpine.DescriptionMd5Hex);
+        SeedAvailable(MusicRhmiSpine.DescriptionSha256Hex);
+    }
 
     public RhmiResourceStatus Lookup(string? digestHex)
     {
@@ -73,6 +77,29 @@ public sealed class RhmiResourceCache
         {
             _byDigest[Normalize(digestHex)] = RhmiResourceStatus.Available;
         }
+    }
+
+    /// <summary>
+    /// AAIdrive <c>rhmi_setResourceCached</c> path: digest already on HU is a cache hit
+    /// (same semantics as <see cref="Check"/> = true). Still void-acks on wire.
+    /// </summary>
+    public bool NoteSetResourceCached(string? digestHex)
+    {
+        SetResourceSeen++;
+        if (string.IsNullOrWhiteSpace(digestHex))
+        {
+            return false;
+        }
+
+        var key = Normalize(digestHex);
+        if (Lookup(key) == RhmiResourceStatus.Available)
+        {
+            SetResourceCacheHits++;
+            return true;
+        }
+
+        _byDigest[key] = RhmiResourceStatus.Available;
+        return false;
     }
 
     private static string Normalize(string hex) =>

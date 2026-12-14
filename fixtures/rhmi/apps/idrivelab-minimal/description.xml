@@ -1,0 +1,12 @@
+<pluginApps>
+  <pluginApp id="com.idrivelab.shell" applicationType="addon">
+    <hmiStates>
+      <hmiState id="1" textModel="10">
+        <components>
+          <label id="1" model="11"/>
+          <image id="2" model="12"/>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>

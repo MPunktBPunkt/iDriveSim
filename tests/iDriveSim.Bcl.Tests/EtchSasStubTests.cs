@@ -379,9 +379,9 @@ public class EtchSasStubTests
         stub.OnEtchData(10, request);
         stub.LastEvent.Should().Be("rhmi_set_resource_ok layout");
         stub.Behavioral.Apps.Register(40, "androidautoidrive.com.audible.application");
-        stub.Behavioral.ApplySetData(new RhmiSetDataCall(40, 10, "Bibliothek", null));
+        stub.Behavioral.ApplySetData(new RhmiSetDataCall(40, 10, RhmiSetDataValueKind.String, "Bibliothek", null));
         stub.Behavioral.ApplySetData(new RhmiSetDataCall(
-            40, 20, null, null, ["Weiterhören", "Meine Bibliothek"]));
+            40, 20, RhmiSetDataValueKind.Table, null, null, ["Weiterhören", "Meine Bibliothek"]));
 
         var menu = stub.Behavioral.Layouts.Render(stub.Behavioral.Apps.GetAppId)
             .Should().ContainSingle().Subject;

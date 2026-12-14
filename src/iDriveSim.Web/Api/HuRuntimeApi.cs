@@ -89,6 +89,68 @@ public static class HuRuntimeApi
                 : Results.Bytes(graphic.Value.Bytes, graphic.Value.ContentType);
         });
 
+        api.MapGet("/rhmi/live-frame", (HuRuntime runtime) =>
+        {
+            var frame = runtime.RhmiLive.Current;
+            return frame is null
+                ? Results.Json(new { error = "no_live_frame" }, JsonOptions, statusCode: StatusCodes.Status404NotFound)
+                : Results.Json(frame, JsonOptions);
+        });
+
+        api.MapPost("/lab/inject-frame", async (HttpRequest request, HuRuntime runtime) =>
+        {
+            byte[]? bytes = null;
+            string? contentType = request.ContentType;
+            if (request.HasFormContentType)
+            {
+                var form = await request.ReadFormAsync();
+                if (form.Files.Count > 0)
+                {
+                    await using var stream = form.Files[0].OpenReadStream();
+                    using var mem = new MemoryStream();
+                    await stream.CopyToAsync(mem);
+                    bytes = mem.ToArray();
+                    contentType ??= form.Files[0].ContentType;
+                }
+
+                contentType ??= form["contentType"];
+            }
+            else
+            {
+                using var mem = new MemoryStream();
+                await request.Body.CopyToAsync(mem);
+                bytes = mem.ToArray();
+            }
+
+            if (bytes is null || bytes.Length == 0)
+            {
+                return Results.Json(
+                    new { error = "image_required", detail = "POST JPEG/PNG body or multipart file." },
+                    JsonOptions,
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            if (string.IsNullOrWhiteSpace(contentType))
+            {
+                contentType = bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8
+                    ? "image/jpeg"
+                    : "image/png";
+            }
+
+            var handle = int.TryParse(request.Query["handle"], out var h) ? h : 23;
+            var modelId = int.TryParse(request.Query["modelId"], out var m) ? m : 1;
+            runtime.RhmiLive.Publish(handle, modelId, bytes, contentType);
+            runtime.Graphics.Upsert(
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..16].ToLowerInvariant(),
+                "Injected frame",
+                "live-frame",
+                contentType,
+                bytes);
+            return Results.Json(
+                new { applied = "inject-frame", handle, modelId, bytes = bytes.Length, frame = runtime.RhmiLive.Current },
+                JsonOptions);
+        });
+
         // Demo / lab: project B3 Field AM apps + Music Now Playing into the HU preview
         // without a live phone (wire path uses the same RhmiHuProjection).
         api.MapPost("/runtime/b3-demo", (HuRuntime runtime) =>

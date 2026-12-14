@@ -13,6 +13,9 @@ let paused = false;
 let clearedAfter = null;
 let pollTimer = null;
 let lastSeenIds = new Set();
+let lastLiveFrameFetch = 0;
+const liveImg = document.getElementById("rhmi-live-img");
+const liveMeta = document.getElementById("rhmi-live-meta");
 
 function setTab(name) {
   const isHu = name === "hu";
@@ -153,6 +156,29 @@ function renderEvents(events) {
   }
 }
 
+async function refreshRhmiLiveFrame() {
+  const now = Date.now();
+  if (now - lastLiveFrameFetch < 1000 || !liveImg || !liveMeta) return;
+  lastLiveFrameFetch = now;
+  try {
+    const res = await fetch("/api/rhmi/live-frame");
+    if (res.status === 404) {
+      liveImg.hidden = true;
+      liveMeta.textContent = "Kein Frame — Telefon setData oder POST /api/lab/inject-frame";
+      return;
+    }
+    if (!res.ok) return;
+    const frame = await res.json();
+    if (!frame?.base64) return;
+    liveImg.hidden = false;
+    liveImg.src = `data:${frame.contentType || "image/jpeg"};base64,${frame.base64}`;
+    const fps = frame.framesPerSecond != null ? ` · ~${frame.framesPerSecond.toFixed(1)} Hz` : "";
+    liveMeta.textContent = `H${frame.handle ?? "?"} M${frame.modelId ?? "?"} · ${frame.byteLength} B · ${frame.width ?? "?"}×${frame.height ?? "?"}${fps}`;
+  } catch {
+    /* optional panel */
+  }
+}
+
 async function refreshDebug() {
   if (paused && noteEl.dataset.force !== "1") {
     liveEl.textContent = "○ paused";
@@ -164,6 +190,7 @@ async function refreshDebug() {
       fetch("/api/state"),
       fetch("/api/diagnostics")
     ]);
+    refreshRhmiLiveFrame();
     if (!stateRes.ok) throw new Error(`/api/state ${stateRes.status}`);
     if (!diagRes.ok) throw new Error(`/api/diagnostics ${diagRes.status}`);
     const state = await stateRes.json();

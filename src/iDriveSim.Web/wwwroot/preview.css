@@ -1032,6 +1032,14 @@ li.is-active:not(.selected) .active-mark svg {
   font-weight: 400;
 }
 
+.rhmi-live-img {
+  display: block;
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--border-muted, #2a3140);
+  background: #0a0c10;
+}
+
 .phone-graphics-grid {
   list-style: none;
   display: grid;

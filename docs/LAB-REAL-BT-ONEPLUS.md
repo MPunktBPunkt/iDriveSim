@@ -2,7 +2,7 @@
 
 Operator runbook after a successful **paired + connected + BCL** session.  
 **HU stick:** `00:1A:7D:DA:71:02` (CSR, `BMW 38304`, CoD `0x340408`) on **`root@192.168.178.108`**.  
-**Phone:** OnePlus 12 `AC:C0:48:5E:CB:20`.  
+**Phone:** OnePlus 12 `AC:C0:48:5E:CB:20` — *Reset-Handy 2026-12-13: OnePlus 7T **HD1900**, BT `48:01:C5:6A:4A:1C`, siehe [LAB-PHONE-ADB-CAPABILITIES.md](LAB-PHONE-ADB-CAPABILITIES.md).*  
 **Preview:** `http://192.168.178.187:38304/` (CT 100, **not** on `.108`).
 
 Phone ↔ HU is **RF only** (Bluetooth). The preview URL is HTTP on `.187`; pairing does not use an IP to the stick.
@@ -36,7 +36,11 @@ See also: [`DEADBEEF_ELIGIBILITY.md`](DEADBEEF_ELIGIBILITY.md), [`USB-IDENTITY.m
 
 ---
 
-## Before every phone test (host `.108`)
+## Before every phone test
+
+**Handy (OnePlus):** Lab Agent installiert (`mobile/android-lab/scripts/adb-agent-install.sh`) — iDriveLab-Karte **Lab Agent** oder `idrivesim/scripts/lab_agent_phone.sh bond-bmw`. Doku: [`LAB-AGENT-PHONE.md`](LAB-AGENT-PHONE.md).
+
+**Host (`.108`):**
 
 Run on **`root@192.168.178.108`**:
 
@@ -85,7 +89,7 @@ scp scripts/bt_host_a2dp.sh root@192.168.178.108:/opt/idrivesim/
 1. **Pairing** (once): Handy BMW **vergessen** falls nötig → nur **`00:1A:7D:DA:71:02`** koppeln → Passkey am Handy bestätigen.
 2. **Bluetooth verbunden** (Android-Einstellungen): **MyBMW/AAIdrive nicht nötig** für diesen Schritt — „Verbinden“ tippen bis **verbunden**; Host-Check:
    ```bash
-   printf 'select 00:1A:7D:DA:71:02\ninfo AC:C0:48:5E:CB:20\n' | bluetoothctl | grep Connected
+   printf 'select 00:1A:7D:DA:71:02\ninfo 48:01:C5:6A:4A:1C\n' | bluetoothctl | grep Connected
    # Connected: yes + busctl tree …/dev_AC_…/fdN
    ```
 3. **Apps:** MyBMW öffnen → Auto verbunden → **AAIdrive** öffnen.
@@ -97,7 +101,7 @@ CT 100 env (reference):
 - `IDRIVESIM_REAL_BT=1`
 - `BT_ADAPTER=00:1A:7D:DA:71:02`
 - `BT_HOST_SSH=root@192.168.178.108`
-- `IDRIVESIM_PEER_ONEPLUS=AC:C0:48:5E:CB:20`
+- `IDRIVESIM_PEER_ONEPLUS=48:01:C5:6A:4A:1C` (OnePlus 7T; **aktiv** seit 2026-12-14)
 
 ---
 

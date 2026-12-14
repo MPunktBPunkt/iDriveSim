@@ -6,6 +6,11 @@ public static class EtchHashes
     public static readonly uint SasCertificate = EtchSdbm.BmwRemoting("sas_certificate");
     public static readonly uint ResultSasCertificate = EtchSdbm.BmwRemoting("_result_sas_certificate");
     public static readonly uint SecurityException = EtchSdbm.BmwRemoting("SecurityException");
+    public static readonly uint ServiceException = EtchSdbm.BmwRemoting("ServiceException");
+    public static readonly uint ErrorCode = EtchSdbm.Hash("errorCode");
+    public static readonly uint DetailMessage = EtchSdbm.Hash("detailMessage");
+    public static readonly uint FieldId = EtchSdbm.Hash("id");
+    public static readonly uint FieldType = EtchSdbm.Hash("type");
     public static readonly uint SasLogin = EtchSdbm.BmwRemoting("sas_login");
     public static readonly uint ResultSasLogin = EtchSdbm.BmwRemoting("_result_sas_login");
     public static readonly uint SasPermission = EtchSdbm.BmwRemoting("sas_permission");
@@ -18,6 +23,11 @@ public static class EtchHashes
     public static readonly uint RhmiSetResource = EtchSdbm.BmwRemoting("rhmi_setResource");
     public static readonly uint ResultRhmiSetResource = EtchSdbm.BmwRemoting("_result_rhmi_setResource");
     public static readonly uint RhmiResourceType = EtchSdbm.BmwRemoting("RHMIResourceType");
+    public static readonly uint RhmiResourceData = EtchSdbm.BmwRemoting("RHMIResourceData");
+    public static readonly uint RhmiResourceIdentifier = EtchSdbm.BmwRemoting("RHMIResourceIdentifier");
+    public static readonly uint ResourceImageData = EtchSdbm.Hash("IMAGEDATA");
+    public static readonly uint ResourceImageId = EtchSdbm.Hash("IMAGEID");
+    public static readonly uint ResourceTextId = EtchSdbm.Hash("TEXTID");
     public static readonly uint ResourceDescription = EtchSdbm.Hash("DESCRIPTION");
     public static readonly uint ResourceTextDb = EtchSdbm.Hash("TEXTDB");
     public static readonly uint ResourceImageDb = EtchSdbm.Hash("IMAGEDB");
