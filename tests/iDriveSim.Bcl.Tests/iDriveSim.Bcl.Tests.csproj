@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\iDriveSim.Bcl\iDriveSim.Bcl.csproj" />
+    <ProjectReference Include="..\..\src\iDriveSim.Hosting\iDriveSim.Hosting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

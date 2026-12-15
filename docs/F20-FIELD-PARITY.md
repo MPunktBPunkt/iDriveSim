@@ -38,6 +38,10 @@ export IDRIVESIM_F20_MUSIC_SPINE=1
 # Wie gehabt: Field-Capabilities, Real-BT-Bridge
 export IDRIVESIM_REAL_BT=1
 # … siehe bluez-host-bridge.md
+
+# Optional: myBMW-Tunnel-Pfad (rohes Etch auf localhost, parallel zu RFCOMM)
+export IDRIVESIM_TCP_ETCH_TUNNEL=1
+# Telefon: scripts/adb-tunnel-reverse.sh
 ```
 
 CLI-Äquivalent (TCP-Lab ohne BT):

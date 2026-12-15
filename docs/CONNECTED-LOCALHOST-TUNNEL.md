@@ -75,7 +75,38 @@ Am **F20 / iDriveSim RFCOMM-Pfad** bleibt Etch logisch an BCL-**dest 4004** gebu
 
 ---
 
-## 4. Stand iDriveSim — warum Tunnel + Simulator (noch) nicht geht
+## 4. Stand iDriveSim — Tunnel (seit 15.12.2026) vs. RFCOMM
+
+### 4.1 Etch-only Listener (implementiert)
+
+Mit **`IDRIVESIM_TCP_ETCH_TUNNEL=1`** startet `iDriveSim.Web` (und jedes Host mit `AddIDriveSimCore`) einen **rohen Etch-TCP-Listener** auf dem Loopback des Research-Hosts:
+
+| Env | Default | Bedeutung |
+|-----|---------|-----------|
+| `IDRIVESIM_TCP_ETCH_TUNNEL` | aus | `1` / `true` → Listener an |
+| `IDRIVESIM_TCP_ETCH_PORTS` | `4004,4005,4006,4007,4008` | Komma-getrennt (myBMW-Scan-Reihe) |
+| `IDRIVESIM_TCP_ETCH_BIND` | `127.0.0.1` | Bind-Adresse |
+| `IDRIVESIM_TCP_ETCH_PHONE_SRC` | `10` | BCL-`phone_src` für Stub-Antworten (AAIdrive-Konvention) |
+
+Eingehende Bytes (`DEADBEEF` + Länge + Etch-Body) laufen in dieselbe **`EtchSasStub`**-Pipeline wie BCL-DATA zu **dest 4004**. **Kein BCL** auf diesem Socket — parallel zum RFCOMM-Pfad (:38306).
+
+**Telefon → Host:** MyBMW öffnet den Proxy auf dem **Handy**-Loopback. Am Desk:
+
+```bash
+export IDRIVESIM_TCP_ETCH_TUNNEL=1
+# idrivesim-web neu starten
+scripts/adb-tunnel-reverse.sh   # adb reverse tcp:4007 tcp:4007 …
+```
+
+Dann iDriveLab **myBMW-Tunnel** (Scan oder `127.0.0.1:4007`) — gleiche Etch-Semantik wie gegen OEM, SAS/RHMI gegen den Sim-Stub.
+
+`GET /health` meldet `tcpEtchTunnel` und `tcpEtchPorts`. **Hinweis:** RFCOMM und Tunnel gleichzeitig = zwei unabhängige Etch-Sessions; für Vorschau-Tests eher **entweder/oder**.
+
+**Noch nicht:** `ACTION_CAR_ACCESSORY_ATTACHED` / Intent-Port-Ankündigung (§5.2).
+
+---
+
+### 4.2 RFCOMM (unverändert)
 
 Aktueller Real-BT-Pfad ([`bluez-host-bridge.md`](bluez-host-bridge.md), [`LAB-REAL-BT-ONEPLUS.md`](LAB-REAL-BT-ONEPLUS.md)):
 
@@ -92,9 +123,12 @@ Telefon ──RFCOMM ch6──► Host RFCOMM-Brücke ──TCP :38306──► 
 | TCP **4004–8** auf dem **Handy** | **Nicht** durch iDriveSim erzeugt | **EtchProxy**-Äquivalent oder Test-Double |
 | `ACTION_CAR_ACCESSORY_ATTACHED` | **Nicht** simuliert | Intent für iDriveLab `CarAccessoryListener` |
 
-**Folge:** iDriveLab **„myBMW-Tunnel“** gegen **BMW 38304 / iDriveSim** scheitert erwartbar, weil **kein** localhost-Listener auf dem Telefon aufgebaut wird (MyBMW ist nicht „am Sim-Fahrzeug“ im Connected-Accessory-Sinn, oder der Proxy fehlt).
+**Ohne `adb reverse` + `IDRIVESIM_TCP_ETCH_TUNNEL`:** iDriveLab **„myBMW-Tunnel“** findet auf dem Handy **keinen** Listener (MyBMW-Proxy fehlt am CSR-Sim).
 
-**Empfohlen gegen iDriveSim (heute):** iDriveLab-Transport **RFCOMM direkt** — identische Etch-Semantik, voller BCL-Mitschnitt in `packets.bin` ([IDRIVELAB-SESSION-INBOX.md](IDRIVELAB-SESSION-INBOX.md)).
+**Empfohlen:**
+
+- **Voller BCL-Mitschnitt / Sim-Tuning:** iDriveLab **RFCOMM direkt** ([IDRIVELAB-SESSION-INBOX.md](IDRIVELAB-SESSION-INBOX.md)).
+- **Tunnel-Pfad testen:** §4.1 + `scripts/adb-tunnel-reverse.sh`.
 
 ---
 

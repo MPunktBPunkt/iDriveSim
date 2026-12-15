@@ -52,6 +52,8 @@ app.MapGet("/health", (IOptions<SimulatorOptions> options) => Results.Json(new
     ui = options.Value.EnableWebUi ? "preview" : "deferred",
     runtimeApi = true,
     realBt = LabBtOptions.IsRealBtEnabled,
+    tcpEtchTunnel = TcpEtchTunnelOptions.Enabled,
+    tcpEtchPorts = TcpEtchTunnelOptions.Enabled ? TcpEtchTunnelOptions.ListenPorts : null,
     port = 38304
 }));
 

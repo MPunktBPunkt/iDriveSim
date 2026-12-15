@@ -20,7 +20,7 @@ Stand: **14. Dezember 2026**
 | Music RHMI Spine | B3 Handle-23-Pfad, `checkResource`/`setResource`, Modelle **444–447**, 458, … | AAIdrive Music DESCRIPTION + `setData` |
 | HU-Vorschau Web | Text/Menü aus Music-`setData`, FIELD-Overlay „Screen Mirroring“ als **Fake-Navigation** | Echtes Mirror = **JPEG/PNG über IMAGEDATA**, Map-`VirtualDisplay` |
 | `rhmi_setData` Decode | Strings, Listen, Gauge — **kein** `RHMIResourceData(IMAGEDATA)` | Map-App / Screen-Capture-Pipeline |
-| myBMW-Tunnel | **Nicht** simuliert (nur Doku) | `127.0.0.1:4007` rohes Etch, OEM hält BT |
+| myBMW-Tunnel | **Optional** `IDRIVESIM_TCP_ETCH_TUNNEL=1` + `adb reverse` (15.12.2026) | `127.0.0.1:4007` rohes Etch, OEM hält BT |
 | iDriveLab RHMI-Shell | Sim trainiert Music; Lab bringt **minimales DESCRIPTION-XML** (P3) | Eigenes Layout + später Grafik |
 
 ---

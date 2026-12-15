@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<BlueZTransportFactory>();
         services.AddSingleton<ITransportDoctor, BlueZTransportDoctor>();
         services.AddHuRuntime();
+        services.AddHostedService<TcpEtchTunnelHostedService>();
         return services;
     }
 
