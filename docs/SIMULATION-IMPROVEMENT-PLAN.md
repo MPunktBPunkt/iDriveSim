@@ -101,7 +101,7 @@ Referenzpipeline (AAIdrive): `VirtualDisplay` → JPEG → `RaImageModel` → `r
 
 | # | Maßnahme | Nutzen |
 | --- | --- | --- |
-| P4.1 | Policy **`authorized_wire`:** PKCS#7 mit SHA/Größe aus Fixture **6774 B** → Challenge; andere → observed reject | Schließt Sim-Lücke „nur AcceptAny vs. nur reject“ |
+| P4.1 | Policy **`authorized_wire`:** PKCS#7 mit SHA/Größe aus Fixture **6774 B** → Challenge; andere → observed reject | **Erledigt 16.12.2026** — `SasAuthorizedWire`, Env `IDRIVESIM_F20_SAS_CERT_POLICY=authorized_wire` |
 | P4.2 | OEM-ähnliches **3252 B** weiter unter `observed` (Fall A) | iDriveLab lernt REJECTED ohne Auto |
 | P4.3 | Dokumentierte Matrix Env-Flags in `doctor` / `GET /api/lab-readiness` | Operator wie [RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md](RECOMMENDATION-IDRIVELAB-SIM-CONNECT.md) |
 
@@ -163,7 +163,7 @@ flowchart LR
 
 Mindestens für **iDriveLab-Entwicklung ohne F20**:
 
-- [ ] SAS: `AcceptAny` und `observed` dokumentiert wählbar; optional `authorized_wire` für Merge-Klasse.
+- [x] SAS: `AcceptAny`, `observed`, **`authorized_wire`**; optional `IDRIVESIM_ETCH_REQUIRE_SAS` / `IDRIVESIM_F20_SAS_BLOCK_RELOGIN`.
 - [ ] `rhmi_getCapabilities` byte-identisch zum Feld-Fixture (bereits Default).
 - [ ] Fremdes DESCRIPTION-XML (iDriveLab) → `initialize` + `setData` auf mindestens **einem** Text- und **einem** Bildmodell.
 - [ ] **IMAGEDATA:** injizierter JPEG erscheint in Web-Preview; Decoder-Tests grün.

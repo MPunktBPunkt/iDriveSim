@@ -33,6 +33,9 @@ Field proves HU acceptance of *authorized* live credentials.
 | `Strict` | VOID login OK only when verdict `VALID`; else `LOGIN_REJECTED` (no OK). Also rejects **expired / unparseable** certs before challenge. |
 | `IDRIVESIM_SAS_CHALLENGE_HEX` | Fixed 16-byte challenge (32 hex digits). B3 first pair: `fixtures/b3_gateb_20261121/sas/first_challenge.hex`. Default: random per stub. |
 | `IDRIVESIM_F20_SAS_CERT_POLICY=observed` | MEASURED F20 (Dec 2025): reject untrusted PKCS#7 with `_result_sas_certificate` **SecurityException** text `Certificate is invalid or expired.` (fixture `fixtures/f20_sas/`). Default `off`. |
+| `IDRIVESIM_F20_SAS_CERT_POLICY=authorized_wire` | Challenge only for F20 Kit-merge class (**6774 B** and/or SHA `b512116d…`); B3 golden wire SHA `f8523ba8…` for lab replay; other blobs → F20 rejection. |
+| `IDRIVESIM_ETCH_REQUIRE_SAS=1` | `rhmi_*` / `cds_*` / `am_*` before `sas_login` → `param handle is invalid.` (F20 tunnel-ping). Default off (tolerant lab). |
+| `IDRIVESIM_F20_SAS_BLOCK_RELOGIN=1` | Second `sas_certificate` / `sas_login` while `AUTHENTICATED` → rate-limit / reject. Default on when `observed` or `authorized_wire`. |
 | `IDRIVESIM_F20_SAS_RATE_LIMIT=1` | With **observed** (default on): second `sas_certificate` with **same** cert SHA → `Too many login attempts.` (fixture `result_sas_certificate_rate_limit_20261211`). Set `=0` to disable. |
 
 Lab workflow vs. real car: [F20-FIELD-PARITY.md](F20-FIELD-PARITY.md).

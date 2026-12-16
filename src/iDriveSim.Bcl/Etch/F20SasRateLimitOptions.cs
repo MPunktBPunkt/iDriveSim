@@ -16,7 +16,9 @@ public static class F20SasRateLimitOptions
             var raw = Environment.GetEnvironmentVariable(Env);
             if (string.IsNullOrWhiteSpace(raw))
             {
-                return F20SasCertPolicyOptions.Active == F20SasCertPolicyOptions.Policy.Observed;
+                var policy = F20SasCertPolicyOptions.Active;
+                return policy is F20SasCertPolicyOptions.Policy.Observed
+                    or F20SasCertPolicyOptions.Policy.AuthorizedWire;
             }
 
             if (raw.Equals("0", StringComparison.OrdinalIgnoreCase)

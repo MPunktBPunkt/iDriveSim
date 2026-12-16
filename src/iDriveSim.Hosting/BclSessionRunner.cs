@@ -87,7 +87,9 @@ public sealed class BclSessionRunner
             cdsProfilePath: _options.CdsProfilePath,
             f20MusicSpine: _options.F20MusicSpine,
             f20SasCertPolicy: F20SasCertPolicyOptions.Active,
-            f20SasRateLimit: F20SasRateLimitOptions.Active);
+            f20SasRateLimit: F20SasRateLimitOptions.Active,
+            requireAuthenticatedEtch: EtchRequireSasOptions.Active,
+            blockSasRelogin: F20SasReloginOptions.Active);
         etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
         var hu = new BclSessionHandler(
             BclHandshakePayload.F20Measured(),
@@ -107,6 +109,8 @@ public sealed class BclSessionRunner
             RequirePeerBclEtch = _options.RequirePeerBclEtch,
             F20MusicSpine = _options.F20MusicSpine ?? F20MusicSpineOptions.Enabled,
             F20SasCertPolicy = F20SasCertPolicyOptions.Active.ToString(),
+            EtchRequireSas = EtchRequireSasOptions.Active,
+            F20SasBlockRelogin = F20SasReloginOptions.Active,
             F20SasRateLimit = F20SasRateLimitOptions.Active,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,

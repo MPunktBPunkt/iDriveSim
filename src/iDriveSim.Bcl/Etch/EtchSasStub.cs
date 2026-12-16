@@ -39,12 +39,16 @@ public sealed class EtchSasStub
         bool loadDefaultCdsProfile = true,
         bool? f20MusicSpine = null,
         F20SasCertPolicyOptions.Policy? f20SasCertPolicy = null,
-        bool? f20SasRateLimit = null)
+        bool? f20SasRateLimit = null,
+        bool? requireAuthenticatedEtch = null,
+        bool? blockSasRelogin = null)
     {
         var spine = f20MusicSpine ?? false;
         F20MusicSpine = spine;
         F20SasCertPolicy = f20SasCertPolicy ?? F20SasCertPolicyOptions.Policy.Off;
         F20SasRateLimit = f20SasRateLimit ?? F20SasRateLimitOptions.Active;
+        RequireAuthenticatedEtch = requireAuthenticatedEtch ?? EtchRequireSasOptions.Active;
+        BlockSasRelogin = blockSasRelogin ?? F20SasReloginOptions.Active;
         if (spine && simulatorMode == SimulatorMode.LabStub)
         {
             simulatorMode = SimulatorMode.BehavioralSim;
@@ -91,6 +95,8 @@ public sealed class EtchSasStub
     public bool F20MusicSpine { get; }
     public F20SasCertPolicyOptions.Policy F20SasCertPolicy { get; }
     public bool F20SasRateLimit { get; }
+    public bool RequireAuthenticatedEtch { get; }
+    public bool BlockSasRelogin { get; }
     public SasCertificateEvaluator.Evaluation? LastCertEvaluation { get; private set; }
     private readonly HashSet<string> _rejectedCertSha256 = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, string> ActiveCapabilities => _capabilities;
@@ -509,8 +515,30 @@ public sealed class EtchSasStub
             yield break;
         }
 
+        if (RequireAuthenticatedEtch
+            && AuthState != SasAuthState.Authenticated
+            && !IsSasControlPlane(typeHash.Value)
+            && TryResolveEtchResultHash(typeHash.Value, out var gatedResult))
+        {
+            LastEvent = "etch_auth_gate";
+            yield return BuildServiceExceptionResult(
+                gatedResult,
+                replyTo,
+                NextMsgId(),
+                detail: "param handle is invalid.");
+            yield break;
+        }
+
         if (typeHash == EtchHashes.SasCertificate)
         {
+            if (BlockSasRelogin && AuthState == SasAuthState.Authenticated)
+            {
+                CertsSeen++;
+                LastEvent = "sas_certificate_relogin_blocked";
+                yield return BuildSasCertificateRateLimitPayload(replyTo, NextMsgId());
+                yield break;
+            }
+
             CertsSeen++;
             AuthState = SasAuthState.CertificateReceived;
             _lastCertBlob = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
@@ -524,21 +552,44 @@ public sealed class EtchSasStub
                 yield break;
             }
 
-            LastCertEvaluation = _lastCertBlob is { Length: > 0 } cert
-                ? SasCertificateEvaluator.Evaluate(cert)
-                : null;
-            if (LastCertEvaluation != null
-                && SasCertificateEvaluator.ShouldReject(LastCertEvaluation, F20SasCertPolicy, VerifyMode))
+            if (F20SasCertPolicy == F20SasCertPolicyOptions.Policy.AuthorizedWire)
             {
-                AuthState = SasAuthState.CertificateRejected;
-                LastEvent = $"sas_certificate_rejected verdict={LastCertEvaluation.Verdict}";
-                if (_lastCertBlob is { Length: > 0 } rejectedBlob && F20SasRateLimit)
+                if (_lastCertBlob is not { Length: > 0 } wire || !SasAuthorizedWire.Matches(wire))
                 {
-                    _rejectedCertSha256.Add(CertSha256Hex(rejectedBlob));
+                    AuthState = SasAuthState.CertificateRejected;
+                    LastCertEvaluation = _lastCertBlob is { Length: > 0 } cert
+                        ? SasCertificateEvaluator.Evaluate(cert)
+                        : new SasCertificateEvaluator.Evaluation("UNAUTHORIZED_WIRE", null, "not_field_merge_class");
+                    LastEvent = "sas_certificate_rejected unauthorized_wire";
+                    if (_lastCertBlob is { Length: > 0 } rejectedBlob && F20SasRateLimit)
+                    {
+                        _rejectedCertSha256.Add(CertSha256Hex(rejectedBlob));
+                    }
+
+                    yield return BuildSasCertificateRejectedPayload(replyTo, NextMsgId());
+                    yield break;
                 }
 
-                yield return BuildSasCertificateRejectedPayload(replyTo, NextMsgId());
-                yield break;
+                LastCertEvaluation = new SasCertificateEvaluator.Evaluation("ACCEPT", null, "authorized_wire_class");
+            }
+            else
+            {
+                LastCertEvaluation = _lastCertBlob is { Length: > 0 } cert
+                    ? SasCertificateEvaluator.Evaluate(cert)
+                    : null;
+                if (LastCertEvaluation != null
+                    && SasCertificateEvaluator.ShouldReject(LastCertEvaluation, F20SasCertPolicy, VerifyMode))
+                {
+                    AuthState = SasAuthState.CertificateRejected;
+                    LastEvent = $"sas_certificate_rejected verdict={LastCertEvaluation.Verdict}";
+                    if (_lastCertBlob is { Length: > 0 } rejectedBlob && F20SasRateLimit)
+                    {
+                        _rejectedCertSha256.Add(CertSha256Hex(rejectedBlob));
+                    }
+
+                    yield return BuildSasCertificateRejectedPayload(replyTo, NextMsgId());
+                    yield break;
+                }
             }
 
             ChallengesSent++;
@@ -550,6 +601,19 @@ public sealed class EtchSasStub
 
         if (typeHash == EtchHashes.SasLogin)
         {
+            if (BlockSasRelogin && AuthState == SasAuthState.Authenticated)
+            {
+                LoginsSeen++;
+                AuthState = SasAuthState.LoginRejected;
+                LastEvent = "sas_login_relogin_blocked";
+                yield return BuildServiceExceptionResult(
+                    EtchHashes.ResultSasLogin,
+                    replyTo,
+                    NextMsgId(),
+                    detail: "Too many login attempts.");
+                yield break;
+            }
+
             LoginsSeen++;
             AuthState = SasAuthState.LoginReceived;
             _lastLoginSig = EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
@@ -948,6 +1012,76 @@ public sealed class EtchSasStub
         }
 
         return map;
+    }
+
+    private static bool IsSasControlPlane(uint typeHash) =>
+        typeHash == EtchHashes.SasCertificate
+        || typeHash == EtchHashes.SasLogin
+        || typeHash == EtchHashes.SasLogout
+        || typeHash == EtchHashes.SasPermission;
+
+    private static bool TryResolveEtchResultHash(uint typeHash, out uint resultHash)
+    {
+        if (typeHash == EtchHashes.RhmiGetCapabilities)
+        {
+            resultHash = EtchHashes.ResultRhmiGetCapabilities;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.RhmiCheckResource)
+        {
+            resultHash = EtchHashes.ResultRhmiCheckResource;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.RhmiSetResource)
+        {
+            resultHash = EtchHashes.ResultRhmiSetResource;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.RhmiGetState)
+        {
+            resultHash = EtchHashes.ResultRhmiGetState;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.CdsGetPropertyAsync)
+        {
+            resultHash = EtchHashes.ResultCdsGetPropertyAsync;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.CdsAddPropertyChangedEventHandler)
+        {
+            resultHash = EtchHashes.ResultCdsAddPropertyChangedEventHandler;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.VerGetVersion)
+        {
+            resultHash = EtchHashes.ResultVerGetVersion;
+            return true;
+        }
+
+        if (typeHash == EtchHashes.CdsGetVersion)
+        {
+            resultHash = EtchHashes.ResultCdsGetVersion;
+            return true;
+        }
+
+        if (TryMapCreate(typeHash, out resultHash, out _))
+        {
+            return true;
+        }
+
+        if (TryMapVoid(typeHash, out resultHash, out _))
+        {
+            return true;
+        }
+
+        resultHash = 0;
+        return false;
     }
 
     private static bool TryMapCreate(uint? typeHash, out uint resultHash, out string kind)

@@ -73,7 +73,9 @@ public static class TcpEtchTunnelOptions
             cdsProfilePath: FieldCdsProfile.ResolveActivePath(),
             f20MusicSpine: f20Spine,
             f20SasCertPolicy: F20SasCertPolicyOptions.Active,
-            f20SasRateLimit: F20SasRateLimitOptions.Active);
+            f20SasRateLimit: F20SasRateLimitOptions.Active,
+            requireAuthenticatedEtch: EtchRequireSasOptions.Active,
+            blockSasRelogin: F20SasReloginOptions.Active);
         stub.Behavioral.RequireMusicRegistration = !f20Spine;
         return stub;
     }

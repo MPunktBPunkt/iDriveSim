@@ -15,6 +15,10 @@ public static class F20SasCertPolicyOptions
         Observed,
         /// <summary>Reject only unparseable or expired leaves (still issues challenge for untrusted chains).</summary>
         StrictDates,
+        /// <summary>
+        /// Issue challenge only for F20 Kit-merge wire class (6774 B / known SHA); other blobs → F20 rejection.
+        /// </summary>
+        AuthorizedWire,
     }
 
     public static Policy Active
@@ -37,6 +41,13 @@ public static class F20SasCertPolicyOptions
                 || raw.Equals("dates", StringComparison.OrdinalIgnoreCase))
             {
                 return Policy.StrictDates;
+            }
+
+            if (raw.Equals("authorized_wire", StringComparison.OrdinalIgnoreCase)
+                || raw.Equals("authorized-wire", StringComparison.OrdinalIgnoreCase)
+                || raw.Equals("authorized", StringComparison.OrdinalIgnoreCase))
+            {
+                return Policy.AuthorizedWire;
             }
 
             return Policy.Off;

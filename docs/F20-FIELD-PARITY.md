@@ -10,7 +10,7 @@ Quellen: iDriveLab-Inbox `20261211-174846` … `175625`, B3 `FIELD_B3_GATEB_2026
 
 | Verhalten | Lab-Default (AcceptAny) | F20-nah (empfohlen für SAS-Tuning) |
 |-----------|-------------------------|-------------------------------------|
-| `sas_certificate` | Immer 16-B-Challenge | Untrusted PKCS#7 → *Certificate is invalid or expired.* |
+| `sas_certificate` | Immer 16-B-Challenge | `observed`: untrusted → reject; `authorized_wire`: nur 6774-B-/SHA-Klasse → Challenge |
 | Wiederholtes identisches Cert | Wieder Challenge | *Too many login attempts.* |
 | `sas_login` | Void OK | Observe: log RSA-VERIFY; Strict: nur bei VALID |
 | RHMI Capabilities | Field B3 (~176 Keys) | Wie B3-Feld (Default in Listen-Modus) |
