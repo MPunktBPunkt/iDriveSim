@@ -53,7 +53,7 @@
       "ident": "53"
     },
     "engine.RPMSpeed": {
-      "propertyValue": "{\"RPMSpeed\":831}",
+      "propertyValue": "{\"RPMSpeed\":2450}",
       "ident": "50"
     },
     "driving.mode": {
@@ -69,8 +69,12 @@
       "ident": "110"
     },
     "driving.speedActual": {
-      "propertyValue": "{\"speedActual\":0}",
+      "propertyValue": "{\"speedActual\":72}",
       "ident": "42"
+    },
+    "driving.averageConsumption": {
+      "propertyValue": "{\"averageConsumption\":{\"averageConsumption1\":6.3,\"averageConsumption2\":6.8,\"unit\":1}}",
+      "ident": "30"
     },
     "driving.speedDisplayed": {
       "propertyValue": "{\"speedDisplayed\":0}",
@@ -97,7 +101,7 @@
       "ident": "68"
     },
     "sensors.fuel": {
-      "propertyValue": "{\"range\":187,\"reserve\":0,\"tanklevel\":11}",
+      "propertyValue": "{\"fuel\":{\"range\":412,\"reserve\":0,\"tanklevel\":58}}",
       "ident": "71"
     },
     "sensors.temperatureExterior": {
