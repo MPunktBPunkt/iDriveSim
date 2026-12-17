@@ -1,0 +1,9 @@
+{"source":"20261217-080345","origin":"f20-field","evidence":"CAR_MEASURED","kind":"report","reference":"A-2026-189 C-POST-RHMI-007; iDriveLab lab-results-20261217-f20-idrivelab-0410-cds-rhmi-tab.md §4"}
+{"method":"rhmi_create","direction":"PHONE_TO_HU"}
+{"method":"_result_rhmi_create","direction":"HU_TO_PHONE","handle":21}
+{"method":"rhmi_checkResource","direction":"PHONE_TO_HU","handle":21}
+{"method":"_result_rhmi_checkResource","direction":"HU_TO_PHONE","outcome":"miss"}
+{"method":"rhmi_setResource","direction":"PHONE_TO_HU","handle":21}
+{"method":"_result_rhmi_setResource","direction":"HU_TO_PHONE","outcome":"setResource failed."}
+{"method":"rhmi_create","direction":"PHONE_TO_HU"}
+{"method":"_result_rhmi_create","direction":"HU_TO_PHONE","outcome":"RHMI application was already connected."}

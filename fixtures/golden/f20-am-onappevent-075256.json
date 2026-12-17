@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "reviewPolicy": "manual-only",
+  "claimId": "F20-AM-002",
+  "source": "iDriveLab reference-sessions/session-20261216-075256/events.jsonl #89",
+  "redaction": "Manually reduced to field hashes, type codes and lab identifiers; no auth data, no raw packet.",
+  "method": "am_onAppEvent",
+  "typeHash": "0x40157b49",
+  "precondition": {
+    "am_addAppEventHandler": { "handle": 1, "ident": "lab.idrive.console.am" },
+    "am_registerApp": { "handle": 1, "appId": "lab.idrive.console" }
+  },
+  "fields": [
+    { "name": "_messageId", "hash": "0x6306b468", "typeCode": "0x87", "variable": true },
+    { "name": "event", "hash": "0x8367fe15", "typeCode": "0x95",
+      "enum": { "typeHash": "0x5706a82c", "member": "AM_APP_START", "memberHash": "0x49588696" },
+      "wireHex": "95865706a82c0186495886968381" },
+    { "name": "handle", "hash": "0xa29699ed", "typeCode": "tiny", "value": 1, "wireHex": "01" },
+    { "name": "appId", "hash": "0x61d33ef7", "typeCode": "0x93", "value": "lab.idrive.console",
+      "wireHex": "93126c61622e6964726976652e636f6e736f6c65" },
+    { "name": "ident", "hash": "0x4d9eccab", "typeCode": "0x93", "value": "lab.idrive.console.am",
+      "wireHex": "93156c61622e6964726976652e636f6e736f6c652e616d" }
+  ]
+}

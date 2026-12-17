@@ -1,0 +1,4335 @@
+{
+  "schema": "idrivesim-cds-profile",
+  "schemaVersion": 1,
+  "label": "f20-tunnel-20261216",
+  "origin": "f20-field",
+  "source": "iDriveLab docs/examples/cds-property-catalog.json + reference-sessions",
+  "meaningScope": "Descriptive labels based on Kit names and known fields; null if unclear. Not a verified decoding of units, payloads or enumerations.",
+  "evidenceScope": "Observed BMW session metadata; latest HU_TO_PHONE RESPONSE by UTC and seq. Constancy describes only these samples, not independent trials or a vehicle invariant.",
+  "classScope": "Catalog classes precede modeling. ERROR includes nested error fields. SENTINEL is heuristic. OPEN does not establish placeholder or unsupported status.",
+  "properties": {
+    "api.carcloud": {
+      "ident": "118",
+      "propertyValue": "{\"error\":400}",
+      "valueClass": "ERROR",
+      "meaning": "Car cloud API",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "api.startJSApp": {
+      "ident": "119",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "JavaScript application start",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "atm.atmSettings": {
+      "ident": "688",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "ATM settings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "cds.apiRegistry": {
+      "ident": "117",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "CDS API registry",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.ACCompressor": {
+      "ident": "1",
+      "propertyValue": "{\"ACCompressor\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Air conditioning compressor state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.ACMode": {
+      "ident": "3",
+      "propertyValue": "{\"ACMode\":{\"maxCool\":0,\"recirculation\":0,\"defrost\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Cooling, recirculation and defrost settings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.ACSystemTemperatures": {
+      "ident": "4",
+      "propertyValue": "{\"ACSystemTemperatures\":{\"evaporator\":2,\"heatExchanger\":46}}",
+      "valueClass": "VALUE",
+      "meaning": "Evaporator and heat exchanger temperatures",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.airConditionerCompressor": {
+      "ident": "97",
+      "propertyValue": "{\"airConditionerCompressor\":{\"actualPower\":255,\"dualMode\":3,\"actualTorque\":255}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Compressor power, mode and torque",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "climate.armRestHeating": {
+      "ident": "512",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Armrest heating",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.driverSettings": {
+      "ident": "5",
+      "propertyValue": "{\"driverSettings\":{\"desiredTemperature\":22.0,\"program\":3,\"automaticBlower\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Driver temperature, program and blower settings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.fondSettings": {
+      "ident": "506",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Rear climate settings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.passengerSettings": {
+      "ident": "6",
+      "propertyValue": "{\"passengerSettings\":{\"desiredTemperature\":22.0,\"program\":63,\"automaticBlower\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Passenger temperature, program and blower settings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.residualHeat": {
+      "ident": "7",
+      "propertyValue": "{\"residualHeat\":3}",
+      "valueClass": "VALUE",
+      "meaning": "Residual heat setting",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "climate.seatAutoClimateDR": {
+      "ident": "508",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Automatic seat climate, driver",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatAutoClimateDRR": {
+      "ident": "510",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Automatic seat climate, driver side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatAutoClimatePS": {
+      "ident": "509",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Automatic seat climate, passenger",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatAutoClimatePSR": {
+      "ident": "511",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Automatic seat climate, passenger side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatClimate": {
+      "ident": "502",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat climate",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatClimateDRR": {
+      "ident": "504",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat climate, driver side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatClimatePSR": {
+      "ident": "505",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat climate, passenger side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatClimatePassenger": {
+      "ident": "503",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Passenger seat climate",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatHeatDRR": {
+      "ident": "500",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat heating, driver side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatHeatDriver": {
+      "ident": "8",
+      "propertyValue": "{\"seatHeatDriver\":2}",
+      "valueClass": "VALUE",
+      "meaning": "Driver seat heating level",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "climate.seatHeatPSR": {
+      "ident": "501",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat heating, passenger side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "climate.seatHeatPassenger": {
+      "ident": "9",
+      "propertyValue": "{\"seatHeatPassenger\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Passenger seat heating level",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "climate.ventilation": {
+      "ident": "507",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Ventilation settings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.ambientColour": {
+      "ident": "530",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Ambient lighting colour",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.ambientLight": {
+      "ident": "529",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Ambient lighting",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.bodyTraining": {
+      "ident": "531",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Body training function",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "comfort.bodyTrainingStatus": {
+      "ident": "532",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Body training status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "comfort.scentGenerator": {
+      "ident": "528",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Cabin fragrance system",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatControlDRR": {
+      "ident": "522",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat adjustment, driver side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatControlPS": {
+      "ident": "521",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Passenger seat adjustment",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatControlPSR": {
+      "ident": "523",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat adjustment, passenger side rear",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatControlRR": {
+      "ident": "525",
+      "propertyValue": "{\"error\":400}",
+      "valueClass": "ERROR",
+      "meaning": "Right rear seat adjustment",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "comfort.seatLumbarRL": {
+      "ident": "526",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Left rear lumbar support",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatLumbarRR": {
+      "ident": "527",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Right rear lumbar support",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatMassageRL": {
+      "ident": "524",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Left rear seat massage",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "comfort.seatMemory": {
+      "ident": "533",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Seat memory",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.atmId": {
+      "ident": "558",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "ATM identifier",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "communication.call": {
+      "ident": "545",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Telephone call",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callAvailability": {
+      "ident": "555",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Calling availability",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callDuration0": {
+      "ident": "551",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call duration, slot 0",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callDuration1": {
+      "ident": "552",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call duration, slot 1",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callInfo0": {
+      "ident": "553",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call info, slot 0",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callInfo1": {
+      "ident": "554",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call info, slot 1",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callStatus0": {
+      "ident": "547",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call status, slot 0",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.callStatus1": {
+      "ident": "548",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Call status, slot 1",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "communication.contactDetail": {
+      "ident": "541",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "Contact details",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "communication.contactList": {
+      "ident": "540",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Contact list",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "communication.contactPicture": {
+      "ident": "542",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Contact image",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.contactServiceProvider": {
+      "ident": "543",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Contact service provider",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.controlCall": {
+      "ident": "544",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Call control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.controlPhone": {
+      "ident": "549",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Phone control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.currentCallInfo": {
+      "ident": "10",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Current call information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "communication.gsmSIAStatus": {
+      "ident": "556",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "GSM SIA state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "communication.infoPlus": {
+      "ident": "557",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": null,
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.lastCallInfo": {
+      "ident": "11",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Previous call information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "communication.phone": {
+      "ident": "550",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Phone information",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "communication.phoneStatus": {
+      "ident": "546",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Phone state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.convertibleTop": {
+      "ident": "12",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Convertible roof state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.cruiseControl": {
+      "ident": "13",
+      "propertyValue": "{\"cruiseControl\":{\"desiredSpeed\":30,\"status\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Cruise control set speed and state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.defrostRear": {
+      "ident": "15",
+      "propertyValue": "{\"defrostRear\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Rear window defroster state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "controls.headlights": {
+      "ident": "16",
+      "propertyValue": "{\"headlights\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Headlight state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.lights": {
+      "ident": "18",
+      "propertyValue": "{\"lights\":{\"brights\":0,\"parking\":0,\"frontFog\":0,\"rearFog\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "High beam, parking and fog light states",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.shadowingRoof": {
+      "ident": "582",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Roof shading",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "controls.startStopLEDs": {
+      "ident": "98",
+      "propertyValue": "{\"startStopLEDs\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Start/stop indicators",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.startStopStatus": {
+      "ident": "20",
+      "propertyValue": "{\"startStopStatus\":130}",
+      "valueClass": "VALUE",
+      "meaning": "Start/stop state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "controls.sunblind": {
+      "ident": "583",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Sun blind",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "controls.sunroof": {
+      "ident": "21",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "Sunroof opening, tilt and status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.sunroof2": {
+      "ident": "580",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Second sunroof",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "controls.tcProxy": {
+      "ident": "581",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": null,
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.turnSignal": {
+      "ident": "22",
+      "propertyValue": "{\"turnSignal\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Turn indicator state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.windowDriverFront": {
+      "ident": "23",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Front driver-side window position and status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.windowDriverRear": {
+      "ident": "24",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Rear driver-side window position and status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.windowPassengerFront": {
+      "ident": "25",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Front passenger-side window position and status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "controls.windowPassengerRear": {
+      "ident": "26",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Rear passenger-side window position and status",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "controls.windshieldWiper": {
+      "ident": "27",
+      "propertyValue": "{\"windshieldWiper\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Windshield wiper state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.DSCActive": {
+      "ident": "35",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Dynamic stability control activity",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "driving.FDRControl": {
+      "ident": "100",
+      "propertyValue": "{\"FDRControl\":512}",
+      "valueClass": "VALUE",
+      "meaning": "FDR control code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.SOCHoldState": {
+      "ident": "90",
+      "propertyValue": "{\"error\":400}",
+      "valueClass": "ERROR",
+      "meaning": "Charge hold state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.acceleration": {
+      "ident": "28",
+      "propertyValue": "{\"acceleration\":{\"lateral\":0.16,\"longitudinal\":0.03}}",
+      "valueClass": "VALUE",
+      "meaning": "Lateral and longitudinal acceleration",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 3,
+      "distinctValues": 3
+    },
+    "driving.acceleratorPedal": {
+      "ident": "29",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Accelerator pedal position",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.averageConsumption": {
+      "ident": "30",
+      "propertyValue": "{\"averageConsumption\":{\"averageConsumption1\":5.9,\"averageConsumption2\":6.6,\"unit\":1}}",
+      "valueClass": "VALUE",
+      "meaning": "Two average consumption readings and unit code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.averageSpeed": {
+      "ident": "31",
+      "propertyValue": "{\"averageSpeed\":{\"averageSpeed1\":52.9,\"averageSpeed2\":31.6,\"unit\":1}}",
+      "valueClass": "VALUE",
+      "meaning": "Two average speed readings and unit code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.brakeContact": {
+      "ident": "32",
+      "propertyValue": "{\"brakeContact\":23}",
+      "valueClass": "VALUE",
+      "meaning": "Brake contact state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.clutchPedal": {
+      "ident": "34",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Clutch pedal position",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.displayRangeElectricVehicle": {
+      "ident": "92",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Displayed electric range",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "driving.drivingStyle": {
+      "ident": "110",
+      "propertyValue": "{\"drivingStyle\":{\"accelerate\":0.0,\"brake\":0.0,\"shift\":0.0}}",
+      "valueClass": "VALUE",
+      "meaning": "Acceleration, braking and shifting indicators",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.ecoRange": {
+      "ident": "99",
+      "propertyValue": "{\"ecoRange\":828}",
+      "valueClass": "VALUE",
+      "meaning": "Eco range estimate",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.ecoRangeWon": {
+      "ident": "96",
+      "propertyValue": "{\"ecoRangeWon\":0.0}",
+      "valueClass": "VALUE",
+      "meaning": "Eco range gained",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.ecoTip": {
+      "ident": "36",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Economy driving advice",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "driving.electricalPowerDistribution": {
+      "ident": "91",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Electrical power distribution",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "driving.envLearning": {
+      "ident": "606",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": null,
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.gear": {
+      "ident": "37",
+      "propertyValue": "{\"gear\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Gear code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.keyNumber": {
+      "ident": "101",
+      "propertyValue": "{\"keyNumber\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Key index",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.keyPosition": {
+      "ident": "38",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Ignition key position",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.laneBoundaries": {
+      "ident": "603",
+      "propertyValue": "{\"laneBoundaries\":{}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Lane boundaries",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.laneBoundariesLoFrq": {
+      "ident": "602",
+      "propertyValue": "{\"laneBoundariesFrontLowFrq\":{}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Low-frequency front lane boundaries",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.laneChange": {
+      "ident": "604",
+      "propertyValue": "{\"laneChange\":{}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Lane change information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.mode": {
+      "ident": "45",
+      "propertyValue": "{\"mode\":3}",
+      "valueClass": "VALUE",
+      "meaning": "Driving mode code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.mode35up": {
+      "ident": "590",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "35up driving mode",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.odometer": {
+      "ident": "39",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Total distance travelled",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.orInfo": {
+      "ident": "598",
+      "propertyValue": "{\"orInfo\":15}",
+      "valueClass": "VALUE",
+      "meaning": "OR information code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.orNPITextMessage": {
+      "ident": "597",
+      "propertyValue": "{\"orNPITextMessage\":7}",
+      "valueClass": "VALUE",
+      "meaning": "OR NPI message code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.parkingBrake": {
+      "ident": "40",
+      "propertyValue": "{\"parkingBrake\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Parking brake state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.rsConfigStatus": {
+      "ident": "596",
+      "propertyValue": "{\"rsConfigStatus\":{\"CountryCodingSpeedSigns\":15,\"UnitSpeedLimit\":3}}",
+      "valueClass": "VALUE",
+      "meaning": "Speed sign coding and speed limit unit",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.shiftIndicator": {
+      "ident": "41",
+      "propertyValue": "{\"shiftIndicator\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Gear shift indicator",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.signRecognitionFrontCamera": {
+      "ident": "605",
+      "propertyValue": "\"\"",
+      "valueClass": "EMPTY",
+      "meaning": "Front camera traffic sign recognition",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "EMPTY_AS_JSON",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.sliActualSpeedLimitInfo": {
+      "ident": "601",
+      "propertyValue": "{\"sliActualSpeedLimitInfo\":{\"actualClearingSpeedLimit\":3,\"actualSpeedLimit\":255}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Current speed limit and cancellation code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.sliNextSpeedLimitRecognition": {
+      "ident": "600",
+      "propertyValue": "{\"sliNextSpeedLimitRecognition\":{\"nextClearingSpeedLimit\":3,\"nextSpeedLimit\":255}}",
+      "valueClass": "SENTINEL",
+      "meaning": "Next speed limit and cancellation code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.sliTextMessage": {
+      "ident": "599",
+      "propertyValue": "{\"sliTextMessage\":7}",
+      "valueClass": "VALUE",
+      "meaning": "Speed limit information message code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.speedActual": {
+      "ident": "42",
+      "propertyValue": "{\"speedActual\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Actual vehicle speed",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-075256": 232,
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 234,
+      "distinctValues": 110
+    },
+    "driving.speedDisplayed": {
+      "ident": "43",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Displayed vehicle speed",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "driving.steeringWheel": {
+      "ident": "44",
+      "propertyValue": "{\"steeringWheel\":{\"angle\":16.7,\"speed\":-0.0,\"error\":0}}",
+      "valueClass": "ERROR",
+      "meaning": "Steering angle, speed and error field",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "driving.trafficSignInfo1": {
+      "ident": "591",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Traffic sign information, slot 1",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.trafficSignInfo2": {
+      "ident": "592",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Traffic sign information, slot 2",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.trafficSignInfo3": {
+      "ident": "593",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Traffic sign information, slot 3",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.trafficSignInfo4": {
+      "ident": "594",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Traffic sign information, slot 4",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "driving.trafficSignInfoVisibility": {
+      "ident": "595",
+      "propertyValue": "{\"trafficSignInfoVisibility\":3}",
+      "valueClass": "VALUE",
+      "meaning": "Traffic sign information visibility",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "engine.RPMSpeed": {
+      "ident": "50",
+      "propertyValue": "{\"RPMSpeed\":830}",
+      "valueClass": "VALUE",
+      "meaning": "Engine speed in revolutions per minute",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "engine.consumption": {
+      "ident": "46",
+      "propertyValue": "{\"consumption\":39769}",
+      "valueClass": "VALUE",
+      "meaning": "Engine consumption reading",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 2
+    },
+    "engine.electricVehicleMode": {
+      "ident": "89",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Electric vehicle mode",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "engine.info": {
+      "ident": "47",
+      "propertyValue": "{\"info\":{\"numberOfGears\":6,\"numberOfCylinders\":4,\"fuelType\":6,\"gearboxType\":0,\"displacement\":2000}}",
+      "valueClass": "VALUE",
+      "meaning": "Engine and transmission specifications",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "engine.rangeCalc": {
+      "ident": "88",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Calculated remaining range",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "engine.status": {
+      "ident": "51",
+      "propertyValue": "{\"status\":2}",
+      "valueClass": "VALUE",
+      "meaning": "Engine state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "engine.temperature": {
+      "ident": "52",
+      "propertyValue": "{\"temperature\":{\"engine\":80,\"oil\":86}}",
+      "valueClass": "VALUE",
+      "meaning": "Engine and oil temperatures",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "engine.torque": {
+      "ident": "53",
+      "propertyValue": "{\"torque\":-1}",
+      "valueClass": "SENTINEL",
+      "meaning": "Engine torque",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 2
+    },
+    "entertainment.descriptionCurrentSource": {
+      "ident": "620",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Current media source description",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.blurayMemory": {
+      "ident": "660",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Blu-ray memory",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.chapterList": {
+      "ident": "652",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.drive: Chapter list",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.colorButtonColorList": {
+      "ident": "658",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Button colours",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.controlCurrentSource": {
+      "ident": "656",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.drive: Current source control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.drive.controlPlayback": {
+      "ident": "650",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.drive: Playback control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.drive.coverArt": {
+      "ident": "646",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Cover image",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.language": {
+      "ident": "654",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.drive: Language selection",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.mediabrowsing": {
+      "ident": "661",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Media browsing",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.pipSuppress": {
+      "ident": "659",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Picture-in-picture suppression",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.playList": {
+      "ident": "648",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.drive: Playlist",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.drive.random": {
+      "ident": "657",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Shuffle mode",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.statusCurrentSource": {
+      "ident": "647",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.drive: Current source state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.statusMetaInfo": {
+      "ident": "651",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Media metadata",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.statusPlayback": {
+      "ident": "649",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Playback state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.subtitle": {
+      "ident": "653",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.drive: Subtitle selection",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.drive.videoAngle": {
+      "ident": "655",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.drive: Video angle",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "entertainment.md.browsingCapabilities": {
+      "ident": "644",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.md: Browsing capabilities",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 9
+      },
+      "sampleInstants": 4,
+      "distinctValues": 6
+    },
+    "entertainment.md.controlPlayback": {
+      "ident": "640",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.md: Playback control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.md.coverArt": {
+      "ident": "636",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.md: Cover image",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 10
+      },
+      "sampleInstants": 5,
+      "distinctValues": 6
+    },
+    "entertainment.md.mediabrowsing": {
+      "ident": "638",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.md: Media browsing",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.md.playList": {
+      "ident": "642",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.md: Playlist",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.md.playingCapabilities": {
+      "ident": "645",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.md: Playback capabilities",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 9
+      },
+      "sampleInstants": 2,
+      "distinctValues": 6
+    },
+    "entertainment.md.random": {
+      "ident": "643",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.md: Shuffle mode",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 8
+      },
+      "sampleInstants": 1,
+      "distinctValues": 6
+    },
+    "entertainment.md.statusCurrentSource": {
+      "ident": "637",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.md: Current source state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 9
+      },
+      "sampleInstants": 1,
+      "distinctValues": 6
+    },
+    "entertainment.md.statusMetaInfo": {
+      "ident": "641",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.md: Media metadata",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 9
+      },
+      "sampleInstants": 1,
+      "distinctValues": 6
+    },
+    "entertainment.md.statusPlayback": {
+      "ident": "639",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.md: Playback state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 8
+      },
+      "sampleInstants": 1,
+      "distinctValues": 6
+    },
+    "entertainment.mediabrowsing": {
+      "ident": "623",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment: Media browsing",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.multimedia": {
+      "ident": "54",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Multimedia information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.radioFrequency": {
+      "ident": "55",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Radio tuning frequency",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.radioStation": {
+      "ident": "56",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Radio station",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.rhmi.coverArt": {
+      "ident": "633",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.rhmi: Cover image",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.rhmi.providerLogo": {
+      "ident": "634",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.rhmi: Provider logo",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.rhmi.statusCurrentSource": {
+      "ident": "632",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.rhmi: Current source state",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.rhmi.statusMetaInfo": {
+      "ident": "635",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.rhmi: Media metadata",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.statusAllowedSources": {
+      "ident": "622",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Permitted media sources",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.statusAvailableSources": {
+      "ident": "621",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Available media sources",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.coverArt": {
+      "ident": "629",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.tuner: Cover image",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.epgEvent": {
+      "ident": "630",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.tuner: Programme guide event",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.info": {
+      "ident": "627",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.tuner: Source information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.playList": {
+      "ident": "628",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.tuner: Playlist",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.tuner.signalQuality": {
+      "ident": "631",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.tuner: Signal quality",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.statusCurrentSource": {
+      "ident": "624",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.tuner: Current source state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.statusMetaInfo": {
+      "ident": "626",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.tuner: Media metadata",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.tuner.statusPlayback": {
+      "ident": "625",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.tuner: Playback state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.video.controlCurrentSource": {
+      "ident": "668",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.video: Current source control",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.video.epgEvent": {
+      "ident": "669",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.video: Programme guide event",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 6
+      },
+      "sampleInstants": 1,
+      "distinctValues": 2
+    },
+    "entertainment.video.language": {
+      "ident": "667",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.video: Language selection",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 4,
+      "distinctValues": 3
+    },
+    "entertainment.video.playList": {
+      "ident": "664",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "entertainment.video: Playlist",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "entertainment.video.signalQuality": {
+      "ident": "670",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.video: Signal quality",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 6
+      },
+      "sampleInstants": 4,
+      "distinctValues": 3
+    },
+    "entertainment.video.stationScan": {
+      "ident": "672",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.video: Station search",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "entertainment.video.statusCurrentSource": {
+      "ident": "662",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.video: Current source state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 1,
+      "distinctValues": 3
+    },
+    "entertainment.video.statusMetaInfo": {
+      "ident": "665",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.video: Media metadata",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 2,
+      "distinctValues": 2
+    },
+    "entertainment.video.statusPlayback": {
+      "ident": "663",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.video: Playback state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 1,
+      "distinctValues": 2
+    },
+    "entertainment.video.subtitle": {
+      "ident": "666",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": "entertainment.video: Subtitle selection",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 5
+      },
+      "sampleInstants": 1,
+      "distinctValues": 3
+    },
+    "entertainment.video.teletext": {
+      "ident": "671",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "entertainment.video: Teletext",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "hmi.displayControl": {
+      "ident": "682",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Display control",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 2
+    },
+    "hmi.graphicalContext": {
+      "ident": "114",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Current graphical user interface context",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 4
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "hmi.httpTransfer": {
+      "ident": "683",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "HTTP transfer information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "hmi.iDrive": {
+      "ident": "95",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "iDrive controller information",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "hmi.seeAllInfo": {
+      "ident": "685",
+      "propertyValue": "\"\"",
+      "valueClass": "EMPTY",
+      "meaning": null,
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "EMPTY_AS_JSON",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "hmi.spellerInput": {
+      "ident": "681",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Text entry via speller",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "hmi.statistic": {
+      "ident": "684",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "HMI statistics",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "hmi.tts": {
+      "ident": "113",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Speech synthesis",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "hmi.videolock": {
+      "ident": "680",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Video lock state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "mmi.rseAccess": {
+      "ident": "686",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Rear seat entertainment access",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.GPSExtendedInfo": {
+      "ident": "61",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Extended positioning information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.GPSPosition": {
+      "ident": "62",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "Satellite positioning fix",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.currentPositionCountry": {
+      "ident": "704",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Current country",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.currentPositionDetailedInfo": {
+      "ident": "57",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Current position details",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.finalDestination": {
+      "ident": "59",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Final destination",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "navigation.finalDestinationDetailedInfo": {
+      "ident": "60",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Final destination details",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.getCABUrl": {
+      "ident": "705",
+      "propertyValue": "{\"redacted\":true}",
+      "valueClass": "VALUE",
+      "meaning": "CAB URL request",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.guidanceStatus": {
+      "ident": "63",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Route guidance state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.infoToFinalDestination": {
+      "ident": "102",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Route information to final destination",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.infoToNextDestination": {
+      "ident": "65",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Route information to next destination",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.mapFeature": {
+      "ident": "701",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Map feature information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.naviguidanceinfo": {
+      "ident": "718",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Route guidance information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.nextDestination": {
+      "ident": "66",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Next destination",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "navigation.nextDestinationDetailedInfo": {
+      "ident": "67",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Next destination details",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.onlineAppInformation": {
+      "ident": "716",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Online application information",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "navigation.onlineStartUseCase.CountryInformation": {
+      "ident": "712",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Online country information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.IntermodalInformation": {
+      "ident": "709",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Intermodal travel information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.IntermodalRouteChange": {
+      "ident": "710",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Intermodal route change",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.IntermodalRouteInfo": {
+      "ident": "711",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Intermodal route information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.OnlineSearch": {
+      "ident": "708",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Online search",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.POIEnrichment": {
+      "ident": "706",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Additional point of interest data",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.PictureOnDestination": {
+      "ident": "707",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Destination image",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.RouteInfoUploadBrowser": {
+      "ident": "713",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Route information upload browser",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.onlineStartUseCase.TripChoiceHMI": {
+      "ident": "714",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Trip selection interface",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.poiCategorySearch": {
+      "ident": "717",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Point of interest category search",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.requestJourneys": {
+      "ident": "715",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Journey request",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.routeElapsedInfo": {
+      "ident": "112",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Elapsed route information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.showDestination": {
+      "ident": "703",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Destination display",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.triplist": {
+      "ident": "702",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Trip list",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation.units": {
+      "ident": "103",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Navigation unit settings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "navigation_GPSRawData": {
+      "ident": "700",
+      "propertyValue": "{\"error\":400}",
+      "valueClass": "ERROR",
+      "meaning": "Raw positioning information",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "rhmi.lumValues": {
+      "ident": "687",
+      "propertyValue": "{}",
+      "valueClass": "SENTINEL",
+      "meaning": null,
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "SYNTHETIC_REDACTED",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.PDCRangeFront": {
+      "ident": "72",
+      "propertyValue": "{\"PDCRangeFront\":{\"outLeft\":254,\"left\":254,\"middleLeft\":254,\"middleRight\":254,\"right\":254,\"outRight\":254}}",
+      "valueClass": "VALUE",
+      "meaning": "Front parking sensor readings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.PDCRangeFront2": {
+      "ident": "115",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Additional front parking sensor readings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "sensors.PDCRangeRear": {
+      "ident": "73",
+      "propertyValue": "{\"PDCRangeRear\":{\"outLeft\":254,\"left\":149,\"middleLeft\":131,\"middleRight\":132,\"right\":132,\"outRight\":254}}",
+      "valueClass": "VALUE",
+      "meaning": "Rear parking sensor readings",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.PDCRangeRear2": {
+      "ident": "116",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Additional rear parking sensor readings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "sensors.PDCStatus": {
+      "ident": "74",
+      "propertyValue": "{\"PDCStatus\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Parking distance control state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.SOCBatteryHybrid": {
+      "ident": "93",
+      "propertyValue": "{\"SOCBatteryHybrid\":255.0}",
+      "valueClass": "SENTINEL",
+      "meaning": "Hybrid battery state of charge",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.battery": {
+      "ident": "68",
+      "propertyValue": "{\"battery\":41}",
+      "valueClass": "VALUE",
+      "meaning": "Battery reading",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.batteryTemp": {
+      "ident": "94",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Battery temperature",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "sensors.childSafetyLock": {
+      "ident": "731",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Child safety lock state",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "sensors.doors": {
+      "ident": "70",
+      "propertyValue": "{\"doors\":{\"driver\":0,\"passenger\":0,\"driverRear\":0,\"passengerRear\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Door states by side and row",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.fuel": {
+      "ident": "71",
+      "propertyValue": "{\"fuel\":{\"range\":742,\"reserve\":0,\"tanklevel\":45}}",
+      "valueClass": "VALUE",
+      "meaning": "Remaining range, reserve and tank level",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.lid": {
+      "ident": "104",
+      "propertyValue": "{\"lid\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Lid state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.seatOccupiedDriver": {
+      "ident": "105",
+      "propertyValue": "{\"seatOccupiedDriver\":4}",
+      "valueClass": "VALUE",
+      "meaning": "Driver seat occupancy code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.seatOccupiedPassenger": {
+      "ident": "76",
+      "propertyValue": "{\"seatOccupiedPassenger\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Passenger seat occupancy code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.seatOccupiedRearLeft": {
+      "ident": "106",
+      "propertyValue": "{\"seatOccupiedRearLeft\":4}",
+      "valueClass": "VALUE",
+      "meaning": "Left rear seat occupancy code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.seatOccupiedRearRight": {
+      "ident": "107",
+      "propertyValue": "{\"seatOccupiedRearRight\":4}",
+      "valueClass": "VALUE",
+      "meaning": "Right rear seat occupancy code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.seatbelt": {
+      "ident": "77",
+      "propertyValue": "{\"seatbelt\":{\"driverFront\":0,\"passengerFront\":0,\"driverRear\":0,\"passengerRear\":0,\"centerRear\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Seat belt states by seat",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.temperatureExterior": {
+      "ident": "78",
+      "propertyValue": "{\"temperatureExterior\":0.0}",
+      "valueClass": "VALUE",
+      "meaning": "Outside temperature",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "DIFFERENT_VALUES_OBSERVED",
+      "responseCounts": {
+        "session-20261216-075256": 5,
+        "session-20261216-080626": 3
+      },
+      "sampleInstants": 5,
+      "distinctValues": 4
+    },
+    "sensors.temperatureInterior": {
+      "ident": "79",
+      "propertyValue": "{\"temperatureInterior\":13.2}",
+      "valueClass": "VALUE",
+      "meaning": "Cabin temperature",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "sensors.tirePressureWarning": {
+      "ident": "730",
+      "propertyValue": "{\"tirePressureWarning\":{\"status\":0}}",
+      "valueClass": "VALUE",
+      "meaning": "Tyre pressure warning state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "sensors.trunk": {
+      "ident": "81",
+      "propertyValue": "{\"trunk\":0}",
+      "valueClass": "VALUE",
+      "meaning": "Trunk state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "specialvehicle.menucontrol": {
+      "ident": "725",
+      "propertyValue": "{\"error\":401}",
+      "valueClass": "ERROR",
+      "meaning": "Special vehicle menu control",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 2
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "vehicle.country": {
+      "ident": "82",
+      "propertyValue": "{\"country\":3}",
+      "valueClass": "VALUE",
+      "meaning": "Vehicle country setting code",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-075256": 3,
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 3,
+      "distinctValues": 1
+    },
+    "vehicle.dayNightChangeOver": {
+      "ident": "740",
+      "propertyValue": "{\"dayNightChangeOver\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Day/night switching state",
+      "sourceSession": "session-20261216-080626",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "ONE_INSTANT_ONLY",
+      "responseCounts": {
+        "session-20261216-080626": 1
+      },
+      "sampleInstants": 1,
+      "distinctValues": 1
+    },
+    "vehicle.fasStatus": {
+      "ident": "746",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": null,
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.fastCharging": {
+      "ident": "748",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Fast charging state",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.interactionDetection": {
+      "ident": "741",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "User interaction detection",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.language": {
+      "ident": "83",
+      "propertyValue": "{\"language\":1}",
+      "valueClass": "VALUE",
+      "meaning": "Vehicle language setting code",
+      "sourceSession": "session-20261216-075256",
+      "origin": "f20-field",
+      "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.4 / core probe",
+      "evidence": "OBSERVED_RESPONSE",
+      "modeling": "OBSERVED_SNAPSHOT",
+      "constancy": "UNCHANGED_IN_SAMPLE",
+      "responseCounts": {
+        "session-20261216-075256": 3
+      },
+      "sampleInstants": 2,
+      "distinctValues": 1
+    },
+    "vehicle.partType": {
+      "ident": "747",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Part type code",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.partialNetworkRequest": {
+      "ident": "743",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Partial network request",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.powerStateHeadUnit": {
+      "ident": "742",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Head unit power state",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.statePWF": {
+      "ident": "744",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": null,
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.systemTime": {
+      "ident": "108",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "System clock",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.time": {
+      "ident": "109",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Vehicle clock",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.type": {
+      "ident": "84",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Vehicle type code",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.unitSpeed": {
+      "ident": "85",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Speed unit code",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.units": {
+      "ident": "86",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Unit settings",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    },
+    "vehicle.userTimeZone": {
+      "ident": "745",
+      "propertyValue": "{}",
+      "valueClass": "OPEN",
+      "meaning": "Configured time zone",
+      "sourceSession": null,
+      "origin": "desk",
+      "sourceContext": "Kit catalog / no observed RESPONSE",
+      "evidence": "CATALOG_ONLY",
+      "modeling": "SYNTHETIC_OPEN",
+      "constancy": "UNOBSERVED",
+      "responseCounts": {},
+      "sampleInstants": 0,
+      "distinctValues": 0
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "profile": "f20-field",
+  "reviewPolicy": "manual-only",
+  "claims": [
+    {
+      "claimId": "F20-BT-001", "area": "Bluetooth/RFCOMM",
+      "claim": "Connected-SPP auf Kanal 6; Kanal 10 als Alternative beobachtet.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "technology-audit",
+      "sourceSession": ["FIELD_B1_FROM_A6", "FIELD_P0_HOLD"],
+      "auditReference": "esp32-bt-analyzer-f20-connected-2026-11-17 #3",
+      "observedValue": [6, 10], "scope": "F20 Classic, keine Aussage zum Auslöser der Kanalwahl",
+      "generalization": "UNKNOWN", "implementation": "bt_host_rfcomm_bridge.rfcomm_listeners",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["ListenerTests.test_optional_listener_is_independent_from_profile_manager"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-17", "supersedes": [], "relatedClaims": ["F20-BT-002"]
+    },
+    {
+      "claimId": "F20-BT-002", "area": "RFCOMM/MTU",
+      "claim": "Richtungsabhängige RFCOMM-Größen sind keine BCL-Grenzen.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "technology-audit",
+      "sourceSession": ["FIELD_RHMI_BROWSE"], "auditReference": "esp32-bt-analyzer-f20-connected-2026-11-17 #4",
+      "observedValue": {"huToPhone": 667, "phoneToHu": 666}, "scope": "F20; Aushandlung der Laborbrücke ungeprüft",
+      "generalization": "UNKNOWN", "implementation": null, "implementationStatus": "NOT_IMPLEMENTED",
+      "regressionTests": [], "contradictingEvidence": [], "lastVerified": "2026-11-17",
+      "supersedes": [], "relatedClaims": ["F20-BCL-002"]
+    },
+    {
+      "claimId": "F20-BCL-001", "area": "BCL",
+      "claim": "BCL-Handschlag und Etch-Dienst über RFCOMM.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "technology-audit",
+      "sourceSession": ["FIELD_P0_HOLD"], "auditReference": "esp32-bt-analyzer-f20-connected-2026-11-17 #5",
+      "observedValue": {"version":5,"instance":14,"buffer":16384,"etchDestination":4004},
+      "scope": "RFCOMM, nicht TCP", "generalization": "UNKNOWN", "implementation": "BclSessionHandler",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["BclFramerTests.Session_handler_answers_init_with_handshake"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-17", "supersedes": [], "relatedClaims": ["F20-ETCH-001"]
+    },
+    {
+      "claimId": "F20-BCL-002", "area": "BCL/Fragmentierung",
+      "claim": "Größtes beobachtetes HU-DATA-Payload; Verwendung als Segmentgröße ist ein Modell.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "technology-audit",
+      "sourceSession": ["FIELD_B3_GATEB_20261121T112446Z"], "auditReference": "EVID-B3-BCL-FRAG-4000-5306",
+      "observedValue": {"huMaxObserved":5306,"phoneFragment":4000}, "scope": "B3, kein Protokolllimit",
+      "generalization": "UNKNOWN", "implementation": "BclSessionHandler.FieldEtchChunkSize",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["FieldProfileTests.Bcl_segments_outbound_etch_only_and_preserves_pair_and_bytes"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-21", "supersedes": [], "relatedClaims": ["F20-CAPS-001"]
+    },
+    {
+      "claimId": "F20-ETCH-001", "area": "Etch/Tunnel",
+      "claim": "Rohes Etch ohne BCL im lokalen myBMW-Tunnel.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab",
+      "sourceSession": ["20261216-075256","20261216-080626"], "auditReference": "A-2026-187",
+      "observedValue": {"port":4007,"bcl":false}, "scope": "myBMW-Tunnel, kein exklusiver Port",
+      "generalization": "UNKNOWN", "implementation": "TcpEtchTunnelConnection.RunAsync",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["TcpEtchTunnelTests.Tunnel_stream_returns_capabilities_after_cert_and_login"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-SAS-001"]
+    },
+    {
+      "claimId": "F20-ETCH-002", "area": "Etch/MessageId",
+      "claim": "Große, aufsteigende Antwort-IDs; Startwert synthetisch, keine Uhrzeit abgeleitet.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256"],
+      "auditReference": "events.jsonl #38–87", "observedValue": {"bits":64,"increment":1},
+      "scope": "Antworten im betrachteten Ausschnitt", "generalization": "UNKNOWN",
+      "implementation": "EtchSasStub.NextMsgId", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.B3_hit_but_unknown_upload_never_populates_cache_or_initializes_failed_handle"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-ETCH-001"]
+    },
+    {
+      "claimId": "F20-SAS-001", "area": "Authentication/SAS",
+      "claim": "Challenge und erfolgreiche Anmeldung in den beiden Referenzsessions.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab",
+      "sourceSession": ["20261216-075256","20261216-080626"], "auditReference": "A-2026-186 / A-2026-189",
+      "observedValue": ["sas_certificate","challenge16","sas_login","accepted"],
+      "scope": "Nur Nachrichtenform und Reihenfolge; kein Nachweis für die Vertrauensprüfung",
+      "generalization": "UNKNOWN", "implementation": "EtchSasStub.HandleMessage",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["GoldenTraceTests.Field_contract"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-ETCH-001"]
+    },
+    {
+      "claimId": "F20-AM-001", "area": "AM",
+      "claim": "Registrierung erfolgreich trotz fehlgeschlagenem RHMI-Upload; späterer App-Start.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab",
+      "sourceSession": ["20261216-075256","20261216-080626"], "auditReference": "A-2026-189 / events.jsonl #78–89; 080626 nur Registrierung",
+      "observedValue": ["am_create","am_addAppEventHandler","am_registerApp","am_onAppEvent"],
+      "scope": "App-Auswahl in 075256, keine automatische Auslösung nach fester Wartezeit",
+      "generalization": "UNKNOWN", "implementation": "EtchSasStub.TryCreateAppStart",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["GoldenTraceTests.Field_contract","SessionDiagnosticsTests.Registration_and_start_continue_after_resource_rejection"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-RHMI-001"]
+    },
+    {
+      "claimId": "F20-AM-002", "area": "AM/App-Start",
+      "claim": "am_onAppEvent beim Anwählen: fünf Felder mit Handle, Kennung, App-ID und AM_APP_START.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256"],
+      "auditReference": "events.jsonl #89 / fixtures/golden/f20-am-onappevent-075256.json",
+      "observedValue": {"fields":["_messageId","event","handle","appId","ident"],"handle":1,"event":"AM_APP_START"},
+      "scope": "Ein App-Start, Lab-App; die Bildschirmreaktion des F20 danach ist nicht gemessen (UNKNOWN)",
+      "generalization": "UNKNOWN", "implementation": "EtchSasStub.TryCreateAppStart",
+      "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["AppStartTests.Field_am_onAppEvent_matches_recorded_fields","AppStartTests.Web_selection_sends_am_onAppEvent_on_the_tunnel_stream"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-17", "supersedes": [], "relatedClaims": ["F20-AM-001"]
+    },
+    {
+      "claimId": "F20-HANDLE-001", "area": "AM/RHMI/CDS",
+      "claim": "Erste Handles in zwei Aufzeichnungen; weitere Nummerierung ist modelliert.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab",
+      "sourceSession": ["20261216-075256","20261216-080626"], "auditReference": "events.jsonl #50/80/81 und #56/715/722",
+      "observedValue": {"am":1,"rhmi":21,"cds":[6,9]}, "scope": "jeweils erster Aufruf, nicht über Neustarts belegt",
+      "generalization": "UNKNOWN", "implementation": "HandleAllocator.TryAllocate",
+      "implementationStatus": "IMPLEMENTED", "regressionTests": ["GoldenTraceTests.Field_contract","FieldProfileTests.Sequence_overrides_are_per_connection_and_do_not_change_defaults"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-AM-001","F20-CDS-001"]
+    },
+    {
+      "claimId": "F20-RHMI-001", "area": "RHMI",
+      "claim": "Lab- und Minimal-DESCRIPTION wurden abgelehnt.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab",
+      "sourceSession": ["20261216-075256","20261216-080626","20261217-080345"],
+      "auditReference": "C-POST-RHMI-005/007", "observedValue": {"bytes":[4063,930],"error":"setResource failed."},
+      "scope": "Nur diese beiden DESCRIPTIONs; 080345 nur Feldbericht", "generalization": "UNKNOWN",
+      "implementation": "EtchSasStub.HandleMessage", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["GoldenTraceTests.Field_contract"], "contradictingEvidence": [],
+      "lastVerified": "2026-12-17", "supersedes": [], "relatedClaims": ["F20-RHMI-002","F20-RHMI-003"]
+    },
+    {
+      "claimId": "F20-RHMI-002", "area": "RHMI/Cache",
+      "claim": "B3 meldet Cache-Treffer, keine Uploads. Nur die Musik-DESCRIPTION ist im Fixture identifiziert.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveSim",
+      "sourceSession": ["FIELD_B3_GATEB_20261121T112446Z"], "auditReference": "fixtures/b3_gateb_20261121/expected/resource_checks.json",
+      "observedValue": {"checkTrue":11,"setResource":0}, "scope": "B3, kein Nachweis einer Upload-Erlaubnis",
+      "generalization": "UNKNOWN", "implementation": "RhmiResourcePolicy.Check", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.B3_hit_but_unknown_upload_never_populates_cache_or_initializes_failed_handle"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-21", "supersedes": [], "relatedClaims": ["F20-RHMI-003"]
+    },
+    {
+      "claimId": "F20-RHMI-003", "area": "RHMI/Modellregel",
+      "claim": "Der Simulator lehnt nicht zugeordnete Uploads konservativ ab.",
+      "evidenceClass": "INFERENCE", "sourceProject": "iDriveSim", "sourceSession": ["20261217-080345"],
+      "auditReference": "C-POST-RHMI-007", "observedValue": null,
+      "scope": "Simulationsregel, keine Aussage zur internen Autorisierung der HU", "generalization": "UNKNOWN",
+      "implementation": "RhmiResourcePolicy.AcceptUpload", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.B3_hit_but_unknown_upload_never_populates_cache_or_initializes_failed_handle"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-17", "supersedes": [], "relatedClaims": ["F20-RHMI-001","F20-RHMI-002"]
+    },
+    {
+      "claimId": "F20-RHMI-004", "area": "RHMI/Lifecycle",
+      "claim": "Erneutes Create nach abgelehnter Ressource meldet bereits verbundene App.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261217-080345"],
+      "auditReference": "C-POST-RHMI-007 / Feldbericht §4", "observedValue": "RHMI application was already connected.",
+      "scope": "Wiederholung innerhalb derselben Verbindung, nur Bericht", "generalization": "UNKNOWN",
+      "implementation": "HandleAllocator.TryAllocate", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.Duplicate_applies_to_same_app_and_connection_only"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-17", "supersedes": [], "relatedClaims": ["F20-RHMI-001"]
+    },
+    {
+      "claimId": "F20-RHMI-005", "area": "RHMI/Initialize",
+      "claim": "Initialize-Fehler nach Upload-Fehler; genaue Ursache offen.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261215-174135"],
+      "auditReference": "A-2026-189 / lab-results-20261215-f20-authenticated-audit.md", "observedValue": 204,
+      "scope": "0.4.1, Bericht", "generalization": "UNKNOWN",
+      "implementation": "EtchSasStub.HandleMessage", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.B3_hit_but_unknown_upload_never_populates_cache_or_initializes_failed_handle"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-15", "supersedes": [], "relatedClaims": ["F20-RHMI-001"]
+    },
+    {
+      "claimId": "F20-EVENT-001", "area": "Events",
+      "claim": "RHMI-HMI-Callback im AAIdrive-Lauf beobachtet.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261214-150421"],
+      "auditReference": "lab-results-20261214-f20-vehicle-aaidrive-idrivelab.md", "observedValue": "rhmi_onHmiEvent",
+      "scope": "Music-Widgets; kein vollständiger Payload-Vertrag", "generalization": "UNKNOWN",
+      "implementation": null, "implementationStatus": "NOT_IMPLEMENTED", "regressionTests": [],
+      "contradictingEvidence": [], "lastVerified": "2026-12-14", "supersedes": [], "relatedClaims": ["F20-AM-001"]
+    },
+    {
+      "claimId": "F20-CAPS-001", "area": "Capabilities",
+      "claim": "B3-Fähigkeiten der Headunit.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveSim", "sourceSession": ["FIELD_B3_GATEB_20261121T112446Z"],
+      "auditReference": "fixtures/b3_gateb_20261121/rhmi/field_capabilities.json",
+      "observedValue": {"keys":176,"bytes":5306,"display":"800x480","type":"BMW ID6L","vehicle":"F20"},
+      "scope": "B3, nicht aus leerem iDriveLab-Capabilities-Export", "generalization": "UNKNOWN",
+      "implementation": "FieldCapabilities.TryBuildWireReply", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["FieldProfileTests.Profile_instances_have_separate_state_and_never_merge_lab_snapshots"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-21", "supersedes": [], "relatedClaims": ["F20-BCL-002"]
+    },
+    {
+      "claimId": "F20-CDS-001", "area": "CDS",
+      "claim": "Vereinigung der Namen mit RESPONSE, einschließlich Fehlerobjekten.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256","20261216-080626"],
+      "auditReference": "docs/examples/reference-sessions / DEVELOPER-CDS-PROPERTY-REFERENCE.md",
+      "observedValue": {"properties":180,"callbacks":711,"VALUE":117,"ERROR":36,"SENTINEL":25,"EMPTY":2},
+      "scope": "Letzte Klasse pro Name, keine Zusage für andere Sitzungen", "generalization": "UNKNOWN",
+      "implementation": "CdsFieldProfile", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["GoldenTraceTests.Field_contract","CoverageTests.Write_field_coverage"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-CDS-002","F20-CDS-003"]
+    },
+    {
+      "claimId": "F20-CDS-002", "area": "CDS/OPEN",
+      "claim": "Keine RESPONSE in den beiden Aufzeichnungen; synthetische Antworten sind nicht verifiziert.",
+      "evidenceClass": "UNKNOWN", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256","20261216-080626"],
+      "auditReference": "docs/examples/cds-property-catalog.json", "observedValue": null,
+      "scope": "84 offene Kit-Einträge, keine Aussage zur Unterstützung", "generalization": "UNKNOWN",
+      "implementation": "CdsFieldProfile", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["CoverageTests.Write_field_coverage"], "contradictingEvidence": [],
+      "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-CDS-001"]
+    },
+    {
+      "claimId": "F20-CDS-003", "area": "CDS/Replay",
+      "claim": "Geschwindigkeit enthält 110 verschiedene beobachtete Werte über die Referenzaufnahmen.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256","20261216-080626"],
+      "auditReference": "reference-sessions/*/cds.jsonl", "observedValue": {"property":"driving.speedActual","distinct":110},
+      "scope": "Keine abgeleiteten Fahrgrößen, Aufnahmen getrennt abspielen", "generalization": "UNKNOWN",
+      "implementation": "CdsReplay", "implementationStatus": "IMPLEMENTED", "regressionTests": ["CdsReplayTests.Measured_timeline","ReplayTests.test_only_reviewed_tracks_and_relative_offsets"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-CDS-001"]
+    },
+    {
+      "claimId": "F20-WD-001", "area": "Watchdog",
+      "claim": "Watchdog-Kanal und Median der Umlaufzeit.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "technology-audit", "sourceSession": ["FIELD_P0_HOLD"],
+      "auditReference": "esp32-bt-analyzer-f20-connected-2026-11-17 #6", "observedValue": {"port":5001,"rttMedianMs":159.5},
+      "scope": "End-to-End, kein HU-Timeout", "generalization": "UNKNOWN",
+      "implementation": "LatencyModel.EchoDelay", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["TimingTests.Delays_are_opt_in_and_only_apply_to_observed_methods"],
+      "contradictingEvidence": [], "lastVerified": "2026-11-17", "supersedes": [], "relatedClaims": ["F20-WD-002"]
+    },
+    {
+      "claimId": "F20-WD-002", "area": "Watchdog/Timeout",
+      "claim": "Das HU-Timeout ist ungeklärt; Client-Timer sind kein Fahrzeugbeleg.",
+      "evidenceClass": "UNKNOWN", "sourceProject": "technology-audit", "sourceSession": [],
+      "auditReference": "EVID-BCLRF-2026-11-12-004", "observedValue": null,
+      "scope": "HU-Seite, nicht BclCarLink", "generalization": "UNKNOWN",
+      "implementation": null, "implementationStatus": "NOT_IMPLEMENTED", "regressionTests": [],
+      "contradictingEvidence": [], "lastVerified": "2026-11-17", "supersedes": [], "relatedClaims": ["F20-WD-001"]
+    },
+    {
+      "claimId": "F20-TIME-001", "area": "Timing",
+      "claim": "Einzelsamples eindeutig zugeordneter Tunnelantworten.",
+      "evidenceClass": "CAR_MEASURED", "sourceProject": "iDriveLab", "sourceSession": ["20261216-075256"],
+      "auditReference": "events.jsonl #36–87", "observedValue": {"amRegisterMs":113.368,"rhmiSetResourceMs":94.816},
+      "scope": "End-to-End, keine Verteilung der HU-Verarbeitungszeit", "generalization": "UNKNOWN",
+      "implementation": "LatencyModel.TunnelDelay", "implementationStatus": "IMPLEMENTED",
+      "regressionTests": ["TimingTests.Delays_are_opt_in_and_only_apply_to_observed_methods"],
+      "contradictingEvidence": [], "lastVerified": "2026-12-16", "supersedes": [], "relatedClaims": ["F20-ETCH-001"]
+    }
+  ]
+}
