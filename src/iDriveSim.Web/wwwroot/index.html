@@ -93,6 +93,16 @@
             <p class="muted" id="rhmi-live-meta">Kein Frame — Telefon setData oder POST /api/lab/inject-frame</p>
           </article>
 
+          <article class="debug-card debug-card-wide" id="rhmi-preview">
+            <h2>RHMI-Vorschau <span class="muted" id="rhmi-preview-status"></span></h2>
+            <div class="debug-toolbar">
+              <select id="rhmi-preview-state" aria-label="Zustand"></select>
+              <button type="button" id="rhmi-preview-png" class="debug-btn">PNG exportieren</button>
+            </div>
+            <canvas id="rhmi-preview-canvas" width="800" height="480" style="max-width:100%;height:auto"></canvas>
+            <p class="muted">Modell aus empfangener DESCRIPTION und setData. 800×480 und Bildgrößen sind belegt, Layout, Schrift und Farben des F20 nicht. Unbekannte Texte erscheinen als Text-ID (#…).</p>
+          </article>
+
           <article class="debug-card debug-card-wide phone-graphics" id="phone-graphics" hidden>
             <h2>Grafiken vom Telefon <span class="muted" id="phone-graphics-count"></span></h2>
             <ul class="phone-graphics-grid" id="phone-graphics-grid"></ul>
@@ -159,5 +169,6 @@
   <script src="/preview.js?v=20261210-youtube-title" type="module"></script>
   <script src="/debug.js?v=20261211-bt-hw" type="module"></script>
   <script src="/capture.js?v=20261209" type="module"></script>
+  <script src="/rhmi-preview.js?v=20261217" type="module"></script>
 </body>
 </html>

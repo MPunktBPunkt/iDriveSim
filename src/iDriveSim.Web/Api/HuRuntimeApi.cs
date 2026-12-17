@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using iDriveSim.Core.Diagnostics;
+using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
 using iDriveSim.Core.Runtime;
 using iDriveSim.Hosting;
@@ -95,6 +96,68 @@ public static class HuRuntimeApi
             return frame is null
                 ? Results.Json(new { error = "no_live_frame" }, JsonOptions, statusCode: StatusCodes.Status404NotFound)
                 : Results.Json(frame, JsonOptions);
+        });
+
+        // Model for the schematic 800x480 preview. Structure only: no raw bytes, no idents or handles.
+        api.MapGet("/rhmi/preview-model", (HuRuntime runtime) =>
+        {
+            var apps = runtime.RhmiPreview.Apps;
+            return Results.Json(
+                new
+                {
+                    display = new { width = 800, height = 480, claim = "F20-CAPS-001" },
+                    layoutEvidence = "INFERENCE",
+                    // DESCRIPTION and setData come from the phone, not from the vehicle.
+                    evidence = new
+                    {
+                        structure = new { evidence = "PHONE_INPUT", source = "rhmi_setResource DESCRIPTION" },
+                        texts = new { evidence = "PHONE_INPUT", source = "rhmi_setData" },
+                        geometry = new { evidence = "CAR_MEASURED", claim = "F20-CAPS-001" },
+                        layout = new { evidence = "MODEL", note = "Anordnung und Darstellung vom Simulator, nicht gemessen" },
+                        rejection = new { evidence = "SIM_RULE", claim = "F20-RHMI-003" }
+                    },
+                    knownSizes = new
+                    {
+                        icon = new[] { 48, 48 },
+                        cover = new[] { 320, 320 },
+                        playlist = new[] { 65, 51 }
+                    },
+                    status = apps.Count == 0 ? "none"
+                        : apps.All(app => app.Status == RhmiPreviewStore.Rejected) ? RhmiPreviewStore.Rejected
+                        : RhmiPreviewStore.Accepted,
+                    claims = new
+                    {
+                        rejected = new[] { "F20-RHMI-001", "F20-RHMI-003" },
+                        registration = "F20-AM-001",
+                        appStart = "F20-AM-002"
+                    },
+                    registered = (runtime.State.Media.PhoneSession?.Apps ?? []).Select(app => new
+                    {
+                        appId = app.Id,
+                        label = app.Label,
+                        iconUrl = app.Icon.StartsWith("/api/phone-graphics/", StringComparison.Ordinal) ? app.Icon : null
+                    }),
+                    graphics = runtime.Graphics.List().Select(graphic => new
+                    {
+                        graphic.Id,
+                        graphic.Kind,
+                        graphic.ContentType,
+                        graphic.Width,
+                        graphic.Height
+                    }),
+                    // Only the simulator rule is known here; field rejections cover two other DESCRIPTIONs (F20-RHMI-001).
+                    apps = apps.Select(app => new
+                    {
+                        app.AppId,
+                        app.ApplicationType,
+                        app.Status,
+                        rejection = app.Status == RhmiPreviewStore.Rejected
+                            ? new { evidence = "SIM_RULE", claim = "F20-RHMI-003" }
+                            : null,
+                        app.States
+                    })
+                },
+                JsonOptions);
         });
 
         api.MapPost("/lab/inject-frame", async (HttpRequest request, HuRuntime runtime) =>
