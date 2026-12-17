@@ -33,6 +33,9 @@ public sealed partial class HuRuntime
     /// <summary>Last RHMI IMAGEDATA / screen-mirror frame for debug preview.</summary>
     public RhmiLiveFrameStore RhmiLive { get; } = new();
 
+    /// <summary>Received RHMI layouts for the model preview, rejected ones included.</summary>
+    public RhmiPreviewStore RhmiPreview { get; } = new();
+
     public HuRuntime(
         IClock clock,
         IDiagnosticEventSink diagnostics,
@@ -145,9 +148,10 @@ public sealed partial class HuRuntime
                     _openedPhoneAppLabel ?? "App",
                     ConnectedAppShellScreenProjector.PhoneAppNav,
                     "phone.app.now",
-                    EvidenceMetadata.Fact(
+                    EvidenceMetadata.Inference(
                         "am_onAppEvent AM_APP_START",
-                        "Phone app shell; RHMI description stays on the phone")),
+                        0.5,
+                        "Preview shell; the F20 screen after an app start is not measured (F20-AM-002)")),
                 ScreenIds.BluetoothConnecting => BluetoothConnectingScreenProjector.Project(_state),
                 ScreenIds.BluetoothNewDeviceHint => NewDeviceDisconnectHintScreenProjector.Project(_state),
                 ScreenIds.MediaDevices => ManageDevicesScreenProjector.Project(_state),
@@ -1594,7 +1598,7 @@ public sealed partial class HuRuntime
             stateAfter: screenId,
             trigger: action.ToString(),
             reason: sent
-                ? $"am_onAppEvent AM_APP_START {label}"
+                ? $"am_onAppEvent AM_APP_START {label}; Folgebildschirm ist Vorschau, F20-Reaktion nicht gemessen"
                 : $"App-Ansicht ohne AM-Client ({label})",
             payloadSummary: id,
             implementation: sent ? ImplementationStatus.Implemented : ImplementationStatus.Partial);

@@ -434,9 +434,14 @@ public sealed partial class HuRuntime
         }
 
         _pinnedSourceId = null;
-        var selected = SpotifyNowPlayingScreenProjector.NavNowPlaying;
-        var focus = 2;
-        SelectToolbarRow(ref selected, ref focus);
+        // Older phone sessions supply model 458 rows without a structured toolbar.
+        // Use the phone's own title/list in that case, not a synthetic Spotify page.
+        var plainList = music.MenuRows is { Count: > 0 }
+            && _state.Media.PhoneSession?.Menus is not { Count: > 0 };
+        var screen = plainList ? ScreenIds.PhoneMusic : ScreenIds.SpotifyNowPlaying;
+        var selected = plainList ? PhoneMusicScreenProjector.TrackId : SpotifyNowPlayingScreenProjector.NavNowPlaying;
+        var focus = plainList ? 1 : 2;
+        if (!plainList) SelectToolbarRow(ref selected, ref focus);
         _state = _state with
         {
             Media = _state.Media with
@@ -446,7 +451,7 @@ public sealed partial class HuRuntime
             },
             Navigation = _state.Navigation with
             {
-                CurrentScreenId = ScreenIds.SpotifyNowPlaying,
+                CurrentScreenId = screen,
                 Stack = stack,
                 SelectedItemId = selected,
                 FocusIndex = focus,
@@ -455,9 +460,9 @@ public sealed partial class HuRuntime
         };
         Publish("navigation-transition", "runtime", DiagnosticSeverity.Info,
             stateBefore: ScreenIds.MediaSources,
-            stateAfter: ScreenIds.SpotifyNowPlaying,
+            stateAfter: screen,
             trigger: action.ToString(),
-            reason: "Handy-Musik → Spotify-Menü mit Cover",
+            reason: plainList ? "Handy-Musik → Titelliste" : "Handy-Musik → Spotify-Menü mit Cover",
             payloadSummary: music.TrackTitle,
             implementation: ImplementationStatus.Implemented);
         return true;
