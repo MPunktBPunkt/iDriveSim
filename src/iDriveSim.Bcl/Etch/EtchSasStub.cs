@@ -16,10 +16,15 @@ public sealed class EtchSasStub
     private readonly byte[] _challenge;
     private readonly IReadOnlyDictionary<string, string> _capabilities;
     private readonly IReadOnlyDictionary<string, string> _cdsIdents;
+    private readonly RhmiResourcePolicy _resources;
+    private readonly HashSet<(ushort Source, int Handle)> _failedUploads = [];
+    private readonly HashSet<(ushort Source, int Handle, string Property, string Ident)> _subscriptions = [];
     private byte[]? _lastCertBlob;
     private byte[]? _lastLoginSig;
-    private int _msgSeq = 200;
-    private int _nextHandle = 10;
+    private long _msgSeq;
+    private readonly HandleAllocator _handles;
+    private readonly SessionProgress _progress = new();
+    private readonly CdsReplay? _replay;
     private volatile AvClient? _avClient;
     private readonly object _amGate = new();
     private readonly Dictionary<ushort, AmEndpoint> _amEndpoints = new();
@@ -41,8 +46,29 @@ public sealed class EtchSasStub
         F20SasCertPolicyOptions.Policy? f20SasCertPolicy = null,
         bool? f20SasRateLimit = null,
         bool? requireAuthenticatedEtch = null,
-        bool? blockSasRelogin = null)
+        bool? blockSasRelogin = null,
+        bool fieldProfile = false,
+        LatencyModel? timing = null,
+        string? replaySession = null,
+        TimeProvider? replayClock = null,
+        FieldSequenceStarts? sequenceStarts = null)
     {
+        Timing = timing ?? new LatencyModel();
+        if (replaySession != null)
+        {
+            if (!fieldProfile || Timing.CdsPushMs != 0)
+                throw new ArgumentException("CDS replay requires f20-field without synthetic CDS push.");
+            _replay = new CdsReplay(replaySession, replayClock ?? TimeProvider.System);
+        }
+        FieldProfile = fieldProfile;
+        var starts = sequenceStarts ?? FieldSequenceStarts.ObservedProfile;
+        if (fieldProfile && (starts.Am is <= 0 or int.MaxValue || starts.Rhmi is <= 0 or int.MaxValue ||
+            starts.Cds is <= 0 or int.MaxValue || starts.MessageId is <= 0 or long.MaxValue))
+            throw new ArgumentOutOfRangeException(nameof(sequenceStarts));
+        _handles = new HandleAllocator(fieldProfile, starts);
+        // NextMsgId increments before returning the first value. No epoch assumption.
+        _msgSeq = fieldProfile ? starts.MessageId - 1 : 200;
+        if (fieldProfile) vin = "REDACTED";
         var spine = f20MusicSpine ?? false;
         F20MusicSpine = spine;
         F20SasCertPolicy = f20SasCertPolicy ?? F20SasCertPolicyOptions.Policy.Off;
@@ -78,14 +104,20 @@ public sealed class EtchSasStub
             mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
             seedB3: seedResources);
         Behavioral.StrictModels = RhmiStrictModelsOptions.Active;
+        _resources = new RhmiResourcePolicy(fieldProfile ? RhmiResourceMode.F20Field
+            : capabilitiesSource == RhmiCapabilitiesSource.LabStub ? RhmiResourceMode.AcceptAll
+            : RhmiResourceMode.B3CacheHit, Behavioral.Resources);
 
         Vin = vin ?? "WBA1S51080V838304";
         _cdsIdents = CdsPropertyIdents.TryLoad(out var idents)
             ? idents
             : new Dictionary<string, string>(StringComparer.Ordinal);
-        CdsValues = BuildCdsValues(Vin, cdsProfilePath, loadDefaultCdsProfile);
+        CdsValues = fieldProfile ? CdsFieldProfile.CreateSnapshot()
+            : BuildCdsValues(Vin, cdsProfilePath, loadDefaultCdsProfile);
     }
 
+    public bool FieldProfile { get; }
+    public LatencyModel Timing { get; }
     public string Vin { get; }
     public IDictionary<string, string> CdsValues { get; }
     public SasVerifyMode VerifyMode { get; }
@@ -103,6 +135,11 @@ public sealed class EtchSasStub
     /// <summary>RHMI/AM/Music behavioural model (Handle 23 spine + resource cache).</summary>
     public RhmiBehavioralSimulator Behavioral { get; }
     public SasAuthState AuthState { get; private set; } = SasAuthState.AuthIdle;
+    public SessionDiagnostics TunnelDiagnostics() => Diagnostics(null, null);
+    internal SessionDiagnostics Diagnostics(BclSessionState? bcl, WatchdogPhase? watchdog)
+    {
+        lock (_amGate) return _progress.Snapshot(AuthState, bcl, watchdog);
+    }
     public int RhmiCheckResourceTrue { get; private set; }
     public int RhmiCheckResourceFalse { get; private set; }
     public int RhmiSetResourceSeen { get; private set; }
@@ -191,9 +228,25 @@ public sealed class EtchSasStub
             return Array.Empty<byte[]>();
         }
 
+        _progress.Open(phoneSrc);
         OpensSeen++;
         LastEvent = $"etch_open_silent src={phoneSrc}";
         return Array.Empty<byte[]>();
+    }
+
+    public void OnEtchClose(ushort phoneSrc)
+    {
+        _channels.Remove(phoneSrc);
+        _handles.Close(phoneSrc);
+        _failedUploads.RemoveWhere(entry => entry.Source == phoneSrc);
+        _subscriptions.RemoveWhere(entry => entry.Source == phoneSrc);
+        _replay?.Close(phoneSrc);
+        lock (_amGate)
+        {
+            _progress.Close(phoneSrc);
+            _amEndpoints.Remove(phoneSrc);
+            _amApps.RemoveAll(app => app.Src == phoneSrc);
+        }
     }
 
     public IReadOnlyList<byte[]> OnEtchData(ushort phoneSrc, ReadOnlySpan<byte> payload)
@@ -212,6 +265,7 @@ public sealed class EtchSasStub
         var replies = new List<byte[]>();
         foreach (var msg in ch.Feed(payload))
         {
+            _progress.Ready(phoneSrc);
             replies.AddRange(HandleMessage(msg, phoneSrc));
         }
 
@@ -481,6 +535,7 @@ public sealed class EtchSasStub
             handle = endpoint.Handle;
             ident = endpoint.Ident;
             wireAppId = app.WireAppId;
+            _progress.Am(phoneSrc, AmPhase.START_SENT);
         }
 
         etchBody = BuildAppEvent(handle, ident, wireAppId, NextMsgId());
@@ -677,16 +732,29 @@ public sealed class EtchSasStub
 
         if (TryMapCreate(typeHash, out var createResult, out var createKind))
         {
-            var handle = _nextHandle++;
+            var appId = createKind == "rhmi" ? EtchCodec.TryExtractStringField(msg, EtchHashes.FieldId) : null;
+            if (!_handles.TryAllocate(createKind, phoneSrc, appId, out var handle))
+            {
+                _progress.Rhmi(phoneSrc, RhmiPhase.ALREADY_CONNECTED);
+                LastEvent = "rhmi_already_connected";
+                LastRhmiError = "RHMI application was already connected.";
+                yield return BuildServiceExceptionResult(createResult, replyTo, NextMsgId(), 0, LastRhmiError);
+                yield break;
+            }
             HandlesCreated++;
             switch (createKind)
             {
                 case "am":
+                    lock (_amGate) _progress.Am(phoneSrc, AmPhase.CREATED);
                     AmCreateSeen++;
                     RememberAmCreate(phoneSrc, handle);
                     break;
                 case "rhmi":
+                    _progress.Rhmi(phoneSrc, RhmiPhase.CREATED);
                     RhmiCreateSeen++;
+                    break;
+                case "cds":
+                    _progress.Cds(phoneSrc, CdsPhase.CREATED);
                     break;
                 case "av":
                     Behavioral.OnAvCreate(handle);
@@ -696,7 +764,6 @@ public sealed class EtchSasStub
 
             if (createKind == "rhmi")
             {
-                var appId = EtchCodec.TryExtractStringField(msg, EtchSdbm.Hash("id"));
                 if (string.IsNullOrEmpty(appId)
                     || !appId.Contains("androidautoidrive", StringComparison.Ordinal))
                 {
@@ -736,30 +803,11 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.RhmiCheckResource)
         {
             var digest = TryExtractResourceDigest(msg);
-            // AAIdrive registers Spotify/YouTube only after checkResource returns.
-            // A miss on TEXTDB, IMAGEDB or the seeded music DESCRIPTION starts an
-            // upload that stalls am_registerApp on this RFCOMM link. An unknown
-            // DESCRIPTION is the one miss we want: the phone then uploads that layout.
             var asksForDescription = ContainsHash(msg, EtchHashes.RhmiResourceType)
                 && ContainsHash(msg, EtchHashes.ResourceDescription);
-            if (digest is not null
-                && CapabilitiesSource != RhmiCapabilitiesSource.LabStub
-                && !asksForDescription)
-            {
-                Behavioral.Resources.SeedAvailable(digest);
-            }
-
-            // No digest: seeded Music DESCRIPTION when available.
-            // LabStub without seed stays false.
-            string? probe = digest;
-            if (probe is null
-                && Behavioral.Resources.Lookup(MusicRhmiSpine.DescriptionMd5Hex)
-                   == RhmiResourceStatus.Available)
-            {
-                probe = MusicRhmiSpine.DescriptionMd5Hex;
-            }
-
-            var hit = Behavioral.Resources.Check(probe);
+            var hit = _resources.Check(digest, asksForDescription);
+            _progress.Rhmi(phoneSrc, hit ? RhmiPhase.CACHE_HIT : RhmiPhase.CACHE_MISS,
+                FieldProfile && hit ? "F20-RHMI-002" : null);
             if (hit)
             {
                 RhmiCheckResourceTrue++;
@@ -777,15 +825,34 @@ public sealed class EtchSasStub
 
         if (typeHash == EtchHashes.RhmiSetResource)
         {
-            VoidAcksSent++;
             RhmiSetResourceSeen++;
             var digest = TryExtractResourceDigest(msg);
-            if (digest is null
+            if ((FieldProfile || digest is null)
                 && EtchCodec.TryExtractBytesField(msg, EtchHashes.Data) is { Length: > 0 } payload)
             {
                 digest = Convert.ToHexString(MD5.HashData(payload)).ToLowerInvariant();
             }
 
+            var target = (phoneSrc, (int)(EtchCodec.TryExtractHandle(msg) ?? -1));
+            if (!_resources.AcceptUpload(digest))
+            {
+                _progress.Rhmi(phoneSrc, RhmiPhase.RESOURCE_REJECTED, FieldProfile ? "F20-RHMI-003" : null);
+                _failedUploads.Add(target);
+                if (target.Item2 >= 0
+                    && RhmiDescription.TryExtractXml(msg, out var rejectedXml)
+                    && RhmiDescription.TryParse(rejectedXml, out var rejectedApps))
+                {
+                    Behavioral.Layouts.RememberRejected(target.Item2, rejectedApps);
+                }
+                LastEvent = "rhmi_set_resource_rejected";
+                LastRhmiError = "setResource failed.";
+                yield return BuildServiceExceptionResult(EtchHashes.ResultRhmiSetResource,
+                    replyTo, NextMsgId(), errorCode: 0, detail: LastRhmiError);
+                yield break;
+            }
+            _failedUploads.Remove(target);
+            _progress.Rhmi(phoneSrc, RhmiPhase.RESOURCE_ACCEPTED);
+            VoidAcksSent++;
             var cached = digest is not null && Behavioral.Resources.NoteSetResourceCached(digest);
             if (!cached)
             {
@@ -829,7 +896,7 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.CdsGetPropertyAsync
             || typeHash == EtchHashes.CdsAddPropertyChangedEventHandler)
         {
-            foreach (var pkt in HandleCds(msg, typeHash.Value, replyTo))
+            foreach (var pkt in HandleCds(msg, typeHash.Value, replyTo, phoneSrc))
             {
                 yield return pkt;
             }
@@ -837,8 +904,29 @@ public sealed class EtchSasStub
             yield break;
         }
 
+        // Session 174135: initialize after a failed upload. The precise HU trigger is unknown.
+        if (FieldProfile && typeHash == EtchHashes.RhmiInitialize
+            && EtchCodec.TryExtractHandle(msg) is long initHandle
+            && _failedUploads.Contains((phoneSrc, (int)initHandle)))
+        {
+            RhmiInitializeSeen++;
+            _progress.Rhmi(phoneSrc, RhmiPhase.INITIALIZE_ERROR_204);
+            LastEvent = "rhmi_initialize_rejected";
+            LastRhmiError = "Could not initialize application. Error: 204";
+            yield return BuildServiceExceptionResult(EtchHashes.ResultRhmiInitialize,
+                replyTo, NextMsgId(), 204, LastRhmiError);
+            yield break;
+        }
+
         if (TryMapVoid(typeHash, out var voidResult, out var voidName))
         {
+            if (FieldProfile && typeHash == EtchHashes.SasLogout)
+            {
+                _subscriptions.Clear();
+                _replay?.Close();
+                lock (_amGate) _progress.Logout();
+                AuthState = SasAuthState.AuthIdle;
+            }
             VoidAcksSent++;
             NoteVoidMethod(voidName, msg, phoneSrc);
             yield return BuildVoidResult(voidResult, replyTo, NextMsgId());
@@ -911,7 +999,33 @@ public sealed class EtchSasStub
         }
     }
 
-    private IEnumerable<byte[]> HandleCds(byte[] msg, uint typeHash, long replyTo)
+    // The timer only wakes the writer; sample times come from the monotonic replay clock.
+    public PeriodicTimer? CreateCdsTimer() => _replay == null
+        ? Timing.CreatePushTimer() : new PeriodicTimer(TimeSpan.FromMilliseconds(10));
+
+    // Called by the connection's single writer, never concurrently with OnEtchData.
+    public IEnumerable<(ushort Source, byte[] Body)> CdsTick()
+    {
+        if (RequireAuthenticatedEtch && AuthState != SasAuthState.Authenticated) yield break;
+        if (_replay != null)
+        {
+            foreach (var (target, json) in _replay.Due())
+            {
+                CdsEventsSent++;
+                yield return (target.Source, BuildCdsPropertyEvent(target.Handle, target.Property, json,
+                    target.Ident, NextMsgId()));
+            }
+            yield break;
+        }
+        foreach (var (src, handle, property, ident) in _subscriptions)
+        {
+            if (!CdsValues.TryGetValue(property, out var value)) continue;
+            CdsEventsSent++;
+            yield return (src, BuildCdsPropertyEvent(handle, property, value, ident, NextMsgId()));
+        }
+    }
+
+    private IEnumerable<byte[]> HandleCds(byte[] msg, uint typeHash, long replyTo, ushort phoneSrc)
     {
         var resultHash = typeHash == EtchHashes.CdsGetPropertyAsync
             ? EtchHashes.ResultCdsGetPropertyAsync
@@ -928,6 +1042,11 @@ public sealed class EtchSasStub
 
         if (!CdsValues.TryGetValue(prop, out var valueJson))
         {
+            if (FieldProfile)
+            {
+                LastEvent = "cds_outside_field_catalog";
+                yield break;
+            }
             var leaf = prop.Contains('.') ? prop[(prop.LastIndexOf('.') + 1)..] : prop;
             valueJson = JsonSerializer.Serialize(new Dictionary<string, int> { [leaf] = 0 });
         }
@@ -942,6 +1061,24 @@ public sealed class EtchSasStub
         }
 
         var handle = (int)(EtchCodec.TryExtractHandle(msg) ?? 10);
+        _progress.Cds(phoneSrc, CdsPhase.ACTIVE);
+        if (_replay?.Contains(prop) == true)
+        {
+            if (typeHash == EtchHashes.CdsAddPropertyChangedEventHandler)
+            {
+                _replay.Subscribe(new(phoneSrc, handle, prop, ident));
+                LastEvent = "cds_replay_subscribed";
+                yield break;
+            }
+            if (_replay.Read(prop) is not { } sample)
+            {
+                LastEvent = "cds_replay_no_sample_yet";
+                yield break;
+            }
+            valueJson = sample;
+        }
+        if (Timing.CdsPushMs > 0 && typeHash == EtchHashes.CdsAddPropertyChangedEventHandler)
+            _subscriptions.Add((phoneSrc, handle, prop, ident));
         CdsEventsSent++;
         LastEvent = $"cds_property_tx {prop} ident={ident}";
         yield return BuildCdsPropertyEvent(handle, prop, valueJson, ident, NextMsgId());
@@ -949,6 +1086,8 @@ public sealed class EtchSasStub
 
     private string ResolveCdsIdent(string propertyName)
     {
+        if (FieldProfile)
+            return CdsFieldProfile.TryGet(propertyName, out var fieldIdent, out _) ? fieldIdent : "0";
         if (FieldCdsProfile.TryLoadActive(out var profile)
             && profile.TryGetValue(propertyName, out var entry)
             && !string.IsNullOrEmpty(entry.Ident))
@@ -1107,6 +1246,7 @@ public sealed class EtchSasStub
         switch (voidName)
         {
             case "am_registerApp":
+                lock (_amGate) _progress.Am(phoneSrc, AmPhase.REGISTERED);
                 AmRegisterAppSeen++;
                 var app = AmRegisterAppDecoder.TryDecode(msg);
                 if (app is not null)
@@ -1174,6 +1314,7 @@ public sealed class EtchSasStub
                 NoteLayoutProperty(msg);
                 break;
             case "rhmi_initialize":
+                _progress.Rhmi(phoneSrc, RhmiPhase.INITIALIZED);
                 RhmiInitializeSeen++;
                 var initHandle = EtchCodec.TryExtractHandle(msg);
                 if (initHandle is long ih)
@@ -1187,6 +1328,7 @@ public sealed class EtchSasStub
 
                 break;
             case "am_addAppEventHandler":
+                lock (_amGate) _progress.Am(phoneSrc, AmPhase.HANDLER_ADDED);
                 AmAddAppEventHandlerSeen++;
                 RememberAmIdent(phoneSrc, EtchCodec.TryExtractStringField(msg, EtchHashes.Ident));
                 break;
@@ -1398,7 +1540,11 @@ public sealed class EtchSasStub
         return false;
     }
 
-    private int NextMsgId() => Interlocked.Increment(ref _msgSeq);
+    private long NextMsgId()
+    {
+        var id = Interlocked.Increment(ref _msgSeq);
+        return id > 0 ? id : throw new OverflowException("Etch message ID sequence exhausted.");
+    }
 
     private void RememberAmCreate(ushort src, int handle)
     {

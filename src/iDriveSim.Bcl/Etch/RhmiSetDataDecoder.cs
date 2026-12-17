@@ -84,6 +84,12 @@ public static class RhmiSetDataDecoder
         }
 
         var value = EtchCodec.TryExtractStringField(msg, EtchHashes.Value);
+        if (model == MusicRhmiSpine.ModelPlaylist
+            && EtchCodec.TryExtractIntFieldPublic(msg, EtchSdbm.Hash("numRows")) == 0)
+        {
+            // An explicitly empty table replaces the previous list; an opaque value does not.
+            return new RhmiSetDataCall(h, model, RhmiSetDataValueKind.Table, null, msgId, []);
+        }
         var wide = EtchCodec.ExtractUtf8Strings(msg);
         IReadOnlyList<string>? rows = model == MusicRhmiSpine.ModelPlaylist
             ? ExtractStrings(msg)

@@ -333,8 +333,70 @@ public sealed class RhmiParsedComponent
 public sealed class RhmiLayoutBook
 {
     private readonly Dictionary<int, Slot> _slots = [];
+    private readonly Dictionary<int, List<RhmiParsedApp>> _rejected = [];
 
     public int Revision { get; private set; }
+
+    /// <summary>
+    /// DESCRIPTION of a refused upload. Kept for the model preview only; never rendered as HU menus.
+    /// </summary>
+    public void RememberRejected(int handle, IReadOnlyList<RhmiParsedApp> apps)
+    {
+        if (apps.Count == 0)
+        {
+            return;
+        }
+
+        _rejected[handle] = [.. apps];
+        Revision++;
+    }
+
+    public IReadOnlyList<RhmiPreviewApp> Preview(Func<int, string?> appIdFor)
+    {
+        var preview = new List<RhmiPreviewApp>();
+        foreach (var (handle, slot) in _slots)
+        {
+            if (_rejected.ContainsKey(handle))
+            {
+                continue;
+            }
+
+            preview.AddRange(slot.Apps.Select(app => PreviewApp(appIdFor(handle), app, slot, RhmiPreviewStore.Accepted)));
+        }
+
+        foreach (var (handle, apps) in _rejected)
+        {
+            var slot = _slots.GetValueOrDefault(handle) ?? new Slot();
+            preview.AddRange(apps.Select(app => PreviewApp(appIdFor(handle), app, slot, RhmiPreviewStore.Rejected)));
+        }
+
+        return preview;
+    }
+
+    // The DESCRIPTION's own id first: the handle registry may hold a bootstrap guess.
+    private static RhmiPreviewApp PreviewApp(string? registryId, RhmiParsedApp app, Slot slot, string status) =>
+        new(
+            string.IsNullOrWhiteSpace(app.Name) ? registryId : app.Name,
+            app.ApplicationType,
+            status,
+            app.States.Select(state => new RhmiPreviewState(
+                state.Id,
+                state.Kind,
+                state.TextModel,
+                TextFor(slot, state.TextModel),
+                StateShown(slot, state),
+                state.Components.Select(component => new RhmiPreviewComponent(
+                    component.Id,
+                    component.Kind,
+                    component.Toolbar,
+                    component.Model,
+                    component.TextModel ?? component.TooltipModel,
+                    TextFor(slot, component.Model) ?? TextFor(slot, component.TextModel)
+                        ?? TextFor(slot, component.TooltipModel),
+                    component.Kind == "list" ? RowsFor(slot, component.Model) : [],
+                    Shown(slot, component),
+                    Selectable(slot, component),
+                    Enabled(slot, component))).ToArray())).ToArray());
 
     public void Remember(int handle, IReadOnlyList<RhmiParsedApp> apps)
     {
@@ -346,6 +408,7 @@ public sealed class RhmiLayoutBook
         var slot = SlotFor(handle);
         slot.Apps.Clear();
         slot.Apps.AddRange(apps);
+        _rejected.Remove(handle);
         Revision++;
     }
 
