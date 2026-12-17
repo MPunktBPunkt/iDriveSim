@@ -135,7 +135,7 @@ public class EtchSasStubTests
         CdsPropertyIdents.ClearCache();
         var stub = new EtchSasStub(FixedChallenge);
         stub.CdsValues.Count.Should().BeGreaterThan(40);
-        stub.CdsValues["engine.RPMSpeed"].Should().Contain("831");
+        stub.CdsValues["engine.RPMSpeed"].Should().Be("""{"RPMSpeed":2450}""");
         stub.CdsValues["driving.speedActual"].Should().Contain("speedActual");
     }
 
