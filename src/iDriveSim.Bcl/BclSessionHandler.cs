@@ -31,6 +31,9 @@ public sealed class BclSessionHandler
     private readonly bool _requirePeerBclEtch;
     private readonly EtchSasStub? _etch;
     private bool _peerEtchOpen;
+    private WatchdogPhase _watchdog;
+    public SessionDiagnostics? Diagnostics => _etch?.Diagnostics(State, _watchdog);
+    public SessionDiagnostics? BeforeEtchClose { get; private set; }
 
     public BclSessionHandler(
         BclHandshakePayload? huProfile = null,
@@ -139,7 +142,7 @@ public sealed class BclSessionHandler
             return false;
         }
 
-        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        EnqueueEtch(src, body);
         _outboundReady.Release();
         return true;
     }
@@ -155,7 +158,7 @@ public sealed class BclSessionHandler
             return false;
         }
 
-        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        EnqueueEtch(src, body);
         _outboundReady.Release();
         return true;
     }
@@ -170,9 +173,32 @@ public sealed class BclSessionHandler
             return false;
         }
 
-        EnqueueOutbound(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch, body));
+        EnqueueEtch(src, body);
         _outboundReady.Release();
         return true;
+    }
+
+    // B3's largest observed HU DATA frame is a profile chunk size, not an
+    // inbound protocol limit or the RFCOMM MTU. Keep fragments contiguous.
+    public const int FieldEtchChunkSize = 5306;
+
+    public void QueueCdsTick()
+    {
+        if (_etch == null || State != BclSessionState.Active) return;
+        foreach (var (source, body) in _etch.CdsTick()) EnqueueEtch(source, body);
+    }
+
+    private void EnqueueEtch(ushort src, byte[] body)
+    {
+        var limit = _etch?.FieldProfile == true ? FieldEtchChunkSize : BclConstants.MaxPayloadField;
+        lock (_outboundGate)
+        {
+            for (var offset = 0; offset < body.Length; offset += limit)
+            {
+                _outbound.Add(_encoder.Encode(BclCommand.Data, src, BclDestinations.Etch,
+                    body.AsSpan(offset, Math.Min(limit, body.Length - offset))));
+            }
+        }
     }
 
     private void EnqueueOutbound(byte[] frame)
@@ -210,6 +236,7 @@ public sealed class BclSessionHandler
                 break;
             case BclCommand.Open:
                 State = BclSessionState.Active;
+                if (frame.Dest == BclDestinations.Watchdog) _watchdog = WatchdogPhase.OPEN;
                 LastTransportEvent = frame.Dest == BclDestinations.Watchdog
                     ? "open_watchdog_rx"
                     : frame.Dest == BclDestinations.Etch
@@ -230,6 +257,7 @@ public sealed class BclSessionHandler
                 }
 
                 MaybeDataAck(frame);
+                if (frame.Dest == BclDestinations.Watchdog) _watchdog = WatchdogPhase.ACTIVE;
                 if (_echoWatchdog && frame.Dest == BclDestinations.Watchdog)
                 {
                     // F20 Dummy: echo DATA with swapped src/dest, same payload (ping/pong).
@@ -255,11 +283,7 @@ public sealed class BclSessionHandler
                     foreach (var etchBody in replies)
                     {
                         // Pair(src,dest) = (phone_src, 4004) — F20 wire / BclMultiplexer.
-                        EnqueueOutbound(_encoder.Encode(
-                            BclCommand.Data,
-                            frame.Src,
-                            BclDestinations.Etch,
-                            etchBody));
+                        EnqueueEtch(frame.Src, etchBody);
                         EtchRepliesSent++;
                     }
 
@@ -272,6 +296,13 @@ public sealed class BclSessionHandler
                     LastTransportEvent = "data_rx";
                 }
 
+                break;
+            case BclCommand.Close when frame.Dest == BclDestinations.Etch:
+                BeforeEtchClose = Diagnostics;
+                _etch?.OnEtchClose(frame.Src);
+                break;
+            case BclCommand.Close when frame.Dest == BclDestinations.Watchdog:
+                _watchdog = WatchdogPhase.CLOSED;
                 break;
             case BclCommand.DataAck:
             case BclCommand.Ack:
