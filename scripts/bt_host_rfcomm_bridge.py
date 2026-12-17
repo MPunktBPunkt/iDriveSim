@@ -190,6 +190,24 @@ class SppProfileService:
         loop.run()
 
 
+def rfcomm_listeners(adapter: str, primary: int, fallback: bool):
+    """The phone chooses the channel. Never switch an established connection."""
+    channels = (6, 10) if primary == 6 and fallback else (primary,)
+    for channel in channels:
+        rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+        try:
+            rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            rf.bind((adapter, channel))
+            rf.listen(1)
+            rf.settimeout(1.0)
+        except OSError as exc:
+            rf.close()
+            log("rfcomm_listen_skip", channel=channel, error=str(exc), note="SPP profile may own channel")
+            continue
+        log("rfcomm_listen", adapter=adapter, channel=channel)
+        yield rf, "rfcomm" if channel == primary else "rfcomm-10"
+
+
 def accept_phone_peer(
     *,
     adapter: str,
@@ -199,26 +217,14 @@ def accept_phone_peer(
     client: socket.socket,
     stop: threading.Event,
     spp: Optional[SppProfileService],
+    fallback: bool = False,
 ) -> tuple[Optional[socket.socket], Optional[str]]:
     listeners: list[socket.socket] = []
     kinds: dict[int, str] = {}
 
-    rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-    try:
-        rf.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        rf.bind((adapter, channel))
-        rf.listen(1)
-        rf.settimeout(1.0)
+    for rf, kind in rfcomm_listeners(adapter, channel, fallback):
         listeners.append(rf)
-        kinds[rf.fileno()] = "rfcomm"
-        log("rfcomm_listen", adapter=adapter, channel=channel)
-    except OSError as exc:
-        log("rfcomm_listen_skip", error=str(exc), note="SPP profile may own channel")
-        try:
-            rf.close()
-        except OSError:
-            pass
-        rf = None  # type: ignore
+        kinds[rf.fileno()] = kind
 
     phone_tcp = None
     if phone_tcp_port > 0:
@@ -274,6 +280,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", default="")
     ap.add_argument("--channel", type=int, default=6)
+    ap.add_argument("--fallback-10", action="store_true", help="Also listen on RFCOMM 10 when primary is 6")
     ap.add_argument("--tcp-host", default="127.0.0.1")
     ap.add_argument("--tcp-port", type=int, default=38306)
     ap.add_argument("--phone-tcp-port", type=int, default=38307)
@@ -341,6 +348,7 @@ def main() -> int:
                 conn, kind = accept_phone_peer(
                     adapter=adapter,
                     channel=args.channel,
+                    fallback=args.fallback_10,
                     phone_tcp_host=args.tcp_host,
                     phone_tcp_port=args.phone_tcp_port,
                     client=client,
