@@ -17,13 +17,20 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
     {
         if (_ended || _last == null || hu.Etch == null) return;
         runtime.EndPhoneSession(_session, inactive: true);
+        runtime.RhmiPreview.Clear(_session);
         hu.Etch.Behavioral.ForgetDisplayedContent();
         _last = null;
     }
 
     public void OnProgress(BclSessionHandler hu)
     {
-        if (_ended || hu.State != BclSessionState.Active || hu.Etch is not { } etch) return;
+        if (hu.State == BclSessionState.Active && hu.Etch is { } etch) OnProgress(etch);
+    }
+
+    /// <summary>Raw Etch tunnel: no BCL layer, the connection itself is the active session.</summary>
+    public void OnProgress(EtchSasStub etch)
+    {
+        if (_ended) return;
         var sim = etch.Behavioral;
         var version = (etch.AuthState, etch.LastVerify?.Verdict, etch.CapsSent, etch.AmRegisterAppSeen,
             etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates, sim.ImageCount,
@@ -59,6 +66,7 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
         runtime.ApplyPhoneSession(new(_session, origin, etch.AuthState.ToString(), etch.LastVerify?.Verdict,
             etch.CapsSent, apps, etch.AmRegisterAppSeen, etch.RhmiSetDataSeen,
             sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music, menus));
+        runtime.RhmiPreview.Publish(_session, sim.Layouts.Preview(sim.Apps.GetAppId));
         _last = version;
     }
 
@@ -66,6 +74,7 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
     {
         if (_ended) return;
         _ended = true;
+        runtime.RhmiPreview.Clear(_session);
         if (_last != null) runtime.EndPhoneSession(_session);
     }
 }

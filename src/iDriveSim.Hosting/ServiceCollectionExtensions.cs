@@ -42,6 +42,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddHuRuntime(this IServiceCollection services)
     {
         services.AddSingleton<DiagnosticEventCollector>();
+        services.TryAddSingleton<TunnelPhoneControl>();
         services.TryAddSingleton<IDiagnosticEventSink>(sp =>
         {
             var collector = sp.GetRequiredService<DiagnosticEventCollector>();
@@ -63,6 +64,10 @@ public static class ServiceCollectionExtensions
             if (LabBtOptions.IsRealBtEnabled)
             {
                 phoneAv = sp.GetService<IPhoneAvControl>();
+            }
+            else if (TcpEtchTunnelOptions.Enabled)
+            {
+                phoneAv = sp.GetRequiredService<TunnelPhoneControl>();
             }
 
             return new HuRuntime(

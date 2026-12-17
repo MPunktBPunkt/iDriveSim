@@ -560,7 +560,7 @@ public sealed class LabBtSessionCoordinator : IBluetoothPairingBackend, IPhoneAv
                 {
                     var expected = Volatile.Read(ref _expectedLabTcpGeneration);
                     var labTcp = LabBtOptions.ForceLabPhoneTcp || expected != 0;
-                    etch.Behavioral.RequireMusicRegistration = !labTcp;
+                    if (!etch.FieldProfile) etch.Behavioral.RequireMusicRegistration = !labTcp;
                     if (hu.State == BclSessionState.Active)
                     {
                         projection = new PhoneMenuProjection(Runtime, labTcp ? "lab-tcp" : "bluez-bridge");

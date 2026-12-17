@@ -64,19 +64,5 @@ public static class TcpEtchTunnelOptions
         }
     }
 
-    public static EtchSasStub CreateStub()
-    {
-        var f20Spine = F20MusicSpineOptions.Enabled;
-        var stub = new EtchSasStub(
-            verifyMode: SasVerifyMode.Observe,
-            capabilitiesSource: RhmiCapabilitiesSource.FieldB3,
-            cdsProfilePath: FieldCdsProfile.ResolveActivePath(),
-            f20MusicSpine: f20Spine,
-            f20SasCertPolicy: F20SasCertPolicyOptions.Active,
-            f20SasRateLimit: F20SasRateLimitOptions.Active,
-            requireAuthenticatedEtch: EtchRequireSasOptions.Active,
-            blockSasRelogin: F20SasReloginOptions.Active);
-        stub.Behavioral.RequireMusicRegistration = !f20Spine;
-        return stub;
-    }
+    public static EtchSasStub CreateStub() => StubFactory.Create(HuProfile.Resolve());
 }

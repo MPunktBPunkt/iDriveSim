@@ -51,6 +51,8 @@ public sealed class BclSessionRunnerResult
     public BclHandshakePayload? PeerHandshake { get; init; }
     public string? Error { get; init; }
     public required IReadOnlyList<TraceEvent> Traces { get; init; }
+    public SessionDiagnostics? Diagnostics { get; init; }
+    public SessionDiagnostics? BeforeEtchClose { get; init; }
 }
 
 /// <summary>
@@ -80,17 +82,8 @@ public sealed class BclSessionRunner
         sm.Reset("runner");
         sm.Publish(new BluetoothBecameDiscoverable(DateTimeOffset.UtcNow, session.Id, "runner"));
 
-        var etchStub = new EtchSasStub(
-            challenge: _options.SasChallenge,
-            verifyMode: _options.SasVerifyMode,
-            capabilitiesSource: _options.CapabilitiesSource,
-            cdsProfilePath: _options.CdsProfilePath,
-            f20MusicSpine: _options.F20MusicSpine,
-            f20SasCertPolicy: F20SasCertPolicyOptions.Active,
-            f20SasRateLimit: F20SasRateLimitOptions.Active,
-            requireAuthenticatedEtch: EtchRequireSasOptions.Active,
-            blockSasRelogin: F20SasReloginOptions.Active);
-        etchStub.Behavioral.RequireMusicRegistration = _options.RequireMusicRegistration;
+        var profile = HuProfile.Resolve(_options);
+        var etchStub = StubFactory.Create(profile);
         var hu = new BclSessionHandler(
             BclHandshakePayload.F20Measured(),
             requirePeerBclEtch: _options.RequirePeerBclEtch,
@@ -100,18 +93,19 @@ public sealed class BclSessionRunner
         {
             Transport = transportName,
             SessionId = session.Id,
-            SasVerifyMode = _options.SasVerifyMode.ToString(),
-            SasChallengeHex = etchStub.ChallengeHex,
-            CapabilitiesSource = _options.CapabilitiesSource.ToString(),
+            Profile = profile.Name,
+            Evidence = profile.Sources,
+            SasVerifyMode = etchStub.VerifyMode.ToString(),
+            CapabilitiesSource = etchStub.CapabilitiesSource.ToString(),
             CapabilitiesCount = etchStub.ActiveCapabilities.Count,
-            CdsProfilePath = _options.CdsProfilePath ?? FieldCdsProfile.ResolveActivePath(),
+            CdsProfilePath = profile.IsField ? "embedded:f20-tunnel-20261216" : profile.CdsPath,
             CdsValuesCount = etchStub.CdsValues.Count,
             RequirePeerBclEtch = _options.RequirePeerBclEtch,
-            F20MusicSpine = _options.F20MusicSpine ?? F20MusicSpineOptions.Enabled,
-            F20SasCertPolicy = F20SasCertPolicyOptions.Active.ToString(),
-            EtchRequireSas = EtchRequireSasOptions.Active,
-            F20SasBlockRelogin = F20SasReloginOptions.Active,
-            F20SasRateLimit = F20SasRateLimitOptions.Active,
+            F20MusicSpine = profile.MusicSpine,
+            F20SasCertPolicy = profile.CertPolicy.ToString(),
+            EtchRequireSas = profile.RequireLogin,
+            F20SasBlockRelogin = profile.BlockRelogin,
+            F20SasRateLimit = profile.RateLimit,
             StopWhenActive = _options.StopWhenActive,
             ReadyTimeoutSec = _options.ReadyTimeout.TotalSeconds,
         });
@@ -129,7 +123,7 @@ public sealed class BclSessionRunner
                 dir,
                 message,
                 session.Id,
-                data is null ? null : Convert.ToHexString(data.AsSpan(0, Math.Min(data.Length, 32)))));
+                data is null || profile.IsField ? null : Convert.ToHexString(data.AsSpan(0, Math.Min(data.Length, 32)))));
         }
 
         void EmitSas(string eventName)
@@ -140,23 +134,18 @@ public sealed class BclSessionRunner
             }
 
             var snap = hu.Etch.EvidenceSnapshot();
-            eventLog.Emit("sas", eventName, new Dictionary<string, object?>
+            eventLog.Emit("sas", profile.IsField ? "auth_state" : eventName, new Dictionary<string, object?>
             {
                 ["session"] = session.Id,
                 ["verify_mode"] = hu.Etch.VerifyMode.ToString(),
                 ["auth"] = snap.AuthState.ToString(),
-                ["chal"] = snap.ChallengeHex,
                 ["sig_len"] = snap.LoginSigLen,
-                ["sig_hex_head"] = snap.LoginSigHex is { Length: > 0 } hex
-                    ? hex[..Math.Min(hex.Length, 64)]
-                    : null,
-                ["digest_md5"] = snap.DigestMd5Hex,
-                ["serial_u32"] = snap.EffectiveSerialU32,
+                ["serial_u32"] = profile.IsField ? null : snap.EffectiveSerialU32,
                 ["pad_source"] = snap.PadU32Source,
                 ["verify"] = snap.VerifyVerdict,
                 ["rsa_ok"] = snap.RsaVerifyOk,
-                ["signer"] = snap.SignerSubject,
-                ["last_event"] = snap.LastEvent,
+                ["signer"] = profile.IsField ? null : snap.SignerSubject,
+                ["last_event"] = profile.IsField ? null : snap.LastEvent,
                 ["certs"] = hu.Etch.CertsSeen,
                 ["logins"] = hu.Etch.LoginsSeen,
             });
@@ -167,7 +156,8 @@ public sealed class BclSessionRunner
         {
             ["session"] = session.Id,
             ["transport"] = transportName,
-            ["verify_mode"] = _options.SasVerifyMode.ToString(),
+            ["verify_mode"] = profile.Verify.ToString(),
+            ["profile"] = profile.Name,
         });
 
         session.MarkNegotiating();
@@ -179,12 +169,17 @@ public sealed class BclSessionRunner
         var bytesOut = 0;
         var outboundChunks = 0;
         string? error = null;
+        var endReason = "EOF";
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(_options.ReadyTimeout);
         using var wakeCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token);
         Task<int>? readTask = null;
         Task? outboundTask = null;
+        using var timer = etchStub.CreateCdsTimer();
+        Task<bool>? tick = null;
+        long? idleSince = null;
+        var idleNotified = false;
 
         try
         {
@@ -192,22 +187,33 @@ public sealed class BclSessionRunner
             {
                 readTask ??= connection.ReadAsync(buffer, timeoutCts.Token).AsTask();
                 outboundTask ??= hu.WaitOutboundAsync(wakeCts.Token);
-                if (!readTask.IsCompleted && hu.State == BclSessionState.Active && _options.ActiveIdleNotice is { } idle)
+                tick ??= timer?.WaitForNextTickAsync(wakeCts.Token).AsTask();
+                var gate = tick is null ? Task.WhenAny(readTask, outboundTask)
+                    : Task.WhenAny(readTask, outboundTask, tick);
+                if (!readTask.IsCompleted && !idleNotified && hu.State == BclSessionState.Active
+                    && _options.ActiveIdleNotice is { } idle)
                 {
                     // The relay can stay open after RFCOMM closes. Expire preview data,
                     // but do not cancel the underlying read or disconnect a quiet phone.
                     // A queued skip completes the same wait without waiting for the next phone frame.
-                    var gate = Task.WhenAny(readTask, outboundTask);
-                    try { await gate.WaitAsync(idle, timeoutCts.Token).ConfigureAwait(false); }
+                    // Local CDS ticks do not count as activity from the phone.
+                    idleSince ??= System.Diagnostics.Stopwatch.GetTimestamp();
+                    var remaining = idle - System.Diagnostics.Stopwatch.GetElapsedTime(idleSince.Value);
+                    try
+                    {
+                        await gate.WaitAsync(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero,
+                            timeoutCts.Token).ConfigureAwait(false);
+                    }
                     catch (TimeoutException) when (!readTask.IsFaulted)
                     {
+                        idleNotified = true;
                         if (!readTask.IsCompleted) _options.OnActiveIdle?.Invoke(hu);
                         await gate.ConfigureAwait(false);
                     }
                 }
                 else
                 {
-                    await Task.WhenAny(readTask, outboundTask).WaitAsync(timeoutCts.Token).ConfigureAwait(false);
+                    await gate.WaitAsync(timeoutCts.Token).ConfigureAwait(false);
                 }
 
                 var readDone = readTask.IsCompleted;
@@ -220,6 +226,8 @@ public sealed class BclSessionRunner
                 var n = 0;
                 if (readDone)
                 {
+                    idleSince = null;
+                    idleNotified = false;
                     n = await readTask.ConfigureAwait(false);
                     readTask = null;
                     if (n == 0)
@@ -238,6 +246,8 @@ public sealed class BclSessionRunner
                 var sasEventBefore = hu.Etch?.LastEvent;
                 var sasAuthBefore = hu.Etch?.AuthState;
                 var frames = hu.Ingest(slice);
+                var transportEvent = !profile.IsField ? hu.LastTransportEvent
+                    : hu.EtchRepliesSent > etchBefore ? "etch_reply" : "bcl_ingest";
                 if (hu.KnockEnvelopesSeen > knockBefore)
                 {
                     T("transport", TraceDirection.Internal,
@@ -254,21 +264,21 @@ public sealed class BclSessionRunner
                 {
                     var etch = hu.Etch;
                     var sas = etch is null ? "" :
-                        $" auth={etch.AuthState} chal={etch.ChallengeHex}" +
+                        $" auth={etch.AuthState}" +
                         (etch.LoginSigLen is int sigLen ? $" sig_len={sigLen}" : "") +
                         (etch.LastVerify is { } verify ? $" verify={verify.Verdict}" : "");
-                    var appHints = etch?.LastAppHintStrings is { Count: > 0 } hints
+                    var appHints = !profile.IsField && etch?.LastAppHintStrings is { Count: > 0 } hints
                         ? $" app_hints={string.Join(',', hints)}"
                         : "";
                     T("etch", TraceDirection.Out,
-                        $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={hu.LastTransportEvent} " +
+                        $"etch_tx Δ={hu.EtchRepliesSent - etchBefore} event={transportEvent} " +
                         $"cert={etch?.CertsSeen ?? 0} challenge={etch?.ChallengesSent ?? 0} " +
                         $"login={etch?.LoginsSeen ?? 0} caps={etch?.CapsSent ?? 0} " +
                         $"handles={etch?.HandlesCreated ?? 0} void={etch?.VoidAcksSent ?? 0} " +
                         $"am_create={etch?.AmCreateSeen ?? 0} am_reg={etch?.AmRegisterAppSeen ?? 0} " +
                         $"setData={etch?.RhmiSetDataSeen ?? 0} unhandled={etch?.UnhandledSeen ?? 0} " +
                         $"cds={etch?.CdsEventsSent ?? 0}{sas}{appHints}");
-                    eventLog?.Emit("etch", hu.LastTransportEvent, new Dictionary<string, object?>
+                    eventLog?.Emit("etch", transportEvent, new Dictionary<string, object?>
                     {
                         ["session"] = session.Id,
                         ["delta"] = hu.EtchRepliesSent - etchBefore,
@@ -285,12 +295,11 @@ public sealed class BclSessionRunner
                         ["unhandled_hashes"] = etch?.UnhandledTypeHashes is { Count: > 0 } uh
                             ? string.Join(',', uh.Select(kv => $"{kv.Key}:{kv.Value}"))
                             : null,
-                        ["app_hints"] = etch?.LastAppHintStrings is { Count: > 0 } h
+                        ["app_hints"] = !profile.IsField && etch?.LastAppHintStrings is { Count: > 0 } h
                             ? string.Join(',', h)
                             : null,
                         ["cds"] = etch?.CdsEventsSent ?? 0,
                         ["auth"] = etch?.AuthState.ToString(),
-                        ["chal"] = etch?.ChallengeHex,
                         ["verify"] = etch?.LastVerify?.Verdict,
                     });
                 }
@@ -311,19 +320,35 @@ public sealed class BclSessionRunner
                 if (!string.IsNullOrEmpty(hu.LastTransportEvent))
                 {
                     T("transport", TraceDirection.Internal,
-                        $"state={hu.State} event={hu.LastTransportEvent} wd_echo={hu.WatchdogEchoes}");
+                        $"state={hu.State} event={transportEvent} wd_echo={hu.WatchdogEchoes}");
                 }
                 }
 
-                foreach (var chunk in hu.DrainOutbound())
+                if (tick is { IsCompletedSuccessfully: true })
                 {
+                    hu.QueueCdsTick();
+                    tick = null;
+                }
+
+                var echoDelay = profile.Timing.EchoDelay;
+                var outgoing = hu.DrainOutbound();
+                foreach (var chunk in outgoing)
+                {
+                    if (echoDelay > TimeSpan.Zero && chunk.Length >= BclConstants.HeaderSize
+                        && System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(chunk) == (ushort)BclCommand.Data
+                        && System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(chunk.AsSpan(2)) == BclDestinations.Watchdog)
+                    {
+                        await Task.Delay(echoDelay, timeoutCts.Token).ConfigureAwait(false);
+                        echoDelay = TimeSpan.Zero;
+                    }
                     outboundChunks++;
                     bytesOut += chunk.Length;
                     T("bcl", TraceDirection.Out, $"tx {chunk.Length} bytes", chunk);
                     await connection.WriteAsync(chunk, timeoutCts.Token).ConfigureAwait(false);
                 }
 
-                _options.OnProgress?.Invoke(hu);
+                if (readDone || outgoing.Count != 0 || profile.ReplaySession == null)
+                    _options.OnProgress?.Invoke(hu);
 
                 if (hu.State == BclSessionState.Active)
                 {
@@ -348,6 +373,7 @@ public sealed class BclSessionRunner
 
                     if (_options.StopWhenActive)
                     {
+                        endReason = "READY_STOP";
                         break;
                     }
                 }
@@ -355,6 +381,7 @@ public sealed class BclSessionRunner
                 if (hu.State == BclSessionState.Faulted)
                 {
                     error = "BCL session faulted";
+                    endReason = "BCL_FAULT";
                     session.MarkClosed(error);
                     sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
                     break;
@@ -363,14 +390,16 @@ public sealed class BclSessionRunner
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            endReason = "TIMEOUT";
             error = $"timeout after {_options.ReadyTimeout.TotalSeconds:0}s (state={hu.State})";
             T("session", TraceDirection.Internal, error);
             session.MarkClosed(error);
         }
         catch (Exception ex)
         {
-            error = ex.Message;
-            T("session", TraceDirection.Internal, "error: " + ex.Message);
+            endReason = ex is IOException ? "IO_ERROR" : "ERROR";
+            error = profile.IsField ? ex.GetType().Name : ex.Message;
+            T("session", TraceDirection.Internal, "error: " + error);
             session.MarkClosed(error);
             sm.Publish(new ErrorOccurred(DateTimeOffset.UtcNow, session.Id, "runner", error));
         }
@@ -379,9 +408,14 @@ public sealed class BclSessionRunner
         ForgetPending(outboundTask);
         ForgetPending(readTask);
 
+        if (timeoutCts.IsCancellationRequested && endReason == "EOF") endReason = "TIMEOUT";
+        var diagnostics = hu.Diagnostics!.End(cancellationToken.IsCancellationRequested ? "CANCELLED" : endReason);
+        T("session", TraceDirection.Internal, diagnostics.ToString());
         eventLog?.Emit("session", "session_end", new Dictionary<string, object?>
         {
             ["session"] = session.Id,
+            ["diagnostics"] = diagnostics,
+            ["before_etch_close"] = hu.BeforeEtchClose,
             ["bcl_state"] = hu.State.ToString(),
             ["hu_state"] = sm.Current.ToString(),
             ["bytes_in"] = bytesIn,
@@ -397,6 +431,8 @@ public sealed class BclSessionRunner
         return new BclSessionRunnerResult
         {
             SessionId = session.Id,
+            Diagnostics = diagnostics,
+            BeforeEtchClose = hu.BeforeEtchClose,
             FinalHuState = sm.Current,
             BclState = hu.State,
             SessionPhase = session.Phase,

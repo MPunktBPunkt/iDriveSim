@@ -347,7 +347,8 @@ public sealed class BlueZHostBridgeController : IAsyncDisposable
         var start =
             $"/usr/bin/python3 {options.RemoteDir}/bt_host_rfcomm_bridge.py --adapter {address}"
             + $" --channel {options.RfcommChannel} --tcp-host 127.0.0.1 --tcp-port {options.TcpPort}"
-            + $" --phone-tcp-port {options.PhoneTcpPort} --sdp";
+            + $" --phone-tcp-port {options.PhoneTcpPort} --sdp"
+            + (options.FallbackChannel10 && options.RfcommChannel == 6 ? " --fallback-10" : "");
         return $"""
             [Unit]
             Description=iDriveSim RFCOMM TCP bridge

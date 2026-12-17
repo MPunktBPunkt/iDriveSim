@@ -12,6 +12,9 @@ public sealed class BlueZHostOptions
     public int RfcommChannel { get; set; } =
         int.TryParse(Environment.GetEnvironmentVariable("BT_CHANNEL"), out var ch) ? ch : 6;
 
+    public bool FallbackChannel10 { get; set; } =
+        Environment.GetEnvironmentVariable("BT_FALLBACK_10") == "1";
+
     public int TcpPort { get; set; } =
         int.TryParse(Environment.GetEnvironmentVariable("BT_TCP_PORT"), out var p) ? p : 38306;
 

@@ -1,3 +1,4 @@
+using iDriveSim.Core.Runtime;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -6,10 +7,16 @@ namespace iDriveSim.Hosting;
 public sealed class TcpEtchTunnelHostedService : IHostedService
 {
     private readonly ILogger<TcpEtchTunnelHostedService> _log;
+    private readonly IServiceProvider? _services;
     private TcpEtchTunnelHost? _host;
 
-    public TcpEtchTunnelHostedService(ILogger<TcpEtchTunnelHostedService>? logger = null) =>
+    public TcpEtchTunnelHostedService(
+        ILogger<TcpEtchTunnelHostedService>? logger = null,
+        IServiceProvider? services = null)
+    {
         _log = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<TcpEtchTunnelHostedService>.Instance;
+        _services = services;
+    }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -18,7 +25,12 @@ public sealed class TcpEtchTunnelHostedService : IHostedService
             return;
         }
 
-        _host = new TcpEtchTunnelHost(_log);
+        // Real Bluetooth owns the single phone projection when both transports are enabled.
+        var project = !LabBtOptions.IsRealBtEnabled;
+        _host = new TcpEtchTunnelHost(
+            _log,
+            project ? _services?.GetService(typeof(HuRuntime)) as HuRuntime : null,
+            project ? _services?.GetService(typeof(TunnelPhoneControl)) as TunnelPhoneControl : null);
         try
         {
             await _host.StartAsync(cancellationToken).ConfigureAwait(false);

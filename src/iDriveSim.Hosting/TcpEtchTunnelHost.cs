@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using iDriveSim.Core.Runtime;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -11,10 +12,17 @@ public sealed class TcpEtchTunnelHost : IAsyncDisposable
     private readonly ILogger _log;
     private readonly List<TcpListener> _listeners = [];
     private readonly List<Task> _acceptTasks = [];
+    private readonly HuRuntime? _runtime;
+    private readonly TunnelPhoneControl? _control;
     private CancellationTokenSource? _cts;
 
-    public TcpEtchTunnelHost(ILogger? logger = null) =>
+    /// <param name="runtime">Without a runtime the tunnel answers the phone but projects nothing.</param>
+    public TcpEtchTunnelHost(ILogger? logger = null, HuRuntime? runtime = null, TunnelPhoneControl? control = null)
+    {
         _log = logger ?? NullLogger.Instance;
+        _runtime = runtime;
+        _control = runtime == null ? null : control;
+    }
 
     public IReadOnlyList<int> BoundPorts { get; private set; } = [];
 
@@ -97,12 +105,17 @@ public sealed class TcpEtchTunnelHost : IAsyncDisposable
                 try
                 {
                     using (client)
+                    using (var projection = _runtime == null
+                               ? null
+                               : new PhoneMenuProjection(_runtime, TcpEtchTunnelConnection.TransportLabel))
                     {
                         await TcpEtchTunnelConnection.RunAsync(
                             client,
                             phoneSrc,
                             logger: _log,
-                            cancellationToken: token).ConfigureAwait(false);
+                            cancellationToken: token,
+                            projection: projection,
+                            control: _control).ConfigureAwait(false);
                     }
                 }
                 catch (Exception ex)
