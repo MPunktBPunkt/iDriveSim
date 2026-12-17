@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Superseded by HuRuntime.Sessions.cs and LabMenu.cs in the merged snapshot. -->
+  <ItemGroup>
+    <Compile Remove="Runtime/HuRuntime.Phone.cs;Runtime/HuRuntime.LabMenu.cs" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
