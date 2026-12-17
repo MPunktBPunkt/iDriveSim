@@ -1,5 +1,21 @@
 # Next tests (after DEADBEEF eligibility + Etch/SAS stub)
 
+## 17.12.2026 – aktuelle Abnahme
+
+1. Offline: [Golden Traces und Profilwahl](F20-FIELD-PARITY.md), danach
+   `dotnet test iDriveSim.sln`. B3 bleibt ein eigener Cache-Hit-Test, kein
+   Beleg für erfolgreiche Uploads am Fahrzeug.
+2. BlueZ-Labor, noch offen: Standardkanal 6 prüfen, danach mit `BT_FALLBACK_10=1`
+   die Bridge mit zusätzlichem `--fallback-10` starten. Der zweite Listener
+   ist ein roher RFCOMM-Socket, kein zweiter SDP-Eintrag. Das Telefon entscheidet
+   über den Verbindungsversuch. Beide Wege separat mit dem Laborclient prüfen.
+3. Auf dem autorisierten BlueZ-Laborhost mit `btmon -i hciN` die RFCOMM-PN-
+   Aushandlung und UIH-Längen je Richtung während der Capabilities-Antwort prüfen.
+   Nur Kanal, Richtung, ausgehandelte Framegröße und Längenverteilung notieren,
+   keine Payloads archivieren. Referenz HU→Phone 667, Phone→HU 666;
+   eine beobachtete Paketlänge allein belegt keine MTU. BCL-DATA 5306 B
+   einschließlich Etch ist eine andere Ebene. Ergebnis als LAB_MEASURED führen.
+
 Ordered for the current MVP (BCL Active + WD + Etch/SAS lab stub).
 
 Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS-STUB.md`](ETCH-SAS-STUB.md).
@@ -41,7 +57,7 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
    **Analysis 2026-11-20 / confirmed 2026-11-21:** `am_reg=0` / `setData=0`; traffic = SAS re-login storm + caps + CDS. Root cause: stub caps ~315 B vs FIELD ~5306 B → Etch CLOSE/re-OPEN every ~2–5 s → AAIdrive UI flickers. Not a pairing bug.  
    **Counters:** `AmRegisterAppSeen` / `RhmiSetDataSeen` / `app_hints=` on `etch_tx`; lab `AaidriveConnected` remains manual FIELD overlay.  
    **Write-ups:** [`lab-results-2026-11-20-csr-aaidrive.md`](lab-results-2026-11-20-csr-aaidrive.md) · [`lab-results-2026-11-21-csr-observe.md`](lab-results-2026-11-21-csr-observe.md).  
-   **Next:** RFCOMM relay capture of FIELD `_result_rhmi_getCapabilities` (5306 B) → fixture in stub.  
+   **Done:** B3 `_result_rhmi_getCapabilities` (5306 B) is embedded; see item 18.
    **Field 2026-11-21 (bt-analyzer B3):** Gate B CLOSED on real F20 — live AAIdrive got past SAS into AM/RHMI (`am_registerApp`×5, `setData`×105, CDS props, music RHMI).  
    **Golden fixture landed:** [`fixtures/b3_gateb_20261121/`](../fixtures/b3_gateb_20261121/) + [`B3-GOLDEN-TRACE.md`](B3-GOLDEN-TRACE.md) (Trace/State/Behavioral + Handle-23 NP spine). Caps body import still open for lab AAIdrive stability.
 
@@ -127,7 +143,7 @@ Locked field priority: **P0 audio boundary → P1 name transport → P2 HU audib
 
 - ~~Real F20 APP_AUTH accept~~ → **CLOSED** in bt-analyzer `FIELD_B3_GATEB_20261121T112446Z`
 - ~~B3 semantic Music spine / golden expected~~ → **LAB CLOSED** (`fixtures/b3_gateb_20261121` + Dual-ESP PASS)
-- Full 5306-B capabilities body — still blocks stable lab AAIdrive; import when convenient
+- Full 5306-B capabilities body — imported (176 keys); keep wire regression coverage
 - Replacing phone AAIdrive with full phone-sim against real HU
 - Standalone signer (no PKCS#12 unwrap); VIN→key rejected
 - Further Bluetooth Classic / BCL / SAS crypto research (**frozen** pending P4)

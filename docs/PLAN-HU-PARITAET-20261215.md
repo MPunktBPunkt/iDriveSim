@@ -1,5 +1,10 @@
 # Plan: HU-Abweichungen schließen (iDriveSim ↔ F20 / myBMW)
 
+**Nachtrag 17.12.2026:** Die Arbeitspakete ab §4 dokumentieren den ursprünglichen
+Plan. Aktuelle Konfiguration, Evidenz und Grenzen: [Feldprofil](F20-FIELD-PARITY.md)
+und [CDS](FIELD-CDS.md). `lab` bleibt Standard. `f20-field` wurde offline gegen
+zwei normalisierte Tunnel-Mitschnitte und ein berichtsbasiertes RHMI-Szenario geprüft.
+
 **Stand:** 15. Dezember 2026  
 **Zweck:** Nach der **letzten Laborauswertung** festhalten, wo der Simulator sich noch von einer **echten F20-HU** (und vom **myBMW-Tunnel-Pfad**) unterscheidet, welche **Artefakte** aus iDriveLab und **AAIdrive labdbg** dafür dienen, und was in **iDriveSim** eingebaut werden muss.
 
@@ -75,10 +80,10 @@ Legende: **OK** = in erfolgreicher Sim-Session oder Fixture belegt; **Lücke** =
 
 | Thema | Sim (Referenz 143009 / 233433) | F20 (AAIdrive 150421) | Einbau / Datenquelle |
 |-------|--------------------------------|------------------------|----------------------|
-| Kanal | ch **6** (Sim-CSR) | ch **10** beobachtet | Ops-Doku; Brücke ch6 bleibt |
-| BCL v5, Instanz 14, WD 2,5 s | OK | OK | `packets.jsonl` beider Seiten |
+| Kanal | ch **6**, optional Listener 10 | ch **10** beobachtet | `BT_FALLBACK_10=1`; Laborabnahme offen |
+| BCL v5, Instanz 14, WD 5001 | Echo, optional verzögert | RTT p50 159,5 ms | 2,5-s-Ping nicht als HU-Timer belegt |
 | Etch nur nach OPEN 4004 | OK mit `STRICT_BCL` | OK | Env + Tests |
-| **TCP-Tunnel 4007** | **Lücke** | OK via MyBMW | **§4.1 P-T1** |
+| **TCP-Tunnel 4007** | umgesetzt, separat aktivierbar | OK via MyBMW | `IDRIVESIM_TCP_ETCH_TUNNEL=1` |
 | Session ohne Anmelden | 233433: nur WD | — | Operator + `lab-readiness` |
 
 ### 3.2 SAS / Authenticated Gate
@@ -87,8 +92,8 @@ Legende: **OK** = in erfolgreicher Sim-Session oder Fixture belegt; **Lücke** =
 |-------|-----|-----|----------------------|
 | `sas_certificate` → 16 B Challenge | OK (`AcceptAny`) | OK (6774 B Merge-Wire) | `aaidrive-lab-*/sas-wire/*.p7b` |
 | Untrusted OEM-Bundle → Reject + Rate-Limit | OK (`observed`) | OK (Inbox 11.12.) | `fixtures/f20_sas/` |
-| **`authorized_wire`** (nur Merge-Klasse grün) | **Lücke** | AAIdrive-Pfad | **§4.2 P-S1** |
-| Etch-RPC ohne SAS (`rhmi_getCapabilities`) | Sim: oft OK | **param handle invalid** | Stub: konfig. „strict authenticated“ wie F20 |
+| **`authorized_wire`** (nur Merge-Klasse grün) | vorhanden | AAIdrive-Pfad | `F20SasCertPolicyOptions` |
+| Etch-RPC ohne SAS (`rhmi_getCapabilities`) | Gate im Feldprofil | **param handle invalid** | `EtchRequireSasOptions` / `HuProfile` |
 | PKCS#7-Merge auf Phone | iDriveLab-Thema | Kit CMS | Vergleich Größen 6177/6774/8001 B aus `sas-wire` |
 
 ### 3.3 Capabilities & CDS
@@ -96,21 +101,21 @@ Legende: **OK** = in erfolgreicher Sim-Session oder Fixture belegt; **Lücke** =
 | Thema | Sim | F20 | Einbau / Datenquelle |
 |-------|-----|-----|----------------------|
 | `rhmi_getCapabilities` 176 Keys, ~5306 B | OK (Diff 0) | OK (F20/ID6L in Values) | `field_capabilities.json`; Tunnel-Ping 222327 |
-| Cap-**Werte** F20 vs. FIELD-B3 | B3-Default | `vehicle.type=F20`, Display 800×480 | Optional Profil `caps_profile=f20_vehicle` aus AAIdrive-Snapshot |
-| CDS Register-Probe | 31 Idents (143009) | 37× + GPS-Events | `import_idrivelab_cds.py`, Probe-JSON erweitern |
-| **`navigation.currentPositionDetailedInfo` → error:401** | **Lücke** | OK beobachtet | **§4.3 P-C1** — selektive CDS-Fehler |
-| `cds_onPropertyChangedEvent` Live | Sim statisch/Fixture | ~85 Events im F20-Journal | **§4.3 P-C2** zeitgesteuerte Updates |
+| Cap-**Werte** F20 vs. FIELD-B3 | B3 enthält F20, ID6L, 800×480 | F20, 800×480 | `FieldCapabilities` |
+| CDS Register-Probe | 264 Idents, davon 84 OPEN | 180 RESPONSE am 16.12. | `import_idrivelab_cds_catalog.py` |
+| **`navigation.currentPositionDetailedInfo` → error:401** | vorhanden | OK beobachtet | `cds_field.json` |
+| `cds_onPropertyChangedEvent` Live | optional wiederholte Snapshots | ~85 Events im F20-Journal | keine synthetische Fahrt |
 
 ### 3.4 Application Manager & RHMI
 
 | Methode / Verhalten | Sim (143009) | F20 (AAIdrive) | Einbau / Datenquelle |
 |---------------------|--------------|----------------|----------------------|
 | `am_create` / `am_registerApp` | 1× (Music-Spine) | 2× Musik | Timing-Welle **§4.4 P-R2** |
-| `am_addAppEventHandler` | Lücke / Spine | 2× | B3 + `remoting-journal.jsonl` |
+| `am_addAppEventHandler` | vorhanden, AM-Start nach Bedienaktion | 2× | `075256` |
 | `rhmi_create` / `rhmi_initialize` | Nicht in 143009 | Ja | iDriveLab P3-Shell + **§4.4 P-R1** |
 | `rhmi_setResource` / `setResourceCached` | Music DESCRIPTION | DESCRIPTION + IMAGEDB + TEXTDB (~92+162 KiB) | `aaidrive-lab-*/rhmi/` → `fixtures/rhmi/apps/` |
 | `rhmi_setData` | 4× (Modelle 444–447) | 38× | Decoder-Modelle aus Journal extrahieren |
-| `rhmi_onHmiEvent` (inkl. `kind=map`) | Teilweise Music | 4× HU→Phone | **§4.4 P-R3** (nicht Mirror!) |
+| `rhmi_onHmiEvent` (inkl. `kind=map`) | kein Versand | 4× HU→Phone | **§4.4 P-R3** (nicht Mirror!) |
 | `rhmi_onActionEvent` / `rhmi_ackActionEvent` | Code vorhanden; wenig Wire-Beweis | Aus B3 replay | iDriveLab-Session mit Toolbar-Taps |
 | **IMAGEDATA / Screen Mirror** | Decode + Web-Preview (M1) | nomap-APK: **kein** Journal; gmap offen | Feld: gmap-labdbg; Sim: `inject-frame` |
 | `rhmi_getState` / `setState` / `setProperty` | Lücke | Aus DESCRIPTION | **§4.4 P-R4** |
