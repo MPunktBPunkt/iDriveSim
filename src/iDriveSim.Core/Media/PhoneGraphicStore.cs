@@ -1,7 +1,8 @@
 namespace iDriveSim.Core.Media;
 
 /// <summary>One phone graphic served by <c>/api/phone-graphics</c>. Bytes stay out of <c>/api/state</c>.</summary>
-public sealed record PhoneGraphicInfo(string Id, string Label, string Kind, string ContentType);
+public sealed record PhoneGraphicInfo(
+    string Id, string Label, string Kind, string ContentType, int? Width = null, int? Height = null);
 
 public readonly record struct PhoneGraphicBytes(byte[] Bytes, string ContentType);
 
@@ -54,7 +55,11 @@ public sealed class PhoneGraphicStore
         lock (_gate)
         {
             return _items
-                .Select(item => new PhoneGraphicInfo(item.Id, item.Label, item.Kind, item.ContentType))
+                .Select(item =>
+                {
+                    RhmiImageProbe.TryDimensions(item.Bytes, item.ContentType, out var width, out var height);
+                    return new PhoneGraphicInfo(item.Id, item.Label, item.Kind, item.ContentType, width, height);
+                })
                 .ToArray();
         }
     }
