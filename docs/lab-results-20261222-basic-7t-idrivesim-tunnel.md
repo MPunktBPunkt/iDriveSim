@@ -19,7 +19,7 @@
 | **ETCH / Tunnel Pfad B** | **PASS** | unverändert (P-T1) |
 | **SAS** | **PASS** (`kit_merge_external_app_p7b`, login accepted) | Strict/Relogin für F20 weiterhin per `f20-field` + Env |
 | **CDS** | **PASS** (22 Subscriptions, Live-Events) | `CdsFieldProfile` / lab CDS-Pfad |
-| **RHMI Basic `basic-minimal`** | Live **nicht** automatisiert (Keyguard) | **PASS** desk: `BasicRhmiParityTests` |
+| **RHMI Basic `basic-minimal`** | **PASS** live — `rhmi/ready` ([iDriveLab doc](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-basic-7t-idrivesim-rhmi-menu.md)) | **PASS** desk: `BasicRhmiParityTests` |
 | **F20-Feldlauf** | *nicht gefahren* | Abweichungen unten dokumentiert |
 
 ---
@@ -76,7 +76,8 @@ Nach Deploy: `dotnet build -c Release`, `systemctl --user restart idrivesim-web`
 | LAB_MINIMAL `4a5f7cb8…` | miss → Upload **OK** (lab tolerant) | Feld: check **miss**, Upload am HU **fail** (0.4.10) |
 | `f20-field` + LAB_MINIMAL `setResource` auf Sim | noch **accept** wenn Digest ∈ `Observed` | — (bewusste Sim-Toleranz vs HU) |
 
-**Offen:** E4 F20-Kopierlog `checkResource` + `resultKind` für Profil `basic-minimal`; UI-Automator mit entsperrtem 7T; optional LAB_MINIMAL-Upload unter `f20-field` verschärfen.
+**Offen:** LAB_MINIMAL-Upload unter `f20-field` optional verschärfen; Menütipp → `rhmi_triggerEvent` am 7T.
+**Erledigt (iDriveLab):** E4 F20 `checkResource` ([22.12.](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-f20-basic-0.2.4-checkresource.md)); 7T RHMI UI-Lauf oben.
 
 ---
 
