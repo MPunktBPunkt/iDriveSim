@@ -29,7 +29,7 @@ public static class FakeManageDevicesProvider
 
         var catalog = new (string Id, string Label, bool Phone, bool Music, bool Screen)[]
         {
-            (OnePlus12Id, "OnePlus 12", true, true, true),
+            (OnePlus12Id, "OnePlus 7T", true, true, true),
             (BtAnalyzerPhoneId, "BT-Analyzer-Phone", false, false, false),
             (PiDriveId, "PiDrive", false, false, false),
             (IphoneId, "iPhone", false, false, false)

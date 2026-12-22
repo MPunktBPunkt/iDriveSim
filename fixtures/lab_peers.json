@@ -2,7 +2,7 @@
   "peers": [
     {
       "id": "source.oneplus-12",
-      "label": "OnePlus 12",
+      "label": "OnePlus 7T",
       "nameMatch": "OnePlus",
       "bdaddr": null,
       "envBdaddr": "IDRIVESIM_PEER_ONEPLUS"

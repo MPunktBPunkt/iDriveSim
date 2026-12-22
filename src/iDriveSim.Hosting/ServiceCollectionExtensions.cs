@@ -60,14 +60,15 @@ public static class ServiceCollectionExtensions
                 backend = sp.GetService<IBluetoothPairingBackend>();
             }
 
+            // TCP-Etch (Pfad B) owns HU→phone AM/RHMI events when enabled; Real-BT keeps RFCOMM pairing.
             IPhoneAvControl? phoneAv = null;
-            if (LabBtOptions.IsRealBtEnabled)
-            {
-                phoneAv = sp.GetService<IPhoneAvControl>();
-            }
-            else if (TcpEtchTunnelOptions.Enabled)
+            if (TcpEtchTunnelOptions.Enabled)
             {
                 phoneAv = sp.GetRequiredService<TunnelPhoneControl>();
+            }
+            else if (LabBtOptions.IsRealBtEnabled)
+            {
+                phoneAv = sp.GetService<IPhoneAvControl>();
             }
 
             return new HuRuntime(

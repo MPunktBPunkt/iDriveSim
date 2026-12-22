@@ -98,6 +98,35 @@ public class RhmiBehavioralSimulatorTests
     }
 
     [Fact]
+    public void AmRegisterAppDecoder_accepts_basic_values_map_wire_shape()
+    {
+        static byte[] Struct(uint type, params (uint, byte[])[] fields) =>
+            [EtchCodec.TcCustom, .. EtchCodec.EncodeTopStruct(type, fields)[9..]];
+        static byte[] ArrayValue(byte dimensions, IEnumerable<byte[]> values)
+        {
+            var items = values.ToArray();
+            return [EtchCodec.TcArray, EtchCodec.TcAny, dimensions, .. EtchCodec.EncodeIntValue(items.Length),
+                .. items.SelectMany(x => x), EtchCodec.TcNone];
+        }
+
+        var pkt = EtchCodec.EncodeTopStruct(
+            EtchHashes.AmRegisterApp,
+            [
+                (EtchSdbm.Hash("appId"), EtchCodec.EncodeString("lab.idrive.basic")),
+                (EtchSdbm.Hash("values"), Struct(EtchHashes.EtchMap,
+                    (EtchHashes.KeysAndValues, ArrayValue(1, [
+                        [1], EtchCodec.EncodeString("iDrive Basic"),
+                        [3], EtchCodec.EncodeString("Multimedia")
+                    ]))))
+            ]);
+        var app = AmRegisterAppDecoder.TryDecode(pkt);
+        app.Should().NotBeNull();
+        app!.Name.Should().Be("iDrive Basic");
+        app.Package.Should().Be("lab.idrive.basic");
+        app.Category.Should().Be("Multimedia");
+    }
+
+    [Fact]
     public void Handle_23_is_music_application()
     {
         var apps = new RhmiApplicationRegistry();

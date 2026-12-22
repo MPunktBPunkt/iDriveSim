@@ -33,7 +33,7 @@ public class HuRuntimeMediaSourcesTests
         state.Navigation.SelectedItemId.Should().Be(FakeMediaSourceProvider.FmId);
 
         state.Media.Sources.Select(s => s.Label).Should().Equal(
-            "FM", "AM", "CD", "BT-Analyzer-Phone", "OnePlus 12",
+            "FM", "AM", "CD", "BT-Analyzer-Phone", "OnePlus 7T",
             "Klang", "Mobile Geräte verwalten", "Menü anpassen", "Apps");
 
         screen.Id.Should().Be(ScreenIds.MediaSources);
@@ -572,7 +572,7 @@ public class HuRuntimeMediaSourcesTests
         screen.Items.Select(i => (i.Type, i.Label)).Should().Equal(
             ("action", "Neues Gerät verbinden"),
             ("section", "Bekannte Geräte"),
-            ("known", "OnePlus 12"),
+            ("known", "OnePlus 7T"),
             ("known", "BT-Analyzer-Phone"),
             ("known", "PiDrive"),
             ("known", "iPhone"));
@@ -606,7 +606,7 @@ public class HuRuntimeMediaSourcesTests
             ("action", "Neues Gerät verbinden"),
             ("connected", "BT-Analyzer-Phone"),
             ("section", "Bekannte Geräte"),
-            ("known", "OnePlus 12"),
+            ("known", "OnePlus 7T"),
             ("known", "PiDrive"),
             ("known", "iPhone"));
     }
@@ -653,7 +653,7 @@ public class HuRuntimeMediaSourcesTests
         runtime.ReportBluetoothConnectStep(id, "late", "Ignorieren", CancellationToken.None);
         var step = Assert.Single(diagnostics.Snapshot(), e => e.EventType == "bt-connect-step");
         Assert.Equal("acl-connected", step.StateAfter);
-        Assert.Equal("OnePlus 12", step.PayloadSummary);
+        Assert.Equal("OnePlus 7T", step.PayloadSummary);
         Assert.DoesNotContain(diagnostics.Snapshot(), e => e.EventType == "bt-paired");
     }
 

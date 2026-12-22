@@ -15,6 +15,8 @@ public static class AmRegisterAppDecoder
         "io.bimmergestalt.idriveconnectaddons.screenmirror",
         "me.hufman.androidautoidrive.music",
         "me.pidrive.app",
+        "lab.idrive.basic",
+        "lab.idrive.console",
     ];
 
     private static readonly string[] KnownNames =
@@ -26,6 +28,8 @@ public static class AmRegisterAppDecoder
         "Screen Mirroring",
         "Spotify",
         "PiDrive",
+        "iDrive Basic",
+        "iDriveLab",
     ];
 
     private static readonly string[] KnownCategories =
@@ -57,7 +61,8 @@ public static class AmRegisterAppDecoder
             KnownPackages.Any(p => string.Equals(p, t, StringComparison.Ordinal))
             || t.Contains('.', StringComparison.Ordinal) && t.StartsWith("com.", StringComparison.Ordinal)
             || t.StartsWith("io.", StringComparison.Ordinal)
-            || t.StartsWith("me.", StringComparison.Ordinal));
+            || t.StartsWith("me.", StringComparison.Ordinal)
+            || t.StartsWith("lab.", StringComparison.Ordinal));
 
         string? name = tokens.FirstOrDefault(t =>
             KnownNames.Any(n => string.Equals(n, t, StringComparison.OrdinalIgnoreCase)));
@@ -81,7 +86,7 @@ public static class AmRegisterAppDecoder
 
     private static bool IsPlausibleAppName(string t) =>
         t.Length is >= 4 and <= 40
-        && char.IsUpper(t[0])
+        && (char.IsUpper(t[0]) || t.StartsWith("iDrive", StringComparison.Ordinal))
         && t.All(c => char.IsLetter(c) || c is ' ' or '-' or '&' or 'Ω')
         && !KnownCategories.Contains(t, StringComparer.Ordinal)
         && !t.Contains('.', StringComparison.Ordinal);

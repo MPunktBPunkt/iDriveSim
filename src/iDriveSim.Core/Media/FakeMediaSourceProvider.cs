@@ -44,7 +44,7 @@ public static class FakeMediaSourceProvider
 
     /// <summary>
     /// Current idrivesim lab Media/Radio list (Operator):
-    /// FM, AM, CD, BT-Analyzer-Phone, OnePlus 12, then Klang / Mobile Geräte verwalten / Menü anpassen / Apps.
+    /// FM, AM, CD, BT-Analyzer-Phone, OnePlus 7T (lab phone), then Klang / Mobile Geräte verwalten / Menü anpassen / Apps.
     /// </summary>
     public static IReadOnlyList<MediaSource> CreateDefaultSources() =>
     [
@@ -52,7 +52,7 @@ public static class FakeMediaSourceProvider
         new(AmId, "AM", "radio", "source", Evidence: LabListEvidence),
         new(CdId, "CD", "disc", "source", Evidence: LabListEvidence),
         new(BtAnalyzerPhoneId, "BT-Analyzer-Phone", "bluetooth-music", "source", Evidence: LabListEvidence),
-        new(OnePlus12Id, "OnePlus 12", "bluetooth-music", "source", Evidence: LabListEvidence),
+        new(OnePlus12Id, "OnePlus 7T", "bluetooth-music", "source", Evidence: LabListEvidence),
         new(SoundId, "Klang", "sound", "menu", Evidence: LabListEvidence),
         new(ManageDevicesId, "Mobile Geräte verwalten", "devices", "menu", Evidence: LabListEvidence),
         new(CustomizeMenuId, "Menü anpassen", "customize", "menu", Evidence: LabListEvidence),

@@ -25,8 +25,9 @@ public sealed class TcpEtchTunnelHostedService : IHostedService
             return;
         }
 
-        // Real Bluetooth owns the single phone projection when both transports are enabled.
-        var project = !LabBtOptions.IsRealBtEnabled;
+        // Pfad B (adb reverse / localhost Etch) must always project AM/RHMI into the preview,
+        // even when Real-BT lab listen is enabled for RFCOMM captures.
+        var project = true;
         _host = new TcpEtchTunnelHost(
             _log,
             project ? _services?.GetService(typeof(HuRuntime)) as HuRuntime : null,

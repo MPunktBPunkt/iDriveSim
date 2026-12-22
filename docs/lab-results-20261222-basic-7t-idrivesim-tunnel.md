@@ -19,7 +19,7 @@
 | **ETCH / Tunnel Pfad B** | **PASS** | unverändert (P-T1) |
 | **SAS** | **PASS** (`kit_merge_external_app_p7b`, login accepted) | Strict/Relogin für F20 weiterhin per `f20-field` + Env |
 | **CDS** | **PASS** (22 Subscriptions, Live-Events) | `CdsFieldProfile` / lab CDS-Pfad |
-| **RHMI Basic `basic-minimal`** | **PASS** live — `rhmi/ready` ([iDriveLab doc](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-basic-7t-idrivesim-rhmi-menu.md)) | **PASS** desk: `BasicRhmiParityTests` |
+| **RHMI Basic `basic-minimal`** | **PASS** live — `rhmi/ready`; **E10–E12** Menütipp + Layout ([accept 0.2.5](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-basic-7t-idrivesim-accept-025.md)) | **PASS** desk: `BasicRhmiParityTests` |
 | **F20-Feldlauf** | *nicht gefahren* | Abweichungen unten dokumentiert |
 
 ---
@@ -63,6 +63,9 @@ Vergleichslauf: iDriveLab `docs/lab-results/lab-results-20261221-basic-7t-idrive
 | `RhmiResourcePolicy` | LAB_MINIMAL auch per SHA-256 in `Observed`; **Basic-minimal ausgeschlossen** (F20-Verhalten) |
 | Fixture `fixtures/rhmi/apps/basic-minimal/description.xml` | Regression ohne APK-Asset |
 | `BasicRhmiParityTests` | lab: MISS → setResource → initialize → zweiter Check HIT; f20-field: reject + Error 204 |
+| `AmRegisterAppDecoder` | `lab.idrive.basic` / „iDrive Basic“ in Media/Radio nach `am_registerApp` |
+| `TcpEtchTunnelHostedService` + `ServiceCollectionExtensions` | Pfad B projiziert AM/RHMI und sendet `am_onAppEvent` auch bei `IDRIVESIM_REAL_BT=1` |
+| Lab-Katalog / `lab_peers.json` | Peer-Label **OnePlus 7T** (MAC weiter `IDRIVESIM_PEER_ONEPLUS`) |
 
 Nach Deploy: `dotnet build -c Release`, `systemctl --user restart idrivesim-web` (am 2026-12-22 ausgeführt).
 
@@ -76,8 +79,8 @@ Nach Deploy: `dotnet build -c Release`, `systemctl --user restart idrivesim-web`
 | LAB_MINIMAL `4a5f7cb8…` | miss → Upload **OK** (lab tolerant) | Feld: check **miss**, Upload am HU **fail** (0.4.10) |
 | `f20-field` + LAB_MINIMAL `setResource` auf Sim | noch **accept** wenn Digest ∈ `Observed` | — (bewusste Sim-Toleranz vs HU) |
 
-**Offen:** LAB_MINIMAL-Upload unter `f20-field` optional verschärfen; Menütipp → `rhmi_triggerEvent` am 7T.
-**Erledigt (iDriveLab):** E4 F20 `checkResource` ([22.12.](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-f20-basic-0.2.4-checkresource.md)); 7T RHMI UI-Lauf oben.
+**Offen:** LAB_MINIMAL-Upload unter `f20-field` optional verschärfen; E13 `rhmi_onActionEvent`/`ack` am 7T archivieren.
+**Erledigt (iDriveLab):** E4 F20 `checkResource` ([22.12.](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-f20-basic-0.2.4-checkresource.md)); 7T E10–E12 ([accept 0.2.5](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261222-basic-7t-idrivesim-accept-025.md)).
 
 ---
 

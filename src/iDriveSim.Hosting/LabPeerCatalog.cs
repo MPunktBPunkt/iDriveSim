@@ -130,7 +130,7 @@ public sealed class LabPeerCatalog
 
     private static IReadOnlyList<LabPeerEntry> BuiltInFallback() =>
     [
-        new(FakeMediaSourceProvider.OnePlus12Id, "OnePlus 12", "OnePlus", null, "IDRIVESIM_PEER_ONEPLUS"),
+        new(FakeMediaSourceProvider.OnePlus12Id, "OnePlus 7T", "OnePlus", null, "IDRIVESIM_PEER_ONEPLUS"),
         new(FakeMediaSourceProvider.BtAnalyzerPhoneId, "BT-Analyzer-Phone", "BT-Analyzer-Phone", null, "IDRIVESIM_PEER_BTAZ", "tcp-fake"),
         new(FakeMediaSourceProvider.PiDriveId, "PiDrive", "PiDrive", null, "IDRIVESIM_PEER_PIDRIVE"),
     ];
