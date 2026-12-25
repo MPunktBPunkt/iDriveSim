@@ -20,6 +20,8 @@ public static class MusicRhmiSpine
     public const int ModelPlaylist = 458;
     /// <summary>Cover JPEG model — Field FACT when present; optional in lab NP.</summary>
     public const int ModelCover = 456;
+    /// <summary>Album art small (<c>albumArtSmall</c> in ID5 shell bindings).</summary>
+    public const int ModelAlbumArtSmall = 455;
     /// <summary>Statusbar / provider text — Field FACT when present; optional.</summary>
     public const int ModelStatusbarText = 655;
 
@@ -87,8 +89,13 @@ public static class MusicRhmiSpine
     public static readonly IReadOnlyList<int> MinimalActionIds =
         [ActionCombined, ActionRa];
 
+    /// <summary>Audio-toolbar icon slots (State 24) — <c>IMAGEID</c> only on F20.</summary>
+    public static bool IsToolbarImageIdModel(int modelId) =>
+        modelId is 465 or 467 or 469 or 471 or 473 or 475;
+
     public static bool IsSpineModel(int modelId) =>
         modelId is ModelSource or ModelArtist or ModelAlbumOrTitle or ModelTitle
             or ModelCurrentTime or ModelElapsingTime or ModelProgressGauge
-            or ModelPlaybackProgress or ModelPlaylist or ModelCover or ModelStatusbarText;
+            or ModelPlaybackProgress or ModelPlaylist or ModelCover or ModelAlbumArtSmall
+            or ModelStatusbarText;
 }

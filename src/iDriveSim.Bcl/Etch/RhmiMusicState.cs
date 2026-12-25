@@ -17,8 +17,13 @@ public sealed class RhmiMusicState
     public double? Progress { get; set; }
     public int? ProgressGauge { get; set; }
 
-    /// <summary>Cover model 456 observed (bytes may be opaque — presence is enough).</summary>
+    /// <summary>Cover model 456 / 455 observed (bytes may be opaque — presence is enough).</summary>
     public bool CoverPresent { get; set; }
+
+    /// <summary>Toolbar <c>imageIdModel</c> 465–475 → catalog IMAGEID.</summary>
+    public IReadOnlyDictionary<int, int> ToolbarImageIds => _toolbarImageIds;
+
+    private readonly Dictionary<int, int> _toolbarImageIds = [];
 
     /// <summary>Gallery id of the cover image when the phone sent PNG or JPEG bytes.</summary>
     public string? CoverImageId { get; set; }
@@ -130,6 +135,7 @@ public sealed class RhmiMusicState
 
                 break;
             case MusicRhmiSpine.ModelCover:
+            case MusicRhmiSpine.ModelAlbumArtSmall:
                 // Presence is enough (JPEG bytes stay opaque in lab).
                 CoverPresent = CoverPresent || !string.IsNullOrWhiteSpace(value);
                 break;
@@ -182,6 +188,8 @@ public sealed class RhmiMusicState
         Playlist = PlaylistRows.Count == 0 ? "" : string.Join("\n", PlaylistRows);
     }
 
+    public void SetToolbarImageId(int modelId, int imageId) => _toolbarImageIds[modelId] = imageId;
+
     public void ClearDisplayed()
     {
         Source = null;
@@ -195,6 +203,7 @@ public sealed class RhmiMusicState
         ProgressGauge = null;
         CoverPresent = false;
         CoverImageId = null;
+        _toolbarImageIds.Clear();
         Playlist = null;
         PlaylistRows = null;
         StatusbarText = null;

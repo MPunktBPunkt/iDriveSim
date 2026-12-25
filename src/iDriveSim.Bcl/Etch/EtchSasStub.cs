@@ -882,7 +882,10 @@ public sealed class EtchSasStub
                 RhmiSetDataRejected++;
                 LastRhmiError = decoded.IsImageIdZero
                     ? "RHMIResourceIdentifier IMAGEID id=0"
-                    : $"modelId {decoded.ModelId} not in DESCRIPTION";
+                    : MusicRhmiSpine.IsToolbarImageIdModel(decoded.ModelId)
+                        && decoded.Kind == RhmiSetDataValueKind.ImageData
+                        ? "MALFORMED"
+                        : $"modelId {decoded.ModelId} not in DESCRIPTION";
                 LastEvent = "rhmi_setdata_reject";
                 yield return BuildServiceExceptionResult(
                     EtchHashes.ResultRhmiSetData,
@@ -1275,7 +1278,9 @@ public sealed class EtchSasStub
             case "rhmi_setData":
                 RhmiSetDataSeen++;
                 var decoded = RhmiSetDataDecoder.TryDecode(msg);
-                var graphicKind = decoded?.ModelId == MusicRhmiSpine.ModelCover ? "cover" : "graphic";
+                var graphicKind = decoded?.ModelId is MusicRhmiSpine.ModelCover or MusicRhmiSpine.ModelAlbumArtSmall
+                    ? "cover"
+                    : "graphic";
                 var graphicLabel = decoded?.StringValue;
                 if (string.IsNullOrWhiteSpace(graphicLabel))
                 {

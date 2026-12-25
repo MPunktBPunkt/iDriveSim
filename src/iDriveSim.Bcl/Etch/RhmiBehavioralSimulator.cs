@@ -317,9 +317,16 @@ public sealed class RhmiBehavioralSimulator
         else if (call.Kind == RhmiSetDataValueKind.ImageId)
         {
             ImageIdSeen++;
+            if (call.ResourceId is int toolbarImageId && MusicRhmiSpine.IsToolbarImageIdModel(call.ModelId))
+            {
+                Music.SetToolbarImageId(call.ModelId, toolbarImageId);
+            }
         }
 
-        Layouts.NoteModel(call.Handle, call.ModelId, call.StringValue, call.TableRows);
+        var previewText = call.Kind == RhmiSetDataValueKind.ImageId && call.ResourceId is int imageId
+            ? $"IMAGEID {imageId}"
+            : call.StringValue;
+        Layouts.NoteModel(call.Handle, call.ModelId, previewText, call.TableRows);
         // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
         // rhmi_create, the first now-playing model still identifies the music handle.
         if (RequireMusicRegistration
@@ -338,9 +345,15 @@ public sealed class RhmiBehavioralSimulator
             return;
         }
 
-        if (call.ModelId == MusicRhmiSpine.ModelCover)
+        if (call.ModelId is MusicRhmiSpine.ModelCover or MusicRhmiSpine.ModelAlbumArtSmall)
         {
             Music.CoverPresent = true;
+            Music.NoteUpdate(call.ModelId);
+        }
+        else if (call.Kind == RhmiSetDataValueKind.ImageId
+            && MusicRhmiSpine.IsToolbarImageIdModel(call.ModelId)
+            && call.ResourceId is not null)
+        {
             Music.NoteUpdate(call.ModelId);
         }
         else if (call.ModelId == MusicRhmiSpine.ModelProgressGauge && call.Gauge is int gauge)
@@ -395,12 +408,19 @@ public sealed class RhmiBehavioralSimulator
             return true;
         }
 
+        if (MusicRhmiSpine.IsToolbarImageIdModel(call.ModelId)
+            && call.Kind == RhmiSetDataValueKind.ImageData)
+        {
+            return true;
+        }
+
         if (!StrictModels || !_initializedHandles.Contains(call.Handle))
         {
             return false;
         }
 
-        if (Apps.IsMusicHandle(call.Handle) && MusicRhmiSpine.IsSpineModel(call.ModelId))
+        if (Apps.IsMusicHandle(call.Handle)
+            && (MusicRhmiSpine.IsSpineModel(call.ModelId) || MusicRhmiSpine.IsToolbarImageIdModel(call.ModelId)))
         {
             return false;
         }

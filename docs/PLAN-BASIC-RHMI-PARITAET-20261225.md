@@ -62,6 +62,10 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 | [basic/BUNDLED-LAB-ASSETS.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/BUNDLED-LAB-ASSETS.md) | SAS-Assets + ID5-Größen/Hashes |
 | [basic/RHMI-EVIDENCE.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/RHMI-EVIDENCE.md) | Claim-IDs E16b, E21d, E21e, E7/E17/E18 |
 | [basic/RELEASE-CHECKLIST.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/RELEASE-CHECKLIST.md) | Reihenfolge 7T-Skripte |
+| [lab-results-20261225-f20-basic-0215-dec25-tagesauswertung.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261225-f20-basic-0215-dec25-tagesauswertung.md) | **#35–#37**, 0.2.15 Shell-Wire, Debug-RPC, HU-Fotos |
+| [lab-results-20261225-f20-basic-0214-run35-e22-field.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/lab-results-20261225-f20-basic-0214-run35-e22-field.md) | #35 `shell_bindings_empty`, Action-Matrix |
+| [basic/ID5-DESCRIPTION-MAP.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/ID5-DESCRIPTION-MAP.md) | Desk-Landkarte **audioHmiState 24**, Toolbar **198–213 / 238–243**, Modelle **447…458** |
+| [basic/E22-ACTION-RESEARCH.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/E22-ACTION-RESEARCH.md) | Nächste Feldläufe **#38a/b**, **#39** (nicht Sim-Pflicht, aber Gold-Traces) |
 
 Lokal (falls Clone vorhanden): `/home/martin/projects/idrivelab/docs/lab-results/lab-results-20261224-*.md`.
 
@@ -70,6 +74,8 @@ Lokal (falls Clone vorhanden): `/home/martin/projects/idrivelab/docs/lab-results
 | Artefakt | Pfad |
 |----------|------|
 | F20 Export **#34** | `~/idrive-lab/inbox/basic-menu/run-*-34-*.json` (siehe Run34-Doku) |
+| F20 **#36/#37** (0.2.15) | `~/idrive-lab/inbox/basic-menu/run-*-36-*.json`, `run-*-37-*.json` (lang: `…99edd24c…` mit **DEBUG_WIRE**) |
+| HU-Fotos 25.12. (Git) | idrivelab `docs/basic/screenshots/f20-field-20261225-hu-*.jpg` |
 | 7T RHMI-Logs 24.12. | `~/idrive-lab/inbox/basic-verify/basic-7t-rhmi-menu-20261224T*.log` |
 | UI-Dumps Automation | `~/idrive-lab/inbox/basic-verify/ui-rhmi-20261224T*/` |
 | W0 nachrechnen (Desk) | `cd idrivelab && python3 tools/rhmi-digest-matrix.py` (PKCS#7 unter `app-basic/src/main/assets/secrets/`) |
@@ -156,6 +162,29 @@ Reihenfolge einhalten: **M1 → M2 → M3** (Desk), dann **M4** (Tests), **M5** 
 
 ---
 
+### M2b — Shell-`setData` & Ressourcentypen (Feld 25.12., nach 0.2.15)
+
+**Kontext:** Am F20 liefert Basic 0.2.15 TX auf **447/445/456/455** (#36/#37). Die sichtbare Shell ist **`audioHmiState` 24** ([ID5-DESCRIPTION-MAP](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/basic/ID5-DESCRIPTION-MAP.md)), nicht `toolbarHmiState` 10.
+
+**Aufgaben (Simulator):**
+
+1. **`PhoneMenuProjectionTests` / `RhmiSetDataDecoder`:** Modelle **447, 445, 456, 455** wie heute **458** akzeptieren und in `RhmiMusicState` / Web-Preview spiegeln (Titel, Artist, Cover-Tag).
+2. **Strikter Typ (optional `IDRIVESIM_RHMI_STRICT_MODELS=1`):** `setData` mit **JPEG/`IMAGEDATA** auf **`imageIdModel` 465–475** → Etch-Antwort **`MALFORMED`** oder explizite Policy-Ablehnung (F20: 6× `MALFORMED` in #37-Vollexport; Toolbar leer).
+3. **`IMAGEID` auf 465–475:** Decoder kennt `RHMIResourceIdentifier` (Stub hat bereits Hilfstexte); Preview zeigt „IMAGEID n“ statt Bild-Bytes.
+4. **Playlist 458:** Zwei Wire-Formen dokumentieren und testen:
+   - **3-Spalten-Menü** (iDriveSim `Table("Zurück", row)` — schon grün),
+   - **10-Spalten `audioHmiState`** (AAIdrive `PlaylistItem` — Referenz-Encoding in idrivelab `protocol/…/RhmiDataTable.kt`).
+   Web-Preview muss nicht pixelgenau sein; **String-Extraktion** aus Tabellen (Zeilenlabels) soll mit Fotos konsistent bleiben.
+
+**Akzeptanz:**
+
+- Integrationstest: synthetische Frames aus idrivelab `RhmiImageIdWireTest` / Gradle-Export (IMAGEID 465→154) gegen Stub **`f20-field`** → OK; derselbe Frame mit JPEG auf 465 → Ablehnung/`MALFORMED`.
+- Optional: Replay eines verkürzten Ausschnitts aus `run-*-37-99edd24c*.json` (nur `setData`-TX + modelIds).
+
+**Sim liefert hier:** Regression, dass die App die **richtigen Model-IDs** sendet und der Stub **falsche Typen** nicht still schluckt. **Sim liefert nicht:** HU-Spinner, `CONTROLS_WORK`, echte Toolbar-Grafik.
+
+---
+
 ### M3 — `rhmi_addActionEventHandler` HU-Strenge
 
 **Feldbeweis:** Ohne `actionId` auf dem Wire → `HU_EXCEPTION` (#27, #30–#32); mit **`actionId=-1`** → OK (#33, #34).
@@ -179,8 +208,8 @@ Reihenfolge einhalten: **M1 → M2 → M3** (Desk), dann **M4** (Tests), **M5** 
 
 **Aufgaben:**
 
-1. Normalisierte JSONL-Sequenz aus F20 #34 (oder verkürzte Kette) unter `fixtures/golden/basic-id5-run34-etach.jsonl` — Methoden + Outcomes, **keine** rohen Zertifikat-Bytes in Git.
-   - Hilfsskript existiert: `scripts/normalize_f20_trace.py` (Vorbild `f20-tunnel-080345.jsonl`).
+1. Normalisierte JSONL-Sequenz aus F20 **#34** (Bootstrap-Gold) und optional **#36** (Shell-`setData` ohne DEBUG) unter `fixtures/golden/basic-id5-run34-etach.jsonl` / `basic-id5-run36-shell-setdata.jsonl` — Methoden + Outcomes, **keine** rohen Zertifikat-Bytes in Git.
+   - Hilfsskript existiert: `scripts/normalize_f20_trace.py` (Vorbild `f20-tunnel-080345.jsonl`; Quelle auch `basic-menu/run-*.json` Timeline).
 2. Integrationstest lädt Sequenz gegen Stub **`f20-field`** + **`IDRIVESIM_RHMI_SAS_LEAF=spotify`**.
 3. `scripts/verify-idrivesim-f20-parity.sh` um Filter **`BasicRhmiParityTests`** + neue Facts erweitern (README in Script-Kopf).
 
@@ -305,7 +334,7 @@ Detail: iDriveLab `docs/DEVELOPER-LAB-EQUIPMENT.md` (Abschnitt 7T, RHMI-Debug SS
 cd /home/martin/projects/idrivelab
 ./gradlew :app-basic:publishBasicDist
 cat ~/idrive-lab/dist/iDriveBasic-debug.version.txt
-# Erwartung Dez 2026: 0.2.14 (65) oder neuer
+# Erwartung Dez 2026: **0.2.15 (66)** oder neuer (Shell-Bindings 447/445/456/455)
 ```
 
 **Installieren:**
@@ -371,10 +400,27 @@ Token aus `adb logcat -s RhmiDebugChannel:I`. Forward: SSH-Reverse `192.168.178.
 
 Automation (flaky vom Menü-Tab): `./scripts/lab-basic-rhmi-debug-channel.sh`.
 
+**RAW_ETCH + Toolbar/Playlist (Feld nachgebaut, Desk):** idrivelab `scripts/rhmi-debug-field-battery.sh` (Gradle-Frames aus `RhmiImageIdWireTest`). Am Sim sinnvoll **nach** `rhmi/ready`: prüfen, ob Stub IMAGEID/458-Tabellen annimmt und Preview-Strings aktualisiert — **kein** Ersatz für F20-Fotos.
+
 ### 6.8 Was der 7T-Lauf **nicht** beweist
 
 - Grüner **`lab`**-Sim-Lauf ≠ F20-Freigabe für Smartthings-Leaf + ID5-Upload.
 - Dafür: Profil **`f20-field`** + Leaf-Env + Desk-Tests M1/M2 oder erneutes F20-Senden (nicht Teil dieses Plans).
+- **`rhmi/ready`** + grüne `setData`-TX ≠ **`CONTROLS_WORK`** / kein Spinner (F20 #35/#37 vs #34 — E24/E22).
+- **`confirmId=1`**-Semantik und Einzeldruck-Toolbar (**#39**) — Stub kann ACK void-accepten; HU-Reaktion nur am F20.
+
+### 6.9 Wofür iDriveSim **jetzt** (25.12.) schon nützlich ist
+
+| Ebene | Sim kann … | Sim kann **nicht** (F20-only) |
+|--------|------------|-------------------------------|
+| **SAS / Upload** | Leaf **spotify** vs **smartthings** → `setResource` OK/fail (M1) | APP-Leaf-Extension 1:1 wie HU-PKI |
+| **Bootstrap** | `create` → CACHED/Upload → `initialize` → Handler (M2/M3) | Latenz, Cache-Rennen (#26/#27) |
+| **7T Pfad B** | AUTH + `rhmi/ready` Smoke vor jedem Feldtag | Parallele myBMW-Produktion am echten F20 |
+| **setData-Spine** | Music-Modelle **444–447**, Menü-**458** (3-Spalten), Decoder JPEG/IMAGEID (P1) | 10-Spalten-Playlist-Rendering wie HU |
+| **Debug-Infrastruktur** | SSH-RPC `rhmi_diagnose` am laufenden Tunnel | `raw_etch_send`-Wirkung auf echte Widgets |
+| **Regression** | `dotnet test`, Golden-JSONL (M4), Replay #36-Shell-TX | Operator-Assistent `SPINNER`/`CONTROLS_WORK` |
+
+**Faustregel:** Sim = **Gatekeeper** für Bytes, Digests und Etch-Outcomes; F20 = **UI/Interaktion** (E22, E24).
 
 ---
 
@@ -423,6 +469,8 @@ dotnet test tests/iDriveSim.Parity.Tests -c Release --filter BasicRhmiParityTest
 - `scripts/lab-basic-idrivesim-verify.sh`
 - `scripts/lab-basic-idrivesim-rhmi-menu.sh`
 - `scripts/lab-basic-rhmi-debug-channel.sh`
+- `scripts/rhmi-debug-field-battery.sh` (RAW_ETCH Frames; Feld-Replay Desk)
+- `protocol/…/RhmiDataTable.kt`, `RhmiResourceWire.kt` (Referenz-Playlist/IMAGEID-Wire)
 - `scripts/lab-basic-idrivesim-accept-025.sh`
 - `tools/rhmi-digest-matrix.py`
 - `app-basic/src/main/assets/rhmi/id5/`
@@ -438,3 +486,5 @@ dotnet test tests/iDriveSim.Parity.Tests -c Release --filter BasicRhmiParityTest
 | Datum | Änderung |
 |-------|----------|
 | 2026-12-25 | Erstellt aus RHMI-Gesamtbericht 24.12., Bestand 22.12. idrivesim-Bericht, 7T-SSH-Debug |
+| 2026-12-25 (abend) | §3.5 Feldbeweise #35–#37, **M2b** Shell/Typen/458, §6.9 Sim-Nutzen, 0.2.15 Dist, Golden #36 |
+| 2026-12-25 (nacht) | **M2b** umgesetzt: `ModelAlbumArtSmall` 455, Toolbar **IMAGEID** 465–475, JPEG→`MALFORMED`, `RhmiM2bShellSetDataTests` |

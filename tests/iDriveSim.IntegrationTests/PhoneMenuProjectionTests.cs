@@ -158,6 +158,7 @@ public class PhoneMenuProjectionTests
         var bytes = new byte[][]
         {
             BclConstants.InitMagic, Frame(CreateMusic()), Frame(Set(10, 447, EtchCodec.EncodeString("First"))),
+            Frame(Set(10, 455, EtchCodec.EncodeBytes([0xFF, 0xD8, 0xFF]))),
             Frame(Set(10, 456, EtchCodec.EncodeBytes(BclConstants.InitMagic))),
             BclConstants.InitMagic, Frame(CreateMusic()), Frame(Set(10, 445, EtchCodec.EncodeString("Second")))
         }.SelectMany(b => b).ToArray();
