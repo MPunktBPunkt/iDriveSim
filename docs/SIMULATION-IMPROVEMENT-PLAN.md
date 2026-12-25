@@ -1,6 +1,6 @@
 # iDriveSim — Verbesserungsplan (Simulation näher am F20 / AAIdrive)
 
-Stand: **14. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md))
+Stand: **25. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md); **M2b/M3** umgesetzt)
 
 **Zweck:** Priorisierter Fahrplan, um den Labor-Simulator von „grünes SAS + Music-Spine + FIELD-Caps“ zu einem **trainierbaren Surrogat** für iDriveLab und AAIdrive auszubauen — insbesondere **RHMI-Grafik**, **Screen Mirroring (IMAGEDATA)** und Lücken, die Felddaten und Audits seit Dezember 2026 sichtbar machen.
 
@@ -45,6 +45,7 @@ Stand: **14. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-202
 | P0.1 | **Fixtures** aus AAIdrive-Feldjournal: `DESCRIPTION` + `IMAGEDB` + `TEXTDB` für **map** / **smartthings** / minimales Lab-XML unter `fixtures/rhmi/apps/<id>/` | Upload-Pfad wie Connected-Assets | Bytes aus `aaidrive-lab-20261214-150421/rhmi/` (kein Git mit Secrets — Hashes + Größen in README) |
 | P0.2 | Stub: `rhmi_setResourceCached` explizit (Digest-Hit vs. Miss, gleiche Semantik wie `checkResource`) | Entspricht AAIdrive-Cache-Pfad | Verknüpft mit `MusicRhmiSpine.DescriptionSha256Hex` |
 | P0.3 | Nach `rhmi_initialize`: **State-Machine** „app ready“ — `setData` auf unbekanntes Modell → konfigurierbar `ServiceException` (wie HU) vs. Lab-lax | Trainiert iDriveLab-Fehlerpfade | Toggle `IDRIVESIM_RHMI_STRICT_MODELS=1` |
+| P0.3b | **iDrive Basic ID5:** Toolbar-`imageIdModel` **465–475** nur `IMAGEID` (JPEG → `MALFORMED`); `rhmi_addActionEventHandler` ohne `actionId` → `HU_EXCEPTION` im Feldprofil | F20 #36/#37, E21d | `RhmiM2bShellSetDataTests`, `RhmiM3ActionHandlerTests` |
 | P0.4 | **Outbound** `rhmi_onHmiEvent` / `rhmi_onActionEvent` für **Map-Widgets** (`kind=map`) getrennt von Music-`kind` | Feldjournal-Unterscheidung | Audit A-2026-188: `kind=map` ≠ Mirror |
 
 **Erfolg:** iDriveLab P3-Shell (kleines XML) durchläuft am Sim **initialize + setData** auf definierten Modellen ohne Stub-Lücken.

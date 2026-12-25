@@ -104,6 +104,7 @@ public sealed class EtchSasStub
             mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
             seedB3: seedResources);
         Behavioral.StrictModels = RhmiStrictModelsOptions.Active;
+        StrictActionHandlers = fieldProfile || RhmiStrictHandlersOptions.Active;
         _resources = new RhmiResourcePolicy(fieldProfile ? RhmiResourceMode.F20Field
             : capabilitiesSource == RhmiCapabilitiesSource.LabStub ? RhmiResourceMode.AcceptAll
             : RhmiResourceMode.B3CacheHit, Behavioral.Resources);
@@ -158,6 +159,9 @@ public sealed class EtchSasStub
     /// <summary>Phone <c>rhmi_setData</c> void-acks (RHMI model updates — parse Partial).</summary>
     public int RhmiSetDataSeen { get; private set; }
     public int RhmiSetDataRejected { get; private set; }
+    public int RhmiAddActionEventHandlerRejected { get; private set; }
+    /// <summary>F20-field default; lab optional via <see cref="RhmiStrictHandlersOptions.Env"/>.</summary>
+    public bool StrictActionHandlers { get; }
     public string? LastRhmiError { get; private set; }
     public int RhmiSetPropertySeen { get; private set; }
     public int RhmiInitializeSeen { get; private set; }
@@ -894,6 +898,21 @@ public sealed class EtchSasStub
                     detail: LastRhmiError);
                 yield break;
             }
+        }
+
+        if (typeHash == EtchHashes.RhmiAddActionEventHandler
+            && StrictActionHandlers
+            && !EtchCodec.ContainsIntField(msg, EtchHashes.ActionId))
+        {
+            RhmiAddActionEventHandlerRejected++;
+            LastRhmiError = "HU_EXCEPTION";
+            LastEvent = "rhmi_add_action_handler_reject";
+            yield return BuildServiceExceptionResult(
+                EtchHashes.ResultRhmiAddActionEventHandler,
+                replyTo,
+                NextMsgId(),
+                detail: LastRhmiError);
+            yield break;
         }
 
         if (typeHash == EtchHashes.CdsGetPropertyAsync

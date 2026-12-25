@@ -101,6 +101,20 @@ public static class EtchCodec
         return TryExtractIntField(body, fieldHash);
     }
 
+    /// <summary>True when the Etch struct carries this int/long field (value may be any integer).</summary>
+    public static bool ContainsIntField(ReadOnlySpan<byte> msg, uint fieldHash)
+    {
+        if (!TryUnwrap(msg, out var body))
+        {
+            return false;
+        }
+
+        var needle = new byte[5];
+        needle[0] = TcInt;
+        BinaryPrimitives.WriteUInt32BigEndian(needle.AsSpan(1), fieldHash);
+        return LastIndexOf(body, needle) >= 0;
+    }
+
     public static string? TryExtractStringField(ReadOnlySpan<byte> msg, uint fieldHash)
     {
         if (!TryUnwrap(msg, out var body))

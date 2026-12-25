@@ -98,7 +98,7 @@ APK-Pfade: `idrivelab/app-basic/src/main/assets/rhmi/id5/`, `…/secrets/sas-app
 |------------|-------|-------|
 | Basic/lab MD5/SHA Konstanten | `src/iDriveSim.Bcl/Etch/RhmiPartnerDigests.cs` | ✓ |
 | Resource-Policy lab vs f20-field | `src/iDriveSim.Bcl/Etch/RhmiResourcePolicy.cs` | `Observed()` = Music B3 + LAB_MINIMAL + basic-minimal; **kein** SAS-Leaf-Modell |
-| Stub RHMI | `src/iDriveSim.Bcl/Etch/EtchSasStub.cs` | `addActionEventHandler` **immer OK** (F20-Feld-Lücke) |
+| Stub RHMI | `src/iDriveSim.Bcl/Etch/EtchSasStub.cs` | **M2b/M3** ✓ (`setData`-Typen, `actionId` auf `addActionEventHandler`) |
 | Music ID5 DESCRIPTION | `src/iDriveSim.Bcl/Etch/MusicRhmiSpine.cs` | SHA = ID5 DESCRIPTION |
 | Paritätstest basic-minimal | `tests/iDriveSim.Parity.Tests/BasicRhmiParityTests.cs` | lab vs f20-field reject |
 | Fixture minimal | `fixtures/rhmi/apps/basic-minimal/description.xml` | ✓ |
@@ -433,7 +433,7 @@ Automation (flaky vom Menü-Tab): `./scripts/lab-basic-rhmi-debug-channel.sh`.
 | `IDRIVESIM_F20_SAS_CERT_POLICY` | `off` / observed / … | Lab-Login vs. F20-Ablehnung |
 | `IDRIVESIM_RHMI_STRICT_MODELS` | `1` | Unbekannte `setData`-Modelle → Fehler |
 | `IDRIVESIM_RHMI_SAS_LEAF` | **neu (M1)** `spotify` / `smartthings` / `lab` | RHMI-Digest-Whitelist |
-| `IDRIVESIM_RHMI_STRICT_HANDLERS` | **neu (M3)** optional `1` | `actionId` auf Action-Handler |
+| `IDRIVESIM_RHMI_STRICT_HANDLERS` | optional `1` (in **`f20-field`** immer an) | Fehlendes `actionId` auf `rhmi_addActionEventHandler` → `HU_EXCEPTION` |
 
 Vollständiger SAS-Block: [F20-FIELD-PARITY.md](F20-FIELD-PARITY.md).
 
@@ -444,6 +444,7 @@ Vollständiger SAS-Block: [F20-FIELD-PARITY.md](F20-FIELD-PARITY.md).
 ```bash
 cd /home/martin/projects/idrivesim
 dotnet test -c Release
+dotnet test tests/iDriveSim.Bcl.Tests -c Release --filter "FullyQualifiedName~RhmiM2b|FullyQualifiedName~RhmiM3"
 dotnet test tests/iDriveSim.Parity.Tests -c Release --filter BasicRhmiParityTests
 ./scripts/verify-idrivesim-f20-parity.sh   # nach M4 erweitert
 ```
@@ -488,3 +489,4 @@ dotnet test tests/iDriveSim.Parity.Tests -c Release --filter BasicRhmiParityTest
 | 2026-12-25 | Erstellt aus RHMI-Gesamtbericht 24.12., Bestand 22.12. idrivesim-Bericht, 7T-SSH-Debug |
 | 2026-12-25 (abend) | §3.5 Feldbeweise #35–#37, **M2b** Shell/Typen/458, §6.9 Sim-Nutzen, 0.2.15 Dist, Golden #36 |
 | 2026-12-25 (nacht) | **M2b** umgesetzt: `ModelAlbumArtSmall` 455, Toolbar **IMAGEID** 465–475, JPEG→`MALFORMED`, `RhmiM2bShellSetDataTests` |
+| 2026-12-25 (nacht) | **M3** umgesetzt: `IDRIVESIM_RHMI_STRICT_HANDLERS`, `RhmiM3ActionHandlerTests`, Gradle-Wire-Parität 465→154 |

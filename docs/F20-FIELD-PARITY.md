@@ -241,6 +241,12 @@ export IDRIVESIM_STRICT_BCL=1
 # RHMI Music-Pfad (B3-Spine, optional abschalten: =0)
 export IDRIVESIM_F20_MUSIC_SPINE=1
 
+# RHMI Strenge (iDrive Basic ID5, siehe PLAN-BASIC-RHMI-PARITAET-20261225.md)
+# f20-field: Action-Handler ohne actionId → HU_EXCEPTION (immer)
+# Optional im lab-Profil:
+# export IDRIVESIM_RHMI_STRICT_HANDLERS=1
+# export IDRIVESIM_RHMI_STRICT_MODELS=1
+
 # Wie gehabt: Field-Capabilities, Real-BT-Bridge
 export IDRIVESIM_REAL_BT=1
 # … siehe bluez-host-bridge.md
