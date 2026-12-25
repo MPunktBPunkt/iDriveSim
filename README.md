@@ -37,6 +37,8 @@ Write-ups: [`docs/lab-results-2026-11-21-music-np-spine.md`](docs/lab-results-20
 
 **Verbesserungsplan (RHMI, Screen Mirroring, Tunnel, SAS):** [`docs/SIMULATION-IMPROVEMENT-PLAN.md`](docs/SIMULATION-IMPROVEMENT-PLAN.md)
 
+**Implementierungsplan Basic RHMI (24.12. Feld → Sim, inkl. 7T-Betrieb):** [`docs/PLAN-BASIC-RHMI-PARITAET-20261225.md`](docs/PLAN-BASIC-RHMI-PARITAET-20261225.md)
+
 ---
 
 ## What works today

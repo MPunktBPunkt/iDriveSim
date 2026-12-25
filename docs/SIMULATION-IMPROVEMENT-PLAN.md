@@ -1,6 +1,6 @@
 # iDriveSim — Verbesserungsplan (Simulation näher am F20 / AAIdrive)
 
-Stand: **14. Dezember 2026**
+Stand: **14. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md))
 
 **Zweck:** Priorisierter Fahrplan, um den Labor-Simulator von „grünes SAS + Music-Spine + FIELD-Caps“ zu einem **trainierbaren Surrogat** für iDriveLab und AAIdrive auszubauen — insbesondere **RHMI-Grafik**, **Screen Mirroring (IMAGEDATA)** und Lücken, die Felddaten und Audits seit Dezember 2026 sichtbar machen.
 
