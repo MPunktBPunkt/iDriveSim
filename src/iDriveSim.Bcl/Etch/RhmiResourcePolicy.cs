@@ -7,14 +7,12 @@ namespace iDriveSim.Bcl.Etch;
 /// </summary>
 internal enum RhmiResourceMode { AcceptAll, B3CacheHit, F20Field }
 
-internal sealed class RhmiResourcePolicy(RhmiResourceMode mode, RhmiResourceCache cache)
+internal sealed class RhmiResourcePolicy(RhmiResourceMode mode, RhmiResourceCache cache, RhmiSasLeafMode leaf)
 {
-    // resource_checks.json records 11 hits but only identifies this DESCRIPTION.
-    private static bool Observed(string? digest) =>
-        string.Equals(digest, MusicRhmiSpine.DescriptionMd5Hex, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(digest, MusicRhmiSpine.DescriptionSha256Hex, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(digest, RhmiPartnerDigests.LabMinimalDescriptionMd5, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(digest, RhmiPartnerDigests.LabMinimalDescriptionSha256, StringComparison.OrdinalIgnoreCase);
+    private bool Observed(string? digest) =>
+        mode == RhmiResourceMode.F20Field
+            ? RhmiSasDigestCatalog.Allows(leaf, digest)
+            : RhmiSasDigestCatalog.Allows(RhmiSasLeafMode.LabTolerant, digest);
 
     public bool Check(string? digest, bool description)
     {

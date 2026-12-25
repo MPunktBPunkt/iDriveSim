@@ -1,0 +1,12 @@
+{"source":"basic-menu-run-34","run":34,"origin":"f20-field","evidence":"FIELD_EXPORT","kind":"basic-bootstrap","profile":"id5-spotify-basic-rhmi","version":"0.2.12"}
+{"step":"am_create","outcome":"OK"}
+{"step":"am_addAppEventHandler","outcome":"OK"}
+{"step":"am_registerApp","outcome":"OK"}
+{"step":"rhmi_create","outcome":"OK"}
+{"step":"rhmi_checkResource","outcome":"CACHED","resource":"DESCRIPTION"}
+{"step":"rhmi_checkResource","outcome":"CACHED","resource":"TEXTDB"}
+{"step":"rhmi_checkResource","outcome":"CACHED","resource":"IMAGEDB"}
+{"step":"rhmi_initialize","outcome":"OK"}
+{"step":"rhmi_addHmiEventHandler","outcome":"OK"}
+{"step":"rhmi_addActionEventHandler","outcome":"OK"}
+{"step":"rhmi_triggerEvent","outcome":"SENT"}

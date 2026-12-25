@@ -105,9 +105,15 @@ public sealed class EtchSasStub
             seedB3: seedResources);
         Behavioral.StrictModels = RhmiStrictModelsOptions.Active;
         StrictActionHandlers = fieldProfile || RhmiStrictHandlersOptions.Active;
+        SasLeaf = RhmiSasLeafOptions.Resolve(fieldProfile);
+        if (fieldProfile && SasLeaf == RhmiSasLeafMode.Spotify)
+        {
+            Behavioral.Resources.SeedId5SpotifyCacheHits();
+        }
+
         _resources = new RhmiResourcePolicy(fieldProfile ? RhmiResourceMode.F20Field
             : capabilitiesSource == RhmiCapabilitiesSource.LabStub ? RhmiResourceMode.AcceptAll
-            : RhmiResourceMode.B3CacheHit, Behavioral.Resources);
+            : RhmiResourceMode.B3CacheHit, Behavioral.Resources, SasLeaf);
 
         Vin = vin ?? "WBA1S51080V838304";
         _cdsIdents = CdsPropertyIdents.TryLoad(out var idents)
@@ -118,6 +124,7 @@ public sealed class EtchSasStub
     }
 
     public bool FieldProfile { get; }
+    public RhmiSasLeafMode SasLeaf { get; }
     public LatencyModel Timing { get; }
     public string Vin { get; }
     public IDictionary<string, string> CdsValues { get; }
@@ -1470,7 +1477,7 @@ public sealed class EtchSasStub
         // Wire carries MD5 as TC_BYTES or hex/ascii in printable tokens.
         var bytes = EtchCodec.TryExtractBytesField(msg, EtchHashes.Hash)
                     ?? EtchCodec.TryExtractBytesField(msg, EtchHashes.Data);
-        if (bytes is { Length: 16 })
+        if (bytes is { Length: 16 or 32 })
         {
             return Convert.ToHexString(bytes).ToLowerInvariant();
         }

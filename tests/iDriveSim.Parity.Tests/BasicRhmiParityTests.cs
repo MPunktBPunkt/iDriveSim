@@ -111,4 +111,74 @@ public class BasicRhmiParityTests
         Assert.Equal(204, TryExtractIntFieldPublic(
             Reply(Call(RhmiInitialize, msgId++, (Handle, EncodeIntValue(handle)))), ErrorCode));
     }
+
+    [Fact]
+    public void F20_field_spotify_leaf_accepts_id5_description_rejects_basic_minimal()
+    {
+        var prior = Environment.GetEnvironmentVariable(RhmiSasLeafOptions.Env);
+        try
+        {
+            Environment.SetEnvironmentVariable(RhmiSasLeafOptions.Env, "spotify");
+            var xml = LoadDescription();
+            var basicMd5 = MD5.HashData(xml);
+            var id5Sha = Convert.FromHexString(MusicRhmiSpine.DescriptionSha256Hex);
+
+            var stub = StubFactory.Create(HuProfile.Field with
+            {
+                RequireLogin = false,
+                CertPolicy = F20SasCertPolicyOptions.Policy.Off,
+            });
+            long msgId = 1;
+            byte[] Reply(byte[] req) => Assert.Single(stub.OnEtchData(10, req));
+            var handle = CreateBasicRhmiHandle(stub, ref msgId);
+
+            Assert.True(TryExtractBoolField(
+                Reply(Call(RhmiCheckResource, msgId++,
+                    (Handle, EncodeIntValue(handle)),
+                    (Hash, EncodeBytes(id5Sha)),
+                    (EtchSdbm.Hash("size"), EncodeIntValue(RhmiPartnerDigests.Id5DescriptionBytes)),
+                    (EtchSdbm.Hash("type"), EncodeEnum(RhmiResourceType, ResourceDescription)))),
+                Result));
+
+            Assert.False(TryExtractBoolField(
+                Reply(Call(RhmiCheckResource, msgId++,
+                    (Handle, EncodeIntValue(handle)),
+                    (Hash, EncodeBytes(basicMd5)),
+                    (EtchSdbm.Hash("size"), EncodeIntValue(xml.Length)),
+                    (EtchSdbm.Hash("type"), EncodeEnum(RhmiResourceType, ResourceDescription)))),
+                Result));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(RhmiSasLeafOptions.Env, prior);
+        }
+    }
+
+    [Fact]
+    public void F20_field_smartthings_leaf_rejects_id5_description_sha()
+    {
+        var prior = Environment.GetEnvironmentVariable(RhmiSasLeafOptions.Env);
+        try
+        {
+            Environment.SetEnvironmentVariable(RhmiSasLeafOptions.Env, "smartthings");
+            var id5Sha = Convert.FromHexString(MusicRhmiSpine.DescriptionSha256Hex);
+            var stub = StubFactory.Create(HuProfile.Field with
+            {
+                RequireLogin = false,
+                CertPolicy = F20SasCertPolicyOptions.Policy.Off,
+            });
+            long msgId = 1;
+            var handle = CreateBasicRhmiHandle(stub, ref msgId);
+            var reply = Assert.Single(stub.OnEtchData(10, Call(RhmiCheckResource, msgId++,
+                (Handle, EncodeIntValue(handle)),
+                (Hash, EncodeBytes(id5Sha)),
+                (EtchSdbm.Hash("size"), EncodeIntValue(RhmiPartnerDigests.Id5DescriptionBytes)),
+                (EtchSdbm.Hash("type"), EncodeEnum(RhmiResourceType, ResourceDescription)))));
+            Assert.False(TryExtractBoolField(reply, Result));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(RhmiSasLeafOptions.Env, prior);
+        }
+    }
 }

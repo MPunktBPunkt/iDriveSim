@@ -490,3 +490,5 @@ dotnet test tests/iDriveSim.Parity.Tests -c Release --filter BasicRhmiParityTest
 | 2026-12-25 (abend) | §3.5 Feldbeweise #35–#37, **M2b** Shell/Typen/458, §6.9 Sim-Nutzen, 0.2.15 Dist, Golden #36 |
 | 2026-12-25 (nacht) | **M2b** umgesetzt: `ModelAlbumArtSmall` 455, Toolbar **IMAGEID** 465–475, JPEG→`MALFORMED`, `RhmiM2bShellSetDataTests` |
 | 2026-12-25 (nacht) | **M3** umgesetzt: `IDRIVESIM_RHMI_STRICT_HANDLERS`, `RhmiM3ActionHandlerTests`, Gradle-Wire-Parität 465→154 |
+| 2026-12-25 (spät) | **M4** Golden #34/#36, `RhmiSasDigestCatalog`/`SAS_LEAF`, `verify-idrivesim-f20-parity.sh` erweitert |
+| 2026-12-25 (spät) | **M5** `deploy-and-verify-basic-parity.sh`, idrivelab `lab-basic-parity-m5.sh`, Desk-Bericht idrivelab |

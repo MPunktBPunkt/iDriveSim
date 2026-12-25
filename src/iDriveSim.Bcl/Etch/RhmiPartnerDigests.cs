@@ -17,4 +17,15 @@ public static class RhmiPartnerDigests
         "7a68e6b55cf815c4464c97b3b66e91dcdedef76c40f7056e83541b2e1a737e7e";
 
     public const string BasicRhmiAppId = "lab.idrive.basic.rhmi";
+
+    /// <summary>ID5 Spotify bundle (F20 #34/#36 resource SHA-256).</summary>
+    public const string Id5TextDbSha256 =
+        "075b21ee7693ccf289679a24ff9b5e3dbe380b132e9d5eab4d8866769fdfdbea";
+
+    public const string Id5ImageDbSha256 =
+        "bb927bab7d37519c0ee39f48e91c466e31165ff8ab5a5ec675c4cc7647733d40";
+
+    public const int Id5DescriptionBytes = 92_085;
+    public const int Id5TextDbBytes = 393;
+    public const int Id5ImageDbBytes = 162_483;
 }

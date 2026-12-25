@@ -31,6 +31,14 @@ public sealed class RhmiResourceCache
         SeedAvailable(MusicRhmiSpine.DescriptionSha256Hex);
     }
 
+    public void SeedId5SpotifyCacheHits()
+    {
+        foreach (var digest in RhmiSasDigestCatalog.SpotifyDigestSeeds())
+        {
+            SeedAvailable(digest);
+        }
+    }
+
     public RhmiResourceStatus Lookup(string? digestHex)
     {
         if (string.IsNullOrWhiteSpace(digestHex))
