@@ -14,4 +14,6 @@ public sealed record PhoneMediaSession(
     int MusicUpdates,
     int? LastModelId,
     NowPlayingInfo? Music,
-    IReadOnlyList<RhmiMenu>? Menus = null);
+    IReadOnlyList<RhmiMenu>? Menus = null,
+    int? LiveMirrorModelId = null,
+    int LiveMirrorBytes = 0);

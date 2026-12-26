@@ -10,7 +10,20 @@ namespace iDriveSim.Hosting;
 public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDisposable
 {
     private readonly string _session = Guid.NewGuid().ToString("N");
-    private (SasAuthState Sas, string? Verify, int Caps, int Am, int Set, int? Handle, int Updates, int Images, int Apps, int Layout)? _last;
+    private (
+        SasAuthState Sas,
+        string? Verify,
+        int Caps,
+        int Am,
+        int Set,
+        int ImageData,
+        int? LiveModel,
+        int LiveBytes,
+        int? Handle,
+        int Updates,
+        int Images,
+        int Apps,
+        int Layout)? _last;
     private bool _ended;
 
     public void OnIdle(BclSessionHandler hu)
@@ -32,9 +45,11 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
     {
         if (_ended) return;
         var sim = etch.Behavioral;
+        var liveModel = sim.LastLiveFrame?.ModelId;
+        var liveBytes = sim.LastLiveFrame?.Bytes?.Length ?? 0;
         var version = (etch.AuthState, etch.LastVerify?.Verdict, etch.CapsSent, etch.AmRegisterAppSeen,
-            etch.RhmiSetDataSeen, sim.RegisteredMusicHandle, sim.Music.Updates, sim.ImageCount,
-            sim.Apps.Apps.Count, sim.Layouts.Revision);
+            etch.RhmiSetDataSeen, sim.ImageDataSeen, liveModel, liveBytes, sim.RegisteredMusicHandle,
+            sim.Music.Updates, sim.ImageCount, sim.Apps.Apps.Count, sim.Layouts.Revision);
         if (_last == version) return; // Watchdog/ACKs are not menu updates.
         foreach (var image in sim.Images)
         {
@@ -65,7 +80,8 @@ public sealed class PhoneMenuProjection(HuRuntime runtime, string origin) : IDis
             .ToArray();
         runtime.ApplyPhoneSession(new(_session, origin, etch.AuthState.ToString(), etch.LastVerify?.Verdict,
             etch.CapsSent, apps, etch.AmRegisterAppSeen, etch.RhmiSetDataSeen,
-            sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music, menus));
+            sim.RegisteredMusicHandle, sim.Music.Updates, sim.Music.LastModelId, music, menus,
+            LiveMirrorModelId: liveModel, LiveMirrorBytes: liveBytes));
         runtime.RhmiPreview.Publish(_session, sim.Layouts.Preview(sim.Apps.GetAppId));
         _last = version;
     }
