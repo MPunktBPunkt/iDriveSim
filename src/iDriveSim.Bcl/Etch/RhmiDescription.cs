@@ -493,6 +493,49 @@ public sealed class RhmiLayoutBook
         Revision++;
     }
 
+    public void NoteListColumnWidth(int handle, int componentId, string spec)
+    {
+        if (string.IsNullOrWhiteSpace(spec))
+        {
+            return;
+        }
+
+        var slot = SlotFor(handle);
+        if (slot.ListColumnWidths.TryGetValue(componentId, out var current)
+            && string.Equals(current, spec, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        slot.ListColumnWidths[componentId] = spec.Trim();
+        Revision++;
+    }
+
+    public int GetAudioHmiState(int handle) =>
+        _slots.TryGetValue(handle, out var slot) ? slot.AudioHmiState : BasicId5ShellModels.StateNowPlaying;
+
+    public void SetAudioHmiState(int handle, int stateId)
+    {
+        var slot = SlotFor(handle);
+        if (slot.AudioHmiState == stateId)
+        {
+            return;
+        }
+
+        slot.AudioHmiState = stateId;
+        Revision++;
+    }
+
+    public void EnsureDefaultAudioState(int handle, int stateId = BasicId5ShellModels.StateNowPlaying)
+    {
+        var slot = SlotFor(handle);
+        if (slot.AudioHmiState == 0)
+        {
+            slot.AudioHmiState = stateId;
+            Revision++;
+        }
+    }
+
     public IReadOnlyList<RhmiMenu> Render(Func<int, string?> appIdFor)
     {
         var menus = new List<RhmiMenu>();
@@ -881,5 +924,7 @@ public sealed class RhmiLayoutBook
         public Dictionary<int, bool> Visible { get; } = [];
         public Dictionary<int, bool> Selectable { get; } = [];
         public Dictionary<int, bool> Enabled { get; } = [];
+        public Dictionary<int, string> ListColumnWidths { get; } = [];
+        public int AudioHmiState { get; set; }
     }
 }

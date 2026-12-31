@@ -70,6 +70,9 @@ public sealed class RhmiBehavioralSimulator
     /// <summary>Reject setData on unknown models after initialize (env <c>IDRIVESIM_RHMI_STRICT_MODELS</c>).</summary>
     public bool StrictModels { get; set; }
 
+    /// <summary>Shell setData MISSING in navigation <c>audioHmiState</c> (env <c>IDRIVESIM_RHMI_STRICT_STATE</c>).</summary>
+    public bool StrictState { get; set; }
+
     public int SetDataSeen { get; private set; }
     public int ImageDataSeen { get; private set; }
     public int ImageIdSeen { get; private set; }
@@ -390,6 +393,8 @@ public sealed class RhmiBehavioralSimulator
         }
     }
 
+    public void NoteSetProperty() => SetPropertySeen++;
+
     public void NoteRhmiInitialize(int handle)
     {
         _initializedHandles.Add(handle);
@@ -431,6 +436,17 @@ public sealed class RhmiBehavioralSimulator
         }
 
         return !Layouts.KnowsModel(call.Handle, call.ModelId);
+    }
+
+    public bool ShouldTreatSetDataAsMissing(RhmiSetDataCall call)
+    {
+        if (!StrictState || !IsInitialized(call.Handle))
+        {
+            return false;
+        }
+
+        var state = Layouts.GetAudioHmiState(call.Handle);
+        return BasicId5ShellModels.ShouldTreatSetDataAsMissing(state, call.ModelId);
     }
 
     public void NoteMusicInitialize()

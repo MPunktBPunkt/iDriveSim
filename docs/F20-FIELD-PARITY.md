@@ -246,6 +246,7 @@ export IDRIVESIM_F20_MUSIC_SPINE=1
 # Optional im lab-Profil:
 # export IDRIVESIM_RHMI_STRICT_HANDLERS=1
 # export IDRIVESIM_RHMI_STRICT_MODELS=1
+# export IDRIVESIM_RHMI_STRICT_STATE=1   # f20-field default: shell setData MISSING in audioHmiState 11/16/18
 # export IDRIVESIM_RHMI_SAS_LEAF=spotify   # default in f20-field; smartthings|lab
 
 # Wie gehabt: Field-Capabilities, Real-BT-Bridge

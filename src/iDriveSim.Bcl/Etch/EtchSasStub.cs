@@ -104,6 +104,7 @@ public sealed class EtchSasStub
             mode: simulatorMode == SimulatorMode.LabStub ? SimulatorMode.BehavioralSim : simulatorMode,
             seedB3: seedResources);
         Behavioral.StrictModels = RhmiStrictModelsOptions.Active;
+        Behavioral.StrictState = RhmiStrictStateOptions.Resolve(fieldProfile);
         StrictActionHandlers = fieldProfile || RhmiStrictHandlersOptions.Active;
         SasLeaf = RhmiSasLeafOptions.Resolve(fieldProfile);
         if (fieldProfile && SasLeaf == RhmiSasLeafMode.Spotify)
@@ -166,6 +167,7 @@ public sealed class EtchSasStub
     /// <summary>Phone <c>rhmi_setData</c> void-acks (RHMI model updates — parse Partial).</summary>
     public int RhmiSetDataSeen { get; private set; }
     public int RhmiSetDataRejected { get; private set; }
+    public int RhmiSetDataMissing { get; private set; }
     public int RhmiAddActionEventHandlerRejected { get; private set; }
     /// <summary>F20-field default; lab optional via <see cref="RhmiStrictHandlersOptions.Env"/>.</summary>
     public bool StrictActionHandlers { get; }
@@ -967,10 +969,26 @@ public sealed class EtchSasStub
             yield break;
         }
 
+        if (typeHash == EtchHashes.RhmiSetState)
+        {
+            var stateHandle = EtchCodec.TryExtractHandle(msg);
+            var stateId = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.State);
+            if (stateHandle is long sh && stateId is long sid)
+            {
+                Behavioral.Layouts.SetAudioHmiState((int)sh, (int)sid);
+                LastEvent = $"rhmi_set_state {sid}";
+            }
+
+            yield return BuildVoidResult(EtchHashes.ResultRhmiSetState, replyTo, NextMsgId());
+            yield break;
+        }
+
         if (typeHash == EtchHashes.RhmiGetState)
         {
-            LastEvent = "rhmi_get_state";
-            yield return BuildIntResult(EtchHashes.ResultRhmiGetState, 0, replyTo, NextMsgId());
+            var stateHandle = (int)(EtchCodec.TryExtractHandle(msg) ?? 0);
+            var current = Behavioral.Layouts.GetAudioHmiState(stateHandle);
+            LastEvent = $"rhmi_get_state {current}";
+            yield return BuildIntResult(EtchHashes.ResultRhmiGetState, current, replyTo, NextMsgId());
             yield break;
         }
 
@@ -1318,6 +1336,12 @@ public sealed class EtchSasStub
                 var graphicId = Behavioral.NoteImages(msg, graphicLabel, graphicKind);
                 if (decoded is not null)
                 {
+                    if (Behavioral.ShouldTreatSetDataAsMissing(decoded))
+                    {
+                        RhmiSetDataMissing++;
+                        break;
+                    }
+
                     Behavioral.ApplySetData(decoded);
                     if (graphicKind == "cover" && graphicId is not null && Behavioral.Music.CoverPresent)
                     {
@@ -1343,6 +1367,7 @@ public sealed class EtchSasStub
             case "rhmi_setProperty":
                 RhmiSetPropertySeen++;
                 NoteLayoutProperty(msg);
+                Behavioral.NoteSetProperty();
                 break;
             case "rhmi_initialize":
                 _progress.Rhmi(phoneSrc, RhmiPhase.INITIALIZED);
@@ -1351,6 +1376,7 @@ public sealed class EtchSasStub
                 if (initHandle is long ih)
                 {
                     Behavioral.NoteRhmiInitialize((int)ih);
+                    Behavioral.Layouts.EnsureDefaultAudioState((int)ih);
                 }
                 else if (Behavioral.MusicHandleCreated)
                 {
@@ -1455,14 +1481,34 @@ public sealed class EtchSasStub
         var handle = EtchCodec.TryExtractHandle(msg);
         var target = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.ComponentId);
         var property = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.PropertyId);
-        var value = EtchCodec.TryExtractBoolField(msg, EtchHashes.Value)
-            ?? EtchCodec.TryExtractBoolField(msg, EtchSdbm.Hash("propertyValue"));
-        if (handle is null || target is null || property is null || value is null)
+        if (handle is null || target is null || property is null)
         {
             return;
         }
 
-        Behavioral.Layouts.NoteProperty((int)handle, (int)target, (int)property, value.Value);
+        var prop = (int)property.Value;
+        var h = (int)handle.Value;
+        var component = (int)target.Value;
+        if (prop == 6)
+        {
+            var width = EtchCodec.TryExtractStringField(msg, EtchHashes.Value)
+                ?? EtchCodec.TryExtractStringField(msg, EtchHashes.PropertyValue);
+            if (width is { Length: > 0 })
+            {
+                Behavioral.Layouts.NoteListColumnWidth(h, component, width);
+            }
+
+            return;
+        }
+
+        var value = EtchCodec.TryExtractBoolField(msg, EtchHashes.Value)
+            ?? EtchCodec.TryExtractBoolField(msg, EtchSdbm.Hash("propertyValue"));
+        if (value is null)
+        {
+            return;
+        }
+
+        Behavioral.Layouts.NoteProperty(h, component, prop, value.Value);
     }
 
     private static bool ContainsHash(ReadOnlySpan<byte> msg, uint hash)

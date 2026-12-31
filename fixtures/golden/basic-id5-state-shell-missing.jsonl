@@ -1,0 +1,4 @@
+{"kind":"basic-state-shell-missing","source":"f20-basic-043","evidence":"WIRE-MEASURED setData MISSING for shell models in nav audioHmiState"}
+{"audioHmiState":18,"modelId":447,"outcome":"MISSING"}
+{"audioHmiState":18,"modelId":445,"outcome":"MISSING"}
+{"audioHmiState":24,"modelId":447,"outcome":"accepted"}

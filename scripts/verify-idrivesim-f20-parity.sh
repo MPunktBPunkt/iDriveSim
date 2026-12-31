@@ -18,7 +18,7 @@ run dotnet test "$SIM_ROOT/tests/iDriveSim.Bcl.Tests/iDriveSim.Bcl.Tests.csproj"
   --filter "FullyQualifiedName~F20SasCertTests" -v minimal
 
 run dotnet test "$SIM_ROOT/tests/iDriveSim.Bcl.Tests/iDriveSim.Bcl.Tests.csproj" -c Release \
-  --filter "FullyQualifiedName~RhmiM2b|FullyQualifiedName~RhmiM3" -v minimal
+  --filter "FullyQualifiedName~RhmiM2b|FullyQualifiedName~RhmiM3|FullyQualifiedName~BasicId5" -v minimal
 
 run dotnet test "$SIM_ROOT/tests/iDriveSim.Parity.Tests/iDriveSim.Parity.Tests.csproj" -c Release \
   --filter "FullyQualifiedName~BasicRhmiParityTests|FullyQualifiedName~BasicId5GoldenTraceTests" -v minimal

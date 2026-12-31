@@ -1,0 +1,15 @@
+{
+  "schema": "idrivesim-pidrive-list-fixture",
+  "schemaVersion": 1,
+  "source": "f20-flow-20261230 / CAP-161554 (MEASURED rows, operator visibility UNKNOWN)",
+  "modelId": 570,
+  "audioHmiState": 18,
+  "rows": [
+    "FM Sender 1",
+    "FM Sender 2",
+    "PiDrive Lab · DEMO",
+    "Bluetooth Audio",
+    "USB",
+    "AUX"
+  ]
+}

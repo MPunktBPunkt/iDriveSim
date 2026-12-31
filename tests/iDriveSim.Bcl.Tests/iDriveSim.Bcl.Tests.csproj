@@ -31,6 +31,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>fixtures\b3_gateb_20261121\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
+    <None Include="..\..\fixtures\golden\pidrive-list-570-sample.json;..\..\fixtures\golden\basic-id5-state-shell-missing.jsonl"
+          Link="golden\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,13 @@
 # iDriveSim — Verbesserungsplan (Simulation näher am F20 / AAIdrive)
 
-Stand: **25. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md); **M2b/M3** umgesetzt)
+Stand: **31. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md); **M2b/M3** umgesetzt; **S1–S4** siehe unten)
+
+**31.12.2026 — Slices S1–S4 (iDriveLab:** [idrivesim-parity-slices-20261231.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/idrivesim-parity-slices-20261231.md)):
+
+- **S1 / P2.3:** `rhmi_setState` / `rhmi_getState`, `IDRIVESIM_RHMI_STRICT_STATE` — Shell-`setData` **MISSING** in `audioHmiState` 11/16/18 (F20 #043).
+- **S2 / P2.1:** PiDrive-Listen-Fixture **570** (+ Golden JSON).
+- **S3 / P2.2:** `rhmi_setProperty` VISIBLE + `LIST_COLUMNWIDTH` (property 6) im Layout-Book.
+- **S4 / P5:** CDS-Default `averageSpeed`, `acceleratorPedal` für Basic Fahrerprofil am Sim.
 
 **Zweck:** Priorisierter Fahrplan, um den Labor-Simulator von „grünes SAS + Music-Spine + FIELD-Caps“ zu einem **trainierbaren Surrogat** für iDriveLab und AAIdrive auszubauen — insbesondere **RHMI-Grafik**, **Screen Mirroring (IMAGEDATA)** und Lücken, die Felddaten und Audits seit Dezember 2026 sichtbar machen.
 

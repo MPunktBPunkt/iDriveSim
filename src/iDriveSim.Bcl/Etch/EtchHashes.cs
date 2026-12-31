@@ -39,6 +39,8 @@ public static class EtchHashes
     public static readonly uint ResultRhmiInitialize = EtchSdbm.BmwRemoting("_result_rhmi_initialize");
     public static readonly uint RhmiGetState = EtchSdbm.BmwRemoting("rhmi_getState");
     public static readonly uint ResultRhmiGetState = EtchSdbm.BmwRemoting("_result_rhmi_getState");
+    public static readonly uint RhmiSetState = EtchSdbm.BmwRemoting("rhmi_setState");
+    public static readonly uint ResultRhmiSetState = EtchSdbm.BmwRemoting("_result_rhmi_setState");
     public static readonly uint RhmiCreateVersion = EtchSdbm.BmwRemoting("rhmi_create_version");
     public static readonly uint ResultRhmiCreateVersion = EtchSdbm.BmwRemoting("_result_rhmi_create_version");
     public static readonly uint RhmiAckActionEvent = EtchSdbm.BmwRemoting("rhmi_ackActionEvent");
@@ -108,6 +110,7 @@ public static class EtchHashes
     public static readonly uint PropertyName = EtchSdbm.Hash("propertyName");
     public static readonly uint PropertyValue = EtchSdbm.Hash("propertyValue");
     public static readonly uint Handle = EtchSdbm.Hash("handle");
+    public static readonly uint State = EtchSdbm.Hash("state");
     public static readonly uint ModelId = EtchSdbm.Hash("modelId");
     public static readonly uint Value = EtchSdbm.Hash("value");
     public static readonly uint ComponentId = EtchSdbm.Hash("componentId");

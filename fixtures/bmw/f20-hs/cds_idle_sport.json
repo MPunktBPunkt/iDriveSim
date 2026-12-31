@@ -77,8 +77,16 @@
       "ident": "30"
     },
     "driving.speedDisplayed": {
-      "propertyValue": "{\"speedDisplayed\":0}",
+      "propertyValue": "{\"speedDisplayed\":72}",
       "ident": "43"
+    },
+    "driving.averageSpeed": {
+      "propertyValue": "{\"averageSpeed\":{\"averageSpeed1\":52.9,\"averageSpeed2\":31.6,\"unit\":1}}",
+      "ident": "31"
+    },
+    "driving.acceleratorPedal": {
+      "propertyValue": "{\"acceleratorPedal\":12.5}",
+      "ident": "29"
     },
     "driving.odometer": {
       "propertyValue": "{\"odometer\":144466}",
