@@ -23,4 +23,7 @@ public sealed record MediaState(
     string? PairingPeerId = null,
     string? PairingPeerLabel = null,
     DateTimeOffset? PairingStartedAt = null,
-    PhoneMediaSession? PhoneSession = null);
+    PhoneMediaSession? PhoneSession = null,
+    NowPlayingDisplayMode NowPlayingDisplay = NowPlayingDisplayMode.Cover,
+    DateTimeOffset? PlaybackSimStartedAt = null,
+    int PlaybackSimStartSeconds = 0);

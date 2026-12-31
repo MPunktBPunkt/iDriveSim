@@ -17,15 +17,25 @@ public static class PhoneMusicScreenProjector
             selected = TrackId;
         }
 
+        var display = HuRuntime.DisplayFor(state);
+        var onTrack = selected == TrackId;
         var items = new MenuItem[]
         {
             new(ListId, "Liste", "nav", true, true),
-            new(TrackId, music?.TrackTitle ?? "", "track", true, true, SecondaryLabel: music?.Artist, Evidence: music?.Evidence)
+            new(
+                TrackId,
+                music?.TrackTitle ?? "",
+                "track",
+                true,
+                true,
+                SecondaryLabel: music?.Artist,
+                Metadata: music?.ArtworkMetadata(display),
+                Evidence: music?.Evidence)
         };
         return new ScreenModel(
             Id: ScreenIds.PhoneMusic,
             Title: music?.HeaderTitle ?? "Handy-Musik",
-            Layout: "list",
+            Layout: onTrack ? "now-playing" : "list",
             ParentScreenId: ScreenIds.MediaSources,
             Items: items,
             SelectedItemId: selected,

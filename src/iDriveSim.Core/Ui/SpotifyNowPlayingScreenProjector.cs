@@ -1,6 +1,7 @@
 using iDriveSim.Core.Evidence;
 using iDriveSim.Core.Media;
 using iDriveSim.Core.Runtime;
+using static iDriveSim.Core.Media.NowPlayingDisplayMode;
 
 namespace iDriveSim.Core.Ui;
 
@@ -22,7 +23,7 @@ public static class SpotifyNowPlayingScreenProjector
         "Pictures/spotify-apps-menue.jpg",
         notes: "Left text menu + Now Playing (Operator FIELD Spotify shell)");
 
-    public static IReadOnlyList<MenuItem> CreateNavItems(NowPlayingInfo? np)
+    public static IReadOnlyList<MenuItem> CreateNavItems(NowPlayingInfo? np, NowPlayingDisplayMode display = Cover)
     {
         var trackEvidence = np?.Evidence ?? FieldEvidence;
         return
@@ -41,7 +42,7 @@ public static class SpotifyNowPlayingScreenProjector
                 false,
                 Status: np?.ArtworkTag,
                 SecondaryLabel: np?.Artist,
-                Metadata: np?.ArtworkMetadata(),
+                Metadata: np?.ArtworkMetadata(display),
                 Evidence: trackEvidence)
         ];
     }
@@ -50,10 +51,11 @@ public static class SpotifyNowPlayingScreenProjector
     {
         ArgumentNullException.ThrowIfNull(state);
         var np = state.Media.NowPlaying;
-        var items = nav ?? CreateNavItems(np);
+        var display = HuRuntime.DisplayFor(state);
+        var items = nav ?? CreateNavItems(np, display);
         if (nav is not null)
         {
-            items = items.Concat(CreateNavItems(np).Where(item => item.Type == "track")).ToList();
+            items = items.Concat(CreateNavItems(np, display).Where(item => item.Type == "track")).ToList();
         }
 
         var selected = state.Navigation.SelectedItemId;

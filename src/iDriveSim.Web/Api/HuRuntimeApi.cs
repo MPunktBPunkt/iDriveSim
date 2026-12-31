@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using iDriveSim.Bcl.Etch;
 using iDriveSim.Core.Diagnostics;
 using iDriveSim.Core.Media;
 using iDriveSim.Core.Navigation;
@@ -200,8 +201,14 @@ public static class HuRuntimeApi
                     : "image/png";
             }
 
-            var handle = int.TryParse(request.Query["handle"], out var h) ? h : 23;
-            var modelId = int.TryParse(request.Query["modelId"], out var m) ? m : 1;
+            var mirror = string.Equals(request.Query["mirror"], "1", StringComparison.Ordinal)
+                || string.Equals(request.Query["profile"], "screen-mirror", StringComparison.OrdinalIgnoreCase);
+            var handle = int.TryParse(request.Query["handle"], out var h)
+                ? h
+                : mirror ? ScreenMirrorRhmiSpine.F20Handle : 23;
+            var modelId = int.TryParse(request.Query["modelId"], out var m)
+                ? m
+                : mirror ? ScreenMirrorRhmiSpine.ModelFullscreenImage : 1;
             runtime.RhmiLive.Publish(handle, modelId, bytes, contentType);
             runtime.Graphics.Upsert(
                 Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..16].ToLowerInvariant(),

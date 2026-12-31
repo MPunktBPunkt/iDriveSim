@@ -85,6 +85,7 @@ public sealed partial class HuRuntime
         lock (_gate)
         {
             AdvanceBluetoothPairingIfDue();
+            AdvanceNowPlayingLab();
         }
     }
 
@@ -96,6 +97,7 @@ public sealed partial class HuRuntime
         lock (_gate)
         {
             AdvanceBluetoothPairingIfDue();
+            AdvanceNowPlayingLab();
             ExpireLabReply();
             return _state.Navigation.CurrentScreenId switch
             {
@@ -302,6 +304,11 @@ public sealed partial class HuRuntime
 
     private void MoveSelection(int delta, ControllerAction action)
     {
+        if (TryCycleNowPlayingDisplayOnRotate(action))
+        {
+            return;
+        }
+
         var entries = CurrentListEntries();
         if (entries is null)
         {

@@ -326,7 +326,15 @@ function renderSpotifyPhoto(screen) {
   wrap.querySelector(".spotify-pos").textContent = meta.position ?? "";
   wrap.querySelector(".spotify-dur").textContent = meta.duration ?? "";
   const fraction = progressFraction(meta.progress, meta.position, meta.duration);
+  const npDisplay = meta.npDisplay || "cover";
+  wrap.classList.add(`np-display-${npDisplay}`);
   wrap.querySelector(".spotify-progress > span").style.width = `${Math.round(fraction * 100)}%`;
+  const stage = wrap.querySelector(".spotify-stage");
+  if (stage) {
+    stage.classList.toggle("np-emphasis-progress", npDisplay === "progress");
+    stage.classList.toggle("np-emphasis-metadata", npDisplay === "metadata");
+    stage.classList.toggle("np-emphasis-cover", npDisplay === "cover");
+  }
   wrap.querySelector(".spotify-back").addEventListener("click", () => sendAction("Back"));
   listEl.appendChild(wrap);
 }

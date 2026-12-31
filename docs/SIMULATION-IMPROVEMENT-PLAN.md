@@ -2,6 +2,8 @@
 
 Stand: **31. Dezember 2026** (Nachtrag RHMI/Basic: [PLAN-BASIC-RHMI-PARITAET-20261225.md](PLAN-BASIC-RHMI-PARITAET-20261225.md); **M2b/M3** umgesetzt; **S1–S4** siehe unten)
 
+**31.12.2026 — Slices S5–S6:** [2026-12-31-np-display-cycle-and-mirror-handle26.md](lab/2026-12-31-np-display-cycle-and-mirror-handle26.md) — NP display rotate/auto-cycle + playback sim; mirror handle **26** / model **531** + `inject-frame?mirror=1`.
+
 **31.12.2026 — Slices S1–S4 (iDriveLab:** [idrivesim-parity-slices-20261231.md](https://github.com/MPunktBPunkt/iDriveLab/blob/main/docs/lab-results/idrivesim-parity-slices-20261231.md)):
 
 - **S1 / P2.3:** `rhmi_setState` / `rhmi_getState`, `IDRIVESIM_RHMI_STRICT_STATE` — Shell-`setData` **MISSING** in `audioHmiState` 11/16/18 (F20 #043).

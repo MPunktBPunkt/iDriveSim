@@ -927,6 +927,30 @@ li.is-active:not(.selected) .active-mark svg {
   color: var(--text);
 }
 
+.spotify-stage.np-emphasis-cover .spotify-progress {
+  opacity: 0.35;
+}
+
+.spotify-stage.np-emphasis-metadata .np-art {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex-basis: 4.5rem;
+}
+
+.spotify-stage.np-emphasis-metadata .spotify-meta-line {
+  font-size: 1.12rem;
+}
+
+.spotify-stage.np-emphasis-progress .spotify-progress {
+  height: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.spotify-stage.np-emphasis-progress .spotify-times {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
 .spotify-times {
   display: flex;
   justify-content: space-between;

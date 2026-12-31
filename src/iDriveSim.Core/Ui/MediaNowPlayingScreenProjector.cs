@@ -26,7 +26,7 @@ public static class MediaNowPlayingScreenProjector
                 Selectable: false,
                 Status: np.ArtworkTag,
                 SecondaryLabel: np.Artist,
-                Metadata: np.ArtworkMetadata(),
+                Metadata: np.ArtworkMetadata(HuRuntime.DisplayFor(state)),
                 Evidence: np.Evidence));
         }
 

@@ -16,6 +16,9 @@ public sealed class RhmiApplicationRegistry
         handle == MusicRhmiSpine.MusicHandle
         || string.Equals(GetAppId(handle), MusicRhmiSpine.MusicAppId, StringComparison.Ordinal);
 
+    public bool IsMirrorHandle(int handle) =>
+        ScreenMirrorRhmiSpine.IsMirrorHandle(handle, this);
+
     /// <summary>Seed B3 Field handle map (STRONG correlation).</summary>
     public void SeedB3FieldHandles()
     {
@@ -23,6 +26,7 @@ public sealed class RhmiApplicationRegistry
         Register(22, "me.hufman.androidautoidrive.calendar");
         Register(23, MusicRhmiSpine.MusicAppId);
         Register(24, "me.hufman.androidautoidrive.mapview");
-        Register(25, "io.bimmergestalt.idriveconnectaddons.screenmirror");
+        Register(25, ScreenMirrorRhmiSpine.MirrorAppId);
+        Register(26, ScreenMirrorRhmiSpine.MirrorAppId);
     }
 }

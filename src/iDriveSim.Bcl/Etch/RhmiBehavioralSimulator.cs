@@ -330,6 +330,12 @@ public sealed class RhmiBehavioralSimulator
             ? $"IMAGEID {imageId}"
             : call.StringValue;
         Layouts.NoteModel(call.Handle, call.ModelId, previewText, call.TableRows);
+
+        if (Apps.IsMirrorHandle(call.Handle))
+        {
+            return;
+        }
+
         // AAIdrive puts the app id inside RHMIMetaData. If that id was not bound at
         // rhmi_create, the first now-playing model still identifies the music handle.
         if (RequireMusicRegistration
@@ -420,6 +426,11 @@ public sealed class RhmiBehavioralSimulator
         }
 
         if (!StrictModels || !_initializedHandles.Contains(call.Handle))
+        {
+            return false;
+        }
+
+        if (Apps.IsMirrorHandle(call.Handle) && ScreenMirrorRhmiSpine.IsMirrorModel(call.ModelId))
         {
             return false;
         }

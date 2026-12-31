@@ -169,6 +169,8 @@ public sealed partial class HuRuntime
 
             nav = AlignRenderedSelection(nav, session);
 
+            var previousTitle = _state.Media.PhoneSession?.Music?.TrackTitle;
+            var resetPlayback = !string.Equals(previousTitle, session.Music?.TrackTitle, StringComparison.Ordinal);
             _state = _state with
             {
                 Media = _state.Media with
@@ -176,6 +178,8 @@ public sealed partial class HuRuntime
                     Sources = sources,
                     PhoneSession = session,
                     NowPlaying = session.Music,
+                    PlaybackSimStartedAt = resetPlayback ? null : _state.Media.PlaybackSimStartedAt,
+                    PlaybackSimStartSeconds = resetPlayback ? 0 : _state.Media.PlaybackSimStartSeconds,
                     ActiveSourceId = _pinnedSourceId is { } pinned && sources.Any(source => source.Id == pinned)
                         ? pinned
                         : session.Music?.SourceId ?? _state.Media.ActiveSourceId
@@ -458,6 +462,7 @@ public sealed partial class HuRuntime
                 ActiveArea = "media"
             }
         };
+        _lastNowPlayingAutoCycleUtc = _clock.UtcNow;
         Publish("navigation-transition", "runtime", DiagnosticSeverity.Info,
             stateBefore: ScreenIds.MediaSources,
             stateAfter: screen,

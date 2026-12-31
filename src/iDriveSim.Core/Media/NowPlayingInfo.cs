@@ -24,9 +24,17 @@ public sealed record NowPlayingInfo(
     string? ArtworkUrl = null)
 {
     /// <summary>Cover and playback fields for the now-playing panel. Empty when nothing arrived.</summary>
-    public IReadOnlyDictionary<string, string>? ArtworkMetadata()
+    public IReadOnlyDictionary<string, string>? ArtworkMetadata(NowPlayingDisplayMode display = NowPlayingDisplayMode.Cover)
     {
-        var map = new Dictionary<string, string>();
+        var map = new Dictionary<string, string>
+        {
+            ["npDisplay"] = display switch
+            {
+                NowPlayingDisplayMode.Metadata => "metadata",
+                NowPlayingDisplayMode.Progress => "progress",
+                _ => "cover",
+            },
+        };
         if (!string.IsNullOrEmpty(ArtworkUrl))
         {
             map["artwork"] = ArtworkUrl;
