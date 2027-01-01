@@ -16,7 +16,8 @@ if (LabBtOptions.IsRealBtEnabled)
 builder.Services.Configure<SimulatorOptions>(o =>
 {
     o.HttpPort = 38304;
-    o.EnableWebUi = true;
+    var webUi = Environment.GetEnvironmentVariable("IDRIVESIM_ENABLE_WEB_UI");
+    o.EnableWebUi = webUi is null or "" or "1" or "true" or "yes";
     o.CdsProfilePath = builder.Configuration["CdsProfile"]
         ?? Environment.GetEnvironmentVariable("IDRIVESIM_CDS_PROFILE");
     if (!string.IsNullOrWhiteSpace(o.CdsProfilePath))
