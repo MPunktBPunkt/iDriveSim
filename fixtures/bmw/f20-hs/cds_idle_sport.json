@@ -41,7 +41,7 @@
       "ident": "51"
     },
     "engine.temperature": {
-      "propertyValue": "{\"engine\":68,\"oil\":67}",
+      "propertyValue": "{\"temperature\":{\"engine\":68,\"oil\":67}}",
       "ident": "52"
     },
     "engine.consumption": {
@@ -85,8 +85,20 @@
       "ident": "31"
     },
     "driving.acceleratorPedal": {
-      "propertyValue": "{\"acceleratorPedal\":12.5}",
+      "propertyValue": "{\"acceleratorPedal\":{\"position\":0,\"ecoPosition\":0}}",
       "ident": "29"
+    },
+    "driving.acceleration": {
+      "propertyValue": "{\"acceleration\":{\"lateral\":0.16,\"longitudinal\":0.03}}",
+      "ident": "28"
+    },
+    "driving.brakeContact": {
+      "propertyValue": "{\"brakeContact\":23}",
+      "ident": "32"
+    },
+    "driving.clutchPedal": {
+      "propertyValue": "{\"clutchPedal\":{\"position\":1}}",
+      "ident": "34"
     },
     "driving.odometer": {
       "propertyValue": "{\"odometer\":144466}",

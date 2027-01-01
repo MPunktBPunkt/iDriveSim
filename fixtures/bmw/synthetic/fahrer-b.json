@@ -1,0 +1,24 @@
+{
+  "schema": "idrivesim-cds-profile",
+  "schemaVersion": 1,
+  "label": "fahrergrafik-state-b",
+  "source": "SYNTHETIC",
+  "properties": {
+    "driving.acceleratorPedal": {
+      "propertyValue": "{\"acceleratorPedal\":{\"position\":65,\"ecoPosition\":0}}",
+      "ident": "29"
+    },
+    "driving.acceleration": {
+      "propertyValue": "{\"acceleration\":{\"lateral\":0.588399,\"longitudinal\":3.138128}}",
+      "ident": "28"
+    },
+    "driving.brakeContact": {
+      "propertyValue": "{\"brakeContact\":0}",
+      "ident": "32"
+    },
+    "driving.clutchPedal": {
+      "propertyValue": "{\"clutchPedal\":{\"position\":0}}",
+      "ident": "34"
+    }
+  }
+}

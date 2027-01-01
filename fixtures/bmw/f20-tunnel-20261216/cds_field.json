@@ -1320,14 +1320,14 @@
     },
     "driving.acceleratorPedal": {
       "ident": "29",
-      "propertyValue": "{\"redacted\":true}",
+      "propertyValue": "{\"acceleratorPedal\":{\"position\":0,\"ecoPosition\":0}}",
       "valueClass": "VALUE",
       "meaning": "Accelerator pedal position",
       "sourceSession": "session-20261216-080626",
       "origin": "f20-field",
       "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
       "evidence": "OBSERVED_RESPONSE",
-      "modeling": "SYNTHETIC_REDACTED",
+      "modeling": "OBSERVED_SNAPSHOT",
       "constancy": "ONE_INSTANT_ONLY",
       "responseCounts": {
         "session-20261216-080626": 2
@@ -1388,14 +1388,14 @@
     },
     "driving.clutchPedal": {
       "ident": "34",
-      "propertyValue": "{\"redacted\":true}",
+      "propertyValue": "{\"clutchPedal\":{\"position\":1}}",
       "valueClass": "VALUE",
       "meaning": "Clutch pedal position",
       "sourceSession": "session-20261216-080626",
       "origin": "f20-field",
       "sourceContext": "F20 myBMW tunnel / iDriveLab 0.4.5 / full Kit probe",
       "evidence": "OBSERVED_RESPONSE",
-      "modeling": "SYNTHETIC_REDACTED",
+      "modeling": "OBSERVED_SNAPSHOT",
       "constancy": "ONE_INSTANT_ONLY",
       "responseCounts": {
         "session-20261216-080626": 2
