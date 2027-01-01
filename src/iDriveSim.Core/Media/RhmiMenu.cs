@@ -6,7 +6,12 @@ public sealed record RhmiMenuRow(
     string Label,
     bool Selectable,
     bool Enabled = true,
-    int? WireActionId = null);
+    int? WirePressActionId = null,
+    int? WireSelectActionId = null)
+{
+    /// <summary>Legacy alias — press wire action.</summary>
+    public int? WireActionId => WirePressActionId;
+}
 
 /// <summary>
 /// One filled HMI state. <see cref="AppId"/> is the RHMI app id from <c>rhmi_create</c>

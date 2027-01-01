@@ -1407,7 +1407,8 @@ public sealed partial class HuRuntime
         }
 
         var handle = TryParseRhmiHandle(menu?.Key) ?? _state.Media.PhoneSession?.MusicHandle;
-        var actionId = row?.WireActionId;
+        var press = action == ControllerAction.Press;
+        var actionId = press ? row?.WirePressActionId : row?.WireSelectActionId;
         int? componentId = TryParseRhmiComponentId(rowId);
         var sent = handle is int h && actionId is int aid
             && _phoneAv?.SendRhmiAction(h, aid, componentId) == true;

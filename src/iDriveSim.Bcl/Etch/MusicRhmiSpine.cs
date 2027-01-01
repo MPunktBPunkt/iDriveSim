@@ -6,6 +6,11 @@ namespace iDriveSim.Bcl.Etch;
 /// </summary>
 public static class MusicRhmiSpine
 {
+    private static readonly Lazy<HuActionMap> LayoutActions =
+        new(static () => HuActionMap.LoadMusicLayout());
+
+    public static HuActionMap Actions => LayoutActions.Value;
+
     public const int MusicHandle = 23;
     public const string MusicAppId = "me.hufman.androidautoidrive.music";
 
@@ -37,30 +42,14 @@ public static class MusicRhmiSpine
     public const int ActionEntryCombinedDescriptor = 335;
 
     /// <summary>Map RHMI DESCRIPTION action ids to wire <c>rhmi_onActionEvent</c> actionId.</summary>
-    public static int? WireActionFromDescription(int? action, int? selectAction, string componentKind)
-    {
-        if (selectAction is int select && select > 0)
-        {
-            return select;
-        }
+    /// <summary>Wire action for controller press (not mark/select).</summary>
+    public static int? WireActionFromDescription(int? action, int? selectAction, string componentKind) =>
+        HuActionMap.ResolvePressWire(Actions.CombinedLookup(), action, componentKind);
 
-        if (action is int raw && raw > 0)
-        {
-            if (raw == ActionEntryCombinedDescriptor)
-            {
-                return ActionCombined;
-            }
-
-            return raw;
-        }
-
-        if (string.Equals(componentKind, "entryButton", StringComparison.Ordinal))
-        {
-            return ActionCombined;
-        }
-
-        return null;
-    }
+    public static int? WireSelectActionFromDescription(int componentId, int? selectAction) =>
+        Actions.TryGet(componentId, out var row) && row.SelectWireActionId is int select
+            ? select
+            : selectAction;
 
     /// <summary>Toolbar role fallback when DESCRIPTION actions are not parsed yet.</summary>
     public static int? WireActionFromToolbarRole(string role) =>

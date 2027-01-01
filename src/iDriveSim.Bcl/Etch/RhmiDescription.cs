@@ -325,8 +325,15 @@ public sealed class RhmiParsedComponent
     internal bool? Selectable { get; }
     internal bool? Enabled { get; }
 
-    internal int? ResolveWireActionId() =>
-        MusicRhmiSpine.WireActionFromDescription(Action, SelectAction, Kind);
+    internal int? ResolvePressWireActionId() =>
+        MusicRhmiSpine.Actions.TryGet(Id, out var row) && row.PressWireActionId is int press
+            ? press
+            : MusicRhmiSpine.WireActionFromDescription(Action, SelectAction, Kind);
+
+    internal int? ResolveSelectWireActionId() =>
+        MusicRhmiSpine.WireSelectActionFromDescription(Id, SelectAction);
+
+    internal int? ResolveWireActionId() => ResolvePressWireActionId();
 }
 
 /// <summary>Layouts and model values for every RHMI handle, including apps that are not Music.</summary>
@@ -608,14 +615,15 @@ public sealed class RhmiLayoutBook
                     }
 
                     var role = i < roles.Length ? roles[i] : "item" + i;
-                    var wireAction = button.ResolveWireActionId()
+                    var press = button.ResolvePressWireActionId()
                         ?? MusicRhmiSpine.WireActionFromToolbarRole(role);
                     rows.Add(new RhmiMenuRow(
                         button.Id + "." + role,
                         text,
                         role == "now" || Selectable(slot, button),
                         role == "now" || Enabled(slot, button),
-                        wireAction));
+                        press,
+                        button.ResolveSelectWireActionId()));
                 }
 
                 if (rows.Count > 0)
@@ -736,7 +744,8 @@ public sealed class RhmiLayoutBook
                         list[row],
                         Selectable(slot, component),
                         Enabled(slot, component),
-                        component.ResolveWireActionId()));
+                        component.ResolvePressWireActionId(),
+                        component.ResolveSelectWireActionId()));
                 }
             }
         }
@@ -771,7 +780,8 @@ public sealed class RhmiLayoutBook
                         list[row],
                         Selectable(slot, component),
                         Enabled(slot, component),
-                        component.ResolveWireActionId()));
+                        component.ResolvePressWireActionId(),
+                        component.ResolveSelectWireActionId()));
                 }
 
                 continue;
@@ -794,7 +804,8 @@ public sealed class RhmiLayoutBook
                 text,
                 selectable,
                 Enabled(slot, component),
-                component.ResolveWireActionId()));
+                component.ResolvePressWireActionId(),
+                component.ResolveSelectWireActionId()));
         }
 
         return new RhmiMenu(handle + ":" + index + ":" + state.Id, title, appId, rows);

@@ -86,7 +86,7 @@ public class HuRuntimeFieldMenuTests
         runtime.Apply(ControllerAction.Press);
         var version = runtime.ProjectCurrentScreen();
         version!.Title.Should().Be("Aktuelle Version");
-        version.Items.Should().Contain(item => item.SecondaryLabel == "V838304");
+        version.Items.Should().Contain(item => item.SecondaryLabel == "VSIM0001");
         version.Items.Should().Contain(item => item.SecondaryLabel == "TT-002.162.001");
         version.Items.Should().Contain(item => item.SecondaryLabel == "MT-002.162.001");
         version.SelectedItemId.Should().Be("vehicle.version.phone");

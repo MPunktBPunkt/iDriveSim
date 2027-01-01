@@ -59,7 +59,7 @@ public class B3GoldenTraceTests
     }
 
     [Fact]
-    public void Behavioral_sim_emits_660_661_when_np_spine_is_set()
+    public void Behavioral_sim_does_not_auto_emit_660_661_on_setData()
     {
         var sim = new RhmiBehavioralSimulator(SimulatorMode.BehavioralSim);
         sim.AcceptSasLogin();
@@ -68,8 +68,8 @@ public class B3GoldenTraceTests
         sim.ApplySetData(23, MusicRhmiSpine.ModelArtist, "Halestorm, I Prevail");
         sim.ApplySetData(23, MusicRhmiSpine.ModelTitle, "can u see me in the dark?");
 
-        sim.EventsSeen.Should().Contain(MusicRhmiSpine.EventMultimediaInfo);
-        sim.EventsSeen.Should().Contain(MusicRhmiSpine.EventStatusbar);
+        sim.EventsSeen.Should().NotContain(MusicRhmiSpine.EventMultimediaInfo);
+        sim.EventsSeen.Should().NotContain(MusicRhmiSpine.EventStatusbar);
         sim.BuildNowPlayingSetData().Select(x => x.ModelId)
             .Should().Contain(MusicRhmiSpine.MinimalModelIds);
     }

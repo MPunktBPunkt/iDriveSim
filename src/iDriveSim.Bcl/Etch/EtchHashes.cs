@@ -119,6 +119,7 @@ public static class EtchHashes
     public static readonly uint EventId = EtchSdbm.Hash("eventId");
     public static readonly uint Event = EtchSdbm.Hash("event");
     public static readonly uint Ident = EtchSdbm.Hash("ident");
+    public static readonly uint Args = EtchSdbm.Hash("args");
     public static readonly uint AppId = EtchSdbm.Hash("appId");
     public static readonly uint Major = EtchSdbm.Hash("major");
     public static readonly uint Minor = EtchSdbm.Hash("minor");

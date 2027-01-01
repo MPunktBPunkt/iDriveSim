@@ -30,6 +30,8 @@ public sealed class EtchSasStub
     private readonly Dictionary<ushort, AmEndpoint> _amEndpoints = new();
     private readonly List<AmRegistration> _amApps = [];
     private readonly Dictionary<int, ushort> _rhmiPhoneSrcByHandle = [];
+    private readonly Dictionary<int, string> _rhmiActionIdents = [];
+    private readonly HashSet<int> _rhmiHmiEventHandles = [];
     private ushort? _defaultRhmiPhoneSrc;
 
     public EtchSasStub(
@@ -116,7 +118,7 @@ public sealed class EtchSasStub
             : capabilitiesSource == RhmiCapabilitiesSource.LabStub ? RhmiResourceMode.AcceptAll
             : RhmiResourceMode.B3CacheHit, Behavioral.Resources, SasLeaf);
 
-        Vin = vin ?? "WBA1S51080V838304";
+        Vin = vin ?? SyntheticVehicleFixtures.TestVin;
         _cdsIdents = CdsPropertyIdents.TryLoad(out var idents)
             ? idents
             : new Dictionary<string, string>(StringComparer.Ordinal);
@@ -375,7 +377,13 @@ public sealed class EtchSasStub
     /// <c>_result_ver_getVersion</c> / <c>_result_cds_getVersion</c> as VersionInfo 4.0.0.
     /// A bare int fails AAIdrive's Etch decode and the keepalive drops the session.
     /// </summary>
-    public static byte[] BuildVersionInfoResult(uint resultTypeHash, long inReplyTo, long msgId) =>
+    public static byte[] BuildVersionInfoResult(
+        uint resultTypeHash,
+        long inReplyTo,
+        long msgId,
+        int major = 4,
+        int minor = 0,
+        int revision = 0) =>
         EtchCodec.EncodeTopStruct(
             resultTypeHash,
             [
@@ -384,9 +392,9 @@ public sealed class EtchSasStub
                 (EtchHashes.Result, EtchCodec.EncodeNestedStruct(
                     EtchHashes.VersionInfo,
                     [
-                        (EtchHashes.Major, EtchCodec.EncodeIntValue(4)),
-                        (EtchHashes.Minor, EtchCodec.EncodeIntValue(0)),
-                        (EtchHashes.Revision, EtchCodec.EncodeIntValue(0)),
+                        (EtchHashes.Major, EtchCodec.EncodeIntValue(major)),
+                        (EtchHashes.Minor, EtchCodec.EncodeIntValue(minor)),
+                        (EtchHashes.Revision, EtchCodec.EncodeIntValue(revision)),
                     ])),
             ]);
 
@@ -428,7 +436,14 @@ public sealed class EtchSasStub
             ]);
 
     /// <summary>HU → phone <c>rhmi_onActionEvent</c> (B3 Field: toolbar / entry paths).</summary>
-    public static byte[] BuildRhmiOnActionEvent(int handle, int actionId, long msgId, int? componentId = null)
+    public static byte[] BuildRhmiOnActionEvent(
+        int handle,
+        int actionId,
+        long msgId,
+        int? componentId = null,
+        string? ident = null,
+        IReadOnlyDictionary<int, object>? args = null,
+        bool fieldWireShape = false)
     {
         var fields = new List<(uint Hash, byte[] Value)>
         {
@@ -436,7 +451,17 @@ public sealed class EtchSasStub
             (EtchHashes.Handle, EtchCodec.EncodeIntValue(handle)),
             (EtchHashes.ActionId, EtchCodec.EncodeIntValue(actionId)),
         };
-        if (componentId is int cid)
+        if (!string.IsNullOrEmpty(ident))
+        {
+            fields.Add((EtchHashes.Ident, EtchCodec.EncodeString(ident)));
+        }
+
+        if (args is { Count: > 0 })
+        {
+            fields.Add((EtchHashes.Args, EtchCodec.EncodeArgMap(args)));
+        }
+
+        if (!fieldWireShape && componentId is int cid)
         {
             fields.Add((EtchHashes.ComponentId, EtchCodec.EncodeIntValue(cid)));
         }
@@ -501,7 +526,21 @@ public sealed class EtchSasStub
             return false;
         }
 
-        etchBody = BuildRhmiOnActionEvent(handle, actionId, NextMsgId(), componentId);
+        _rhmiActionIdents.TryGetValue(handle, out var ident);
+        IReadOnlyDictionary<int, object>? args = null;
+        if (FieldProfile)
+        {
+            args = DefaultActionArgs(actionId);
+        }
+
+        etchBody = BuildRhmiOnActionEvent(
+            handle,
+            actionId,
+            NextMsgId(),
+            componentId,
+            ident,
+            args,
+            fieldWireShape: FieldProfile);
         RhmiOnActionEventsSent++;
         LastEvent = $"rhmi_onActionEvent actionId={actionId} handle={handle}";
         return true;
@@ -995,11 +1034,19 @@ public sealed class EtchSasStub
         if (typeHash == EtchHashes.VerGetVersion || typeHash == EtchHashes.CdsGetVersion)
         {
             var cds = typeHash == EtchHashes.CdsGetVersion;
-            LastEvent = cds ? "cds_getVersion VersionInfo 4.0.0" : "ver_getVersion VersionInfo 4.0.0";
+            (int major, int minor, int revision) = cds || !FieldProfile ? (4, 0, 0) : (5, 3, 0);
+            LastEvent = cds
+                ? "cds_getVersion VersionInfo 4.0.0"
+                : FieldProfile
+                    ? "ver_getVersion VersionInfo 5.3.0"
+                    : "ver_getVersion VersionInfo 4.0.0";
             yield return BuildVersionInfoResult(
                 cds ? EtchHashes.ResultCdsGetVersion : EtchHashes.ResultVerGetVersion,
                 replyTo,
-                NextMsgId());
+                NextMsgId(),
+                major,
+                minor,
+                revision);
             yield break;
         }
 
@@ -1389,6 +1436,16 @@ public sealed class EtchSasStub
                 AmAddAppEventHandlerSeen++;
                 RememberAmIdent(phoneSrc, EtchCodec.TryExtractStringField(msg, EtchHashes.Ident));
                 break;
+            case "rhmi_addActionEventHandler":
+                RememberRhmiActionIdent(msg);
+                break;
+            case "rhmi_addHmiEventHandler":
+                if (EtchCodec.TryExtractHandle(msg) is long hmiHandle)
+                {
+                    _rhmiHmiEventHandles.Add((int)hmiHandle);
+                }
+
+                break;
             case "rhmi_ackActionEvent":
                 var actionId = EtchCodec.TryExtractIntFieldPublic(msg, EtchHashes.ActionId);
                 if (actionId is not null)
@@ -1737,6 +1794,36 @@ public sealed class EtchSasStub
 
         // Fixture missing (unusual) — keep lab map rather than crashing listen.
         return LabCapabilities;
+    }
+
+    private void RememberRhmiActionIdent(byte[] msg)
+    {
+        if (EtchCodec.TryExtractHandle(msg) is not long handle)
+        {
+            return;
+        }
+
+        var ident = EtchCodec.TryExtractStringField(msg, EtchHashes.Ident);
+        if (!string.IsNullOrEmpty(ident))
+        {
+            _rhmiActionIdents[(int)handle] = ident;
+        }
+    }
+
+    private static IReadOnlyDictionary<int, object>? DefaultActionArgs(int actionId)
+    {
+        // F20-MEASURED / DESCRIPTION-FACT: args[99] on toolbar press vs mark.
+        if (actionId is >= 198 and <= 207)
+        {
+            return new Dictionary<int, object> { [99] = true };
+        }
+
+        if (actionId is >= 238 and <= 243)
+        {
+            return new Dictionary<int, object> { [99] = false };
+        }
+
+        return null;
     }
 
     private static byte[] FreshChallenge()
