@@ -14,7 +14,7 @@ Quellen: `Pictures/aaidrive-fahrzeuginformationen-uebersicht.jpg`, `aaidrive-fah
 | Produktion | 07.2017 (`vehicle.productiondate`) |
 | Land | Deutschland |
 | Bordnetz | `pl7` |
-| VIN (gekürzt im HU) | **WBA…838304** / HU-Anzeige `V838304` |
+| VIN (gekürzt im HU) | Synthetic **WBATESTSIM0000001** / HU-Anzeige `VSIM0001` |
 | Kilometerstand | ~144 466 km |
 | iDrive-Anzeige Typ | **BMW ID6L** (`hmi.type`) |
 | Software (HU) | EntryEvo **ID5_2111** Build 24 (2021-10-14); Telefon **TT-002.162.001**, Media **MT-002.162.001** |

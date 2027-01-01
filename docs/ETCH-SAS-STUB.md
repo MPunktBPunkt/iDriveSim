@@ -85,7 +85,7 @@ flickers green ↔ not-green. BCL/WD stay up. `am_registerApp` never appears.
 Phone-side names `CERTIFICATE_SENT` / `CHALLENGE_RECEIVED` / `LOGIN_SENT` map to
 the HU receive/send counterparts above for evidence correlation.
 
-Default CDS VIN: **`WBA1S51080V838304`** as JSON `{"VIN":"…"}` on `vehicle.VIN`.
+Default CDS VIN: synthetic test VIN **`WBATESTSIM0000001`** as JSON `{"VIN":"…"}` on `vehicle.VIN`.
 Also stubbed: `vehicle.language` / `country` / `type`, `hmi.iDrive`.
 
 Reply ports always **`(phone_src, 4004)`** — never `(4004, phone_src)`.

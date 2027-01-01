@@ -33,7 +33,7 @@ Den **EtchSasStub** so erweitern, dass iDrive Basic am Sim **dieselben RHMI-Outc
 | **Dist (nicht Git)** | `~/idrive-lab/dist/iDriveBasic-debug.apk`, `iDriveBasic-debug.version.txt` |
 | **Inbox (nicht Git)** | `~/idrive-lab/inbox/` (`basic-menu/`, `basic-verify/`, `session-*`) |
 | **Sim-Dienst** | User-Unit `idrivesim-web.service`, Vorschau `http://192.168.178.187:38304/` |
-| **Lab-Handy 7T** | OnePlus HD1900, USB-Serial **`e095fdd8`**, WLAN **`192.168.178.43`**, BT-MAC **`48:01:C5:6A:4A:1C`** → `IDRIVESIM_PEER_ONEPLUS` |
+| **Lab-Handy 7T** | OnePlus HD1900, USB-Serial lokal, WLAN/BT-MAC nur via Env (`IDRIVESIM_PEER_ONEPLUS`) |
 | **Kanonische Lab-Ausstattung** | iDriveLab: `docs/DEVELOPER-LAB-EQUIPMENT.md` |
 | **7T ADB-Matrix** | idrivesim: [LAB-PHONE-ADB-CAPABILITIES.md](LAB-PHONE-ADB-CAPABILITIES.md) |
 
@@ -279,7 +279,7 @@ Dieser Plan bezieht sich auf **Pfad B**.
 
    ```ini
    Environment=IDRIVESIM_TCP_ETCH_TUNNEL=1
-   Environment=IDRIVESIM_PEER_ONEPLUS=48:01:C5:6A:4A:1C
+   Environment=IDRIVESIM_PEER_ONEPLUS=AA:BB:CC:DD:EE:FF
    ```
 
 3. Neustart und Prüfung:
@@ -313,7 +313,7 @@ adb connect 192.168.178.43:40203
 export ADB_SERIAL=192.168.178.43:40203
 ```
 
-**Pin** für Skript-Unlock: `LAB_DEVICE_PIN` (Default in Skripten **200781**).
+**Pin** für Skript-Unlock: **`LAB_DEVICE_PIN`** (Pflicht, kein Default in Skripten).
 
 **Blocker:**
 
@@ -362,7 +362,7 @@ ADB_SERIAL="$ADB_SERIAL" ./scripts/adb-tunnel-reverse.sh
 cd /home/martin/projects/idrivelab
 export ADB_SERIAL=e095fdd8   # oder WLAN-Serial
 export BASIC_APK=~/idrive-lab/dist/iDriveBasic-debug.apk
-export LAB_DEVICE_PIN=200781
+export LAB_DEVICE_PIN='<set locally>'
 
 # Stufe 1 — nur Verbindung + SAS + CDS
 ./scripts/lab-basic-idrivesim-verify.sh

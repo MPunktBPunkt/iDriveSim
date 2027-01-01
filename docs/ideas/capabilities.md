@@ -377,7 +377,7 @@ Die linke Spalte ist die Kennung aus `CDSProperty`. Die Sätze zum 10. Dezember 
 | --- | --- | --- |
 | 83 | vehicle.language | Sprache, Wert 1 ist Deutsch. Ohne diese Eigenschaft startet AAIdrive Musik und App-Manager nicht. |
 | 82 | vehicle.country | Land. Im Simulator steht country 4. |
-| 87 | vehicle.VIN | Fahrgestellnummer. Im Simulator WBA1S51080V838304, Anzeige V838304. |
+| 87 | vehicle.VIN | Fahrgestellnummer. Im Simulator WBATESTSIM0000001, Anzeige VSIM0001. |
 | 84 | vehicle.type | Fahrzeugtyp-Code. Im Simulator type 15. Die Capabilities nennen zusätzlich den Text F20. |
 | 85 | vehicle.unitSpeed | Geschwindigkeitseinheit. |
 | 86 | vehicle.units | Übrige Einheiten. |
@@ -409,7 +409,7 @@ Feste Antworten des Simulators, zusätzlich zu den Platzhaltern:
 
 | Eigenschaft | JSON |
 |---|---|
-| `vehicle.VIN` | `{"VIN":"WBA1S51080V838304"}` |
+| `vehicle.VIN` | `{"VIN":"WBATESTSIM0000001"}` |
 | `vehicle.language` | `{"language":1}` |
 | `vehicle.country` | `{"country":4}` |
 | `vehicle.type` | `{"type":15}` |

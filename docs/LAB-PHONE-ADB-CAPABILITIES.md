@@ -44,11 +44,11 @@ Legende: **TESTED** · **FACT** · **BLOCKED** · **UNKNOWN**
 | Modell | OnePlus **HD1900** (7T) — *Doku älterer Sessions: OnePlus 12 `AC:C0:…`* |
 | Android / SDK | **12** / **31**, Build `HD1900_11_F.22` |
 | ADB-Serial | **`e095fdd8`** |
-| WLAN | **`192.168.178.43/24`** |
-| Bluetooth-MAC | **`48:01:C5:6A:4A:1C`** |
+| WLAN | **`192.0.2.1/24`** (example; lab-specific) |
+| Bluetooth-MAC | **`AA:BB:CC:DD:EE:FF`** (set via env, not in repo) |
 | USB | `22d9:2765` (OnePlus/OPPO) |
 
-**iDriveSim env:** `IDRIVESIM_PEER_ONEPLUS=48:01:C5:6A:4A:1C` in `~/.config/systemd/user/idrivesim-web.service` (**gesetzt** 2026-12-14; ersetzt OnePlus-12-MAC `AC:C0:48:5E:CB:20`). Übersicht aller Lab-Wege: `mobile/android-lab/LAB-MOEGLICHKEITEN.md`.
+**iDriveSim env:** `IDRIVESIM_PEER_ONEPLUS=<lab-phone-bdaddr>` in `~/.config/systemd/user/idrivesim-web.service` (BDADDR nur lokal setzen, nicht committen). Übersicht aller Lab-Wege: `mobile/android-lab/LAB-MOEGLICHKEITEN.md`.
 
 ---
 
@@ -127,12 +127,11 @@ Durchreichung Proxmox → CT 100; Device-Nummer am Bus wechselt; kollidiert mit 
 
 ### BlueZ-Host (`.108`) — sichtbare Geräte (2026-12-13)
 
-| MAC | Rolle |
+| Rolle | Konfiguration |
 |-----|--------|
-| `00:1A:7D:DA:71:02` | **BMW 38304** (CSR, iDriveSim-HU) |
-| `C0:B8:83:34:F4:62` | BT-Analyzer-PhoneUSB |
-| `68:B6:B3:2B:C5:69` | `ftms-recreate` (Umgebung) |
-| `48:01:C5:6A:4A:1C` | Lab-OnePlus — auf Host **not available** bis gekoppelt |
+| iDriveSim-HU | `BT_ADAPTER` / CSR-Dongle lokal setzen |
+| Lab-Telefon | `IDRIVESIM_PEER_ONEPLUS` lokal setzen |
+| Analyzer | Geräte-IDs nicht im Repo |
 
 ---
 
@@ -157,9 +156,9 @@ adb -s "$DEV" exec-out screencap -p > /tmp/lab-screen.png
 
 | Eintrag | Wert |
 |---------|------|
-| **Geräte-PIN / SIM-PIN** (Lab) | **`200781`** — **dieselbe PIN** für Entsperren und SIM; Agent-Zugriff 2026-12-14 erst nach PIN-Eingabe |
+| **Geräte-PIN / SIM-PIN** (Lab) | Nur über Umgebung **`LAB_DEVICE_PIN`** (nicht im Repo). Skripte brechen ohne gesetzte Variable ab. |
 
-**Steuerung ohne leuchtendes Display:** Shell/BT/push/logcat **ohne** PIN möglich (Dozing). **Entsperrte UI / voller Agent-Zugriff:** PIN **`200781`**. Details + `input text`-Sequenz: `mobile/android-lab/CAPABILITIES.md` §7–8.
+**Steuerung ohne leuchtendes Display:** Shell/BT/push/logcat **ohne** PIN möglich (Dozing). **Entsperrte UI / voller Agent-Zugriff:** `LAB_DEVICE_PIN` setzen. Details: `mobile/android-lab/CAPABILITIES.md` §7–8.
 
 ---
 

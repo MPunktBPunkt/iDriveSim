@@ -17,7 +17,7 @@
       "ident": "84"
     },
     "vehicle.VIN": {
-      "propertyValue": "{\"VIN\":\"WBA1S51080V838304\"}",
+      "propertyValue": "{\"VIN\":\"WBATESTSIM0000001\"}",
       "ident": "87"
     },
     "vehicle.unitSpeed": {
@@ -185,7 +185,7 @@
       "ident": "114"
     },
     "navigation.GPSPosition": {
-      "propertyValue": "{\"latitude\":47.940803,\"longitude\":10.30222,\"altitude\":657,\"heading\":180.0,\"speed\":0}",
+      "propertyValue": "{\"latitude\":0,\"longitude\":0,\"altitude\":0,\"heading\":0,\"speed\":0,\"redacted\":true}",
       "ident": "62"
     },
     "navigation.currentPositionDetailedInfo": {

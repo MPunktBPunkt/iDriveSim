@@ -47,7 +47,7 @@ Canonical BT numbers: [`BT-PARAMETERS.md`](BT-PARAMETERS.md) · stub: [`ETCH-SAS
 
 7. **Etch visibility** — Capture OPEN 4004 + first DATA; expect `DATAACK(8)` only on OPEN, then `sas_certificate` → 16-B challenge reply on `(phone_src, 4004)`. ✅ TCP smoke · ✅ btaz RFCOMM 2026-11-20
 8. **SAS login** — Phone TX `sas_login` → void `_result_sas_login`; UI may stay green without field APP_AUTH (lab). Log `Etch.LoginsSeen`. ✅ TCP smoke · ✅ btaz RFCOMM (`AUTHENTICATED`)
-9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with lab VIN `WBA1S51080V838304`. ✅ TCP smoke + unit tests · ✅ btaz RFCOMM CDS events
+9. **CDS VIN** — `cds_getPropertyAsync(vehicle.VIN)` → void + `cds_onPropertyChangedEvent` with synthetic test VIN `WBATESTSIM0000001`. ✅ TCP smoke + unit tests · ✅ btaz RFCOMM CDS events
 10. **RHMI smoke** — `rhmi_getCapabilities` → stub map; `*_create` handles; void acks for `setData` / `registerApp`. ✅ caps + voids in unit tests · ✅ btaz `RUNTIME_ACTIVE`
 11. **Real phone** — OnePlus + MyBMW against `BMW 38304` / CoD `0x340408` on deploy adapter; watch `etch_tx` / `void=` / `cds=` beyond TCP / btaz phone. *(needs operator)*  
    ✅ **2026-11-20 CSR** — `void`/`cds`/`sas_login`/`rhmi_capabilities`/`handle_created` seen; WD live.  
