@@ -334,7 +334,7 @@ public static class EtchCodec
         var flat = new List<byte[]>();
         foreach (var (key, value) in args.OrderBy(static pair => pair.Key))
         {
-            flat.Add(EncodeString(key.ToString()));
+            flat.Add(EncodeIntValue(key));
             flat.Add(value switch
             {
                 int i => EncodeIntValue(i),
