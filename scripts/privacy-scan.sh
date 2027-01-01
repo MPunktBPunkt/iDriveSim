@@ -30,7 +30,8 @@ gps_out="$(exiftool -r -n -if '$GPSLatitude' -p '$directory/$filename' Pictures/
 check_output "GPS EXIF in Pictures/" "$gps_out"
 
 # VIN pattern (17-char, excluding documented synthetic test VIN)
-vin_out="$(rg -n --glob '!scripts/privacy-scan.sh' -P 'WBA[A-HJ-NPR-Z0-9]{14}' -- . 2>/dev/null | rg -v 'WBATESTSIM0000001' || true)"
+vin_out="$(rg -n --glob '!scripts/privacy-scan.sh' -P 'WBA[A-HJ-NPR-Z0-9]{14}' -- . 2>/dev/null \
+  | rg -v 'WBATESTSIM0000001|WBAEXAMPLE0000000' || true)"
 check_output "unexpected VIN" "$vin_out"
 
 # Bluetooth MAC literals in lab docs (USB identity / eligibility docs use public fixture MACs)
