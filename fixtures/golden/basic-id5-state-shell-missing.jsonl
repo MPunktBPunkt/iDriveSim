@@ -1,4 +1,4 @@
-{"kind":"basic-state-shell-missing","source":"f20-basic-043","evidence":"WIRE-MEASURED setData MISSING for shell models in nav audioHmiState"}
-{"audioHmiState":18,"modelId":447,"outcome":"MISSING"}
-{"audioHmiState":18,"modelId":445,"outcome":"MISSING"}
+{"kind":"basic-state-shell-missing","source":"f20-basic-043","evidence":"VOID_ACCEPT_28B — no longer treated as rejection (S1 removed)"}
+{"audioHmiState":18,"modelId":447,"outcome":"accepted"}
+{"audioHmiState":18,"modelId":445,"outcome":"accepted"}
 {"audioHmiState":24,"modelId":447,"outcome":"accepted"}

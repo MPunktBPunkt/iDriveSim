@@ -284,10 +284,19 @@ versionCmd.SetHandler(() =>
     Console.WriteLine("RFCOMM bridge TCP: 38306");
 });
 
+var exportActionMapCmd = new Command("export-action-map", "Export HuActionMap JSON from embedded music DESCRIPTION");
+exportActionMapCmd.SetHandler(() =>
+{
+    var rows = MusicRhmiSpine.Actions.ExportRows();
+    var json = JsonSerializer.Serialize(rows, JsonOpts());
+    Console.WriteLine(json);
+});
+
 root.AddCommand(doctorCmd);
 root.AddCommand(scenarioCmd);
 root.AddCommand(listenCmd);
 root.AddCommand(bluezCmd);
 root.AddCommand(versionCmd);
+root.AddCommand(exportActionMapCmd);
 
 return await root.InvokeAsync(args);

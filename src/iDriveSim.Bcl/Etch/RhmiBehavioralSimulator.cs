@@ -390,13 +390,6 @@ public sealed class RhmiBehavioralSimulator
         }
 
         MaybeMarkMusicDataReady();
-        if (Mode == SimulatorMode.BehavioralSim
-            && call.ModelId is MusicRhmiSpine.ModelSource
-                or MusicRhmiSpine.ModelArtist
-                or MusicRhmiSpine.ModelTitle)
-        {
-            MaybeEmitNowPlayingEvents();
-        }
     }
 
     public void NoteSetProperty() => SetPropertySeen++;

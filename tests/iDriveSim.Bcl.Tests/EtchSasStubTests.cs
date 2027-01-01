@@ -155,14 +155,14 @@ public class EtchSasStubTests
     [Fact]
     public void Cds_getProperty_VIN_returns_void_and_event()
     {
-        var stub = new EtchSasStub(FixedChallenge, vin: "WBA1S51080V838304");
+        var stub = new EtchSasStub(FixedChallenge, vin: SyntheticVehicleFixtures.TestVin);
         var req = CdsGetPropertyRequest("vehicle.VIN", handle: 10, msgId: 20);
         var replies = stub.OnEtchData(12, req);
         replies.Should().HaveCount(2);
         EtchCodec.TryExtractTypeHash(replies[0]).Should().Be(EtchHashes.ResultCdsGetPropertyAsync);
         EtchCodec.TryExtractTypeHash(replies[1]).Should().Be(EtchHashes.CdsOnPropertyChangedEvent);
         EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyName).Should().Be("vehicle.VIN");
-        EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyValue).Should().Contain("WBA1S51080V838304");
+        EtchCodec.TryExtractStringField(replies[1], EtchHashes.PropertyValue).Should().Contain(SyntheticVehicleFixtures.TestVin);
         EtchCodec.TryExtractStringField(replies[1], EtchHashes.Ident).Should().Be("87");
         stub.CdsEventsSent.Should().Be(1);
     }

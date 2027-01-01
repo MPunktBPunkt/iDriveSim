@@ -15,6 +15,8 @@ public static class MusicLayoutSeed
 
     private static IReadOnlyList<RhmiParsedApp>? _apps;
 
+    public static string? ReadXml() => ReadEmbedded();
+
     public static IReadOnlyList<RhmiParsedApp> Load()
     {
         if (_apps is not null)

@@ -202,10 +202,10 @@ public static class FieldMenuCatalog
                 ScreenIds.VehicleSoftwareVersion,
                 "Aktuelle Version",
                 "Pictures/software-update-aktuelle-version.jpg",
-                "Fzg.-ID V838304, Telefon TT-002.162.001, Media MT-002.162.001",
+                "Fzg.-ID VSIM0001, Telefon TT-002.162.001, Media MT-002.162.001",
                 "vehicle.version.phone",
                 [
-                    new("vehicle.version.vin", "Fzg.-ID (VIN):", Type: "value", SecondaryLabel: "V838304"),
+                    new("vehicle.version.vin", "Fzg.-ID (VIN):", Type: "value", SecondaryLabel: "VSIM0001"),
                     new("vehicle.version.phone", "Telefon:", Type: "value", SecondaryLabel: "TT-002.162.001"),
                     new("vehicle.version.media", "Media:", Type: "value", SecondaryLabel: "MT-002.162.001")
                 ]),

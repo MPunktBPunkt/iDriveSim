@@ -11,16 +11,17 @@ public class BasicId5StatePolicyTests
         [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10];
 
     [Fact]
-    public void F20_field_shell_setData_in_state_18_is_missing_not_rejected()
+    public void F20_field_shell_setData_in_state_18_is_accepted_after_s1_removed()
     {
         var stub = new EtchSasStub(FixedChallenge, fieldProfile: true);
         const int handle = 21;
         stub.Behavioral.NoteRhmiInitialize(handle);
         stub.Behavioral.Layouts.SetAudioHmiState(handle, BasicId5ShellModels.StateActions);
 
-        SendStringSetData(stub, handle, MusicRhmiSpine.ModelTitle, "blocked", msgId: 7001);
+        SendStringSetData(stub, handle, MusicRhmiSpine.ModelTitle, "allowed", msgId: 7001);
         stub.RhmiSetDataRejected.Should().Be(0);
-        stub.RhmiSetDataMissing.Should().Be(1);
+        stub.RhmiSetDataMissing.Should().Be(0);
+        stub.Behavioral.SetDataSeen.Should().Be(1);
         stub.Behavioral.Layouts.GetAudioHmiState(handle).Should().Be(18);
     }
 

@@ -19,3 +19,7 @@ jobs:
         run: dotnet build iDriveSim.sln -c Release --no-restore
       - name: Test
         run: dotnet test iDriveSim.sln -c Release --no-build --verbosity normal
+      - name: Privacy scan
+        run: |
+          sudo apt-get install -y -qq libimage-exiftool-perl ripgrep
+          ./scripts/privacy-scan.sh

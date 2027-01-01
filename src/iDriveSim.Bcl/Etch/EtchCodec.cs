@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Linq;
 using System.Text;
 
 namespace iDriveSim.Bcl.Etch;
@@ -328,16 +329,27 @@ public static class EtchCodec
         return buf;
     }
 
-    public static byte[] EncodeStringMap(IReadOnlyDictionary<string, string> map)
+    public static byte[] EncodeArgMap(IReadOnlyDictionary<int, object> args)
     {
-        // Flat key/value list inside _Etch_Map.keysAndValues (F20 wire shape).
         var flat = new List<byte[]>();
-        foreach (var (k, v) in map)
+        foreach (var (key, value) in args.OrderBy(static pair => pair.Key))
         {
-            flat.Add(EncodeString(k));
-            flat.Add(EncodeString(v));
+            flat.Add(EncodeString(key.ToString()));
+            flat.Add(value switch
+            {
+                int i => EncodeIntValue(i),
+                long l => EncodeIntValue(l),
+                bool b => EncodeBool(b),
+                string s => EncodeString(s),
+                _ => EncodeString(""),
+            });
         }
 
+        return EncodeFlatMap(flat);
+    }
+
+    private static byte[] EncodeFlatMap(List<byte[]> flat)
+    {
         var arrPayload = new List<byte> { TcArray, TcAny, 0x01 };
         arrPayload.AddRange(EncodeIntValue(flat.Count));
         foreach (var part in flat)
@@ -359,6 +371,18 @@ public static class EtchCodec
         custom.AddRange(arrPayload);
         custom.Add(TcNone);
         return custom.ToArray();
+    }
+
+    public static byte[] EncodeStringMap(IReadOnlyDictionary<string, string> map)
+    {
+        var flat = new List<byte[]>();
+        foreach (var (k, v) in map)
+        {
+            flat.Add(EncodeString(k));
+            flat.Add(EncodeString(v));
+        }
+
+        return EncodeFlatMap(flat);
     }
 
     public static byte[] EncodeTopStruct(uint typeHash, IEnumerable<(uint FieldHash, byte[] Value)> fields)
