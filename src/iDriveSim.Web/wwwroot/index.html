@@ -61,6 +61,47 @@
         <p class="hint">Tastatur: ↑↓ drehen · Enter drücken · Esc zurück · M Media</p>
       </section>
 
+      <section class="controller vehicle-panel" aria-label="Fahrzeug">
+        <h2 class="vehicle-title">Fahrzeug</h2>
+        <div class="ctrl-row">
+          <label>Szenario
+            <select id="cds-scenario">
+              <option value="stand">stand</option>
+              <option value="stadt">stadt</option>
+              <option value="autobahn">autobahn</option>
+              <option value="notbremsung">notbremsung</option>
+              <option value="warmfahren">warmfahren</option>
+              <option value="rundgang">rundgang</option>
+              <option value="navi-route">navi-route</option>
+              <option value="navi-falsch">navi-falsch</option>
+              <option value="navi-luecke">navi-luecke</option>
+              <option value="cds-still">cds-still</option>
+            </select>
+          </label>
+          <label>Zeitraffer
+            <input id="cds-timescale" type="range" min="1" max="10" value="1" />
+            <span id="cds-timescale-val">1</span>×
+          </label>
+        </div>
+        <div class="ctrl-row">
+          <button type="button" id="cds-start">Start</button>
+          <button type="button" id="cds-pause">Pause</button>
+          <button type="button" id="cds-resume">Weiter</button>
+          <button type="button" id="cds-stop">Stop</button>
+        </div>
+        <div class="ctrl-row">
+          <label>Tempo km/h <input id="cds-speed" type="range" min="0" max="180" value="0" /></label>
+          <span id="cds-speed-val">0</span>
+          <button type="button" id="cds-release">Freigeben</button>
+        </div>
+        <div class="ctrl-row">
+          <label>Gas <input id="cds-throttle" type="range" min="0" max="100" value="0" /></label>
+          <button type="button" id="cds-brake">Bremse</button>
+          <button type="button" id="cds-clutch">Kupplung</button>
+        </div>
+        <p class="hint" id="cds-position">Position: —</p>
+      </section>
+
       <p class="api-note" id="api-note">Verbinde…</p>
     </div>
 

@@ -727,3 +727,66 @@ tickClock();
 setInterval(tickClock, 15_000);
 refresh();
 setPairingPoll(false);
+
+(function initVehiclePanel() {
+  const posEl = document.getElementById("cds-position");
+  const scale = document.getElementById("cds-timescale");
+  const scaleVal = document.getElementById("cds-timescale-val");
+  const speed = document.getElementById("cds-speed");
+  const speedVal = document.getElementById("cds-speed-val");
+  if (!posEl || !scale) return;
+
+  scale.addEventListener("input", () => { scaleVal.textContent = scale.value; });
+  speed?.addEventListener("input", () => {
+    speedVal.textContent = speed.value;
+    postControl({ speedKmh: Number(speed.value), throttle: Number(speed.value) > 0 });
+  });
+
+  async function cdsPost(path, body) {
+    const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+  async function postControl(extra) {
+    await cdsPost("/api/lab/cds/control", { release: false, ...extra });
+    await refreshCds();
+  }
+  async function refreshCds() {
+    try {
+      const snap = await fetch("/api/lab/cds").then((r) => (r.ok ? r.json() : null));
+      if (!snap?.scenario) { posEl.textContent = "Position: — (kein Szenario)"; return; }
+      const gps = snap.values?.["navigation.GPSPosition"];
+      let lat = "?", lon = "?", head = "?";
+      if (gps) {
+        const o = JSON.parse(gps).GPSPosition ?? JSON.parse(gps);
+        lat = o.latitude?.toFixed(5) ?? "?";
+        lon = o.longitude?.toFixed(5) ?? "?";
+      }
+      const ext = snap.values?.["navigation.GPSExtendedInfo"];
+      if (ext) {
+        const b = JSON.parse(ext).GPSExtendedInfo ?? JSON.parse(ext);
+        head = b.heading?.toFixed(0) ?? "?";
+      }
+      posEl.textContent = `Szenario ${snap.scenario.name} · ${snap.scenario.speedKmh?.toFixed?.(0) ?? "?"} km/h · ${lat}° / ${lon}° · ${head}°`;
+    } catch {
+      posEl.textContent = "CDS-Lab API nicht erreichbar (nur localhost).";
+    }
+  }
+
+  document.getElementById("cds-start")?.addEventListener("click", async () => {
+    await cdsPost("/api/lab/cds/scenario", { name: document.getElementById("cds-scenario").value, speed: Number(scale.value) });
+    await refreshCds();
+  });
+  document.getElementById("cds-pause")?.addEventListener("click", () => cdsPost("/api/lab/cds/scenario", { action: "pause" }));
+  document.getElementById("cds-resume")?.addEventListener("click", () => cdsPost("/api/lab/cds/scenario", { action: "resume" }));
+  document.getElementById("cds-stop")?.addEventListener("click", () => cdsPost("/api/lab/cds/scenario", { action: "stop" }));
+  document.getElementById("cds-release")?.addEventListener("click", () => cdsPost("/api/lab/cds/control", { release: true }));
+  const brake = document.getElementById("cds-brake");
+  const clutch = document.getElementById("cds-clutch");
+  brake?.addEventListener("pointerdown", () => postControl({ brake: true }));
+  brake?.addEventListener("pointerup", () => postControl({ brake: false }));
+  clutch?.addEventListener("pointerdown", () => postControl({ clutch: true }));
+  clutch?.addEventListener("pointerup", () => postControl({ clutch: false }));
+  setInterval(refreshCds, 2000);
+  refreshCds();
+})();

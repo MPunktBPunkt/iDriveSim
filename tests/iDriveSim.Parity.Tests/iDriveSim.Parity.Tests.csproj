@@ -16,6 +16,8 @@
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../fixtures/evidence/f20-field-evidence.json;../../fixtures/bmw/f20-tunnel-20261216/cds_field.json"
           Link="evidence/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../fixtures/bmw/synthetic/route-rostock.json"
+          Link="fixtures/bmw/synthetic/route-rostock.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../fixtures/rhmi/apps/basic-minimal/description.xml"
           Link="fixtures/rhmi/apps/basic-minimal/description.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -38,6 +38,10 @@ appsettings.*.local.json
 
 ## Session / runtime artifacts
 sessions/
+fixtures/bmw/synthetic/local-routes/
+
+## Agent / local cache
+.cache/
 **/sessions/
 run/
 .tmp/

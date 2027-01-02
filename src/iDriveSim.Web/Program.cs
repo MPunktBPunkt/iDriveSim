@@ -68,6 +68,7 @@ app.MapHuRuntimeApi();
 app.MapCaptureApi();
 app.MapBluetoothHardwareApi();
 app.MapLabMenu();
+app.MapLabCdsApi();
 
 app.Run();
 

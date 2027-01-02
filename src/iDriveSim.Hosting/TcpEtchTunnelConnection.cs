@@ -29,6 +29,7 @@ public static class TcpEtchTunnelConnection
         var link = attached;
         Task<int>? read = null;
         Task<bool>? tick = null;
+        Task<bool>? cdsWake = null;
         Task<bool>? outbound = null;
         var reason = "ERROR";
         SessionDiagnostics diagnostics;
@@ -38,9 +39,10 @@ public static class TcpEtchTunnelConnection
             {
                 read ??= stream.ReadAsync(readBuf, cancellationToken).AsTask();
                 tick ??= timer?.WaitForNextTickAsync(cancellationToken).AsTask();
+                cdsWake ??= stub.Lab?.WakeReader.WaitToReadAsync(cancellationToken).AsTask();
                 outbound ??= link?.Outbox.WaitToReadAsync(cancellationToken).AsTask();
-                if (tick != null || outbound != null)
-                    await Task.WhenAny(new Task?[] { read, tick, outbound }.OfType<Task>()).ConfigureAwait(false);
+                if (tick != null || outbound != null || cdsWake != null)
+                    await Task.WhenAny(new Task?[] { read, tick, cdsWake, outbound }.OfType<Task>()).ConfigureAwait(false);
                 if (read.IsCompleted || (tick == null && outbound == null))
                 {
                     var n = await read.ConfigureAwait(false);
@@ -73,9 +75,15 @@ public static class TcpEtchTunnelConnection
                     if (open) Project(projection, stub);
                     else link = null;
                 }
-                if (tick is { IsCompletedSuccessfully: true })
+                if (tick is { IsCompletedSuccessfully: true } || cdsWake is { IsCompletedSuccessfully: true })
                 {
-                    tick = null;
+                    if (tick is { IsCompletedSuccessfully: true }) tick = null;
+                    if (cdsWake is { IsCompletedSuccessfully: true })
+                    {
+                        cdsWake = null;
+                        if (stub.Lab != null)
+                            while (stub.Lab.WakeReader.TryRead(out _)) { }
+                    }
                     foreach (var (source, body) in stub.CdsTick())
                     {
                         if (source != phoneSrc) continue;

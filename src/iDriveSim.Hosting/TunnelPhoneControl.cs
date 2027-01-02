@@ -19,12 +19,16 @@ public sealed class TunnelPhoneControl : IPhoneAvControl
         private readonly Channel<byte[]> _outbox = Channel.CreateUnbounded<byte[]>(
             new UnboundedChannelOptions { SingleReader = true });
 
-        internal Link(TunnelPhoneControl owner, EtchSasStub stub, ushort source)
+        internal Link(TunnelPhoneControl owner, EtchSasStub stub, ushort source, CdsLabHub? hub)
         {
             _owner = owner;
             Stub = stub;
             Source = source;
+            hub?.Register(stub);
+            _hub = hub;
         }
+
+        private readonly CdsLabHub? _hub;
 
         internal EtchSasStub Stub { get; }
         internal ushort Source { get; }
@@ -33,14 +37,19 @@ public sealed class TunnelPhoneControl : IPhoneAvControl
 
         public void Dispose()
         {
+            _hub?.Unregister(Stub);
             _outbox.Writer.TryComplete();
             _owner.Release(this);
         }
     }
 
+    private readonly CdsLabHub? _cdsHub;
+
+    public TunnelPhoneControl(CdsLabHub? cdsHub = null) => _cdsHub = cdsHub;
+
     public Link Attach(EtchSasStub stub, ushort source)
     {
-        var link = new Link(this, stub, source);
+        var link = new Link(this, stub, source, _cdsHub);
         lock (_gate) _current = link;
         return link;
     }

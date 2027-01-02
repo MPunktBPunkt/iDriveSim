@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using iDriveSim.Bcl.Etch.Cds;
 using iDriveSim.Core.Media;
 
 namespace iDriveSim.Bcl.Etch;
@@ -124,8 +125,14 @@ public sealed class EtchSasStub
             : new Dictionary<string, string>(StringComparer.Ordinal);
         CdsValues = fieldProfile ? CdsFieldProfile.CreateSnapshot()
             : BuildCdsValues(Vin, cdsProfilePath, loadDefaultCdsProfile);
+        if (!fieldProfile && _replay == null && CdsValues is Dictionary<string, string> labDict)
+        {
+            Lab = new CdsLabRuntime(labDict, replayClock ?? TimeProvider.System);
+            if (Timing.CdsPushMs > 0) Lab.EnableLabPushMode();
+        }
     }
 
+    public CdsLabRuntime? Lab { get; }
     public bool FieldProfile { get; }
     public RhmiSasLeafMode SasLeaf { get; }
     public LatencyModel Timing { get; }
@@ -1094,8 +1101,13 @@ public sealed class EtchSasStub
     }
 
     // The timer only wakes the writer; sample times come from the monotonic replay clock.
-    public PeriodicTimer? CreateCdsTimer() => _replay == null
-        ? Timing.CreatePushTimer() : new PeriodicTimer(TimeSpan.FromMilliseconds(10));
+    public PeriodicTimer? CreateCdsTimer()
+    {
+        if (_replay != null) return new PeriodicTimer(TimeSpan.FromMilliseconds(10));
+        var ms = Timing.CdsPushMs;
+        if (Lab?.RequiresPeriodicTick == true && ms <= 0) ms = CdsPushCadence.FastMs;
+        return ms > 0 ? new PeriodicTimer(TimeSpan.FromMilliseconds(ms)) : null;
+    }
 
     // Called by the connection's single writer, never concurrently with OnEtchData.
     public IEnumerable<(ushort Source, byte[] Body)> CdsTick()
@@ -1111,12 +1123,26 @@ public sealed class EtchSasStub
             }
             yield break;
         }
+        Lab?.BeginTick();
+        var nowTicks = Lab?.NowTicks() ?? 0;
+        var labPush = Lab is not null && (Lab.RequiresPeriodicTick || Timing.CdsPushMs > 0);
         foreach (var (src, handle, property, ident) in _subscriptions)
         {
+            if (labPush && Lab!.ShouldPush(property, nowTicks) == false) continue;
             if (!CdsValues.TryGetValue(property, out var value)) continue;
             CdsEventsSent++;
+            Lab?.MarkPushed(property, nowTicks);
             yield return (src, BuildCdsPropertyEvent(handle, property, value, ident, NextMsgId()));
         }
+        Lab?.ClearForcePush();
+    }
+
+    public IReadOnlyDictionary<string, int> SubscriptionCounts()
+    {
+        var map = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (_, _, property, _) in _subscriptions)
+            map[property] = map.TryGetValue(property, out var n) ? n + 1 : 1;
+        return map;
     }
 
     private IEnumerable<byte[]> HandleCds(byte[] msg, uint typeHash, long replyTo, ushort phoneSrc)

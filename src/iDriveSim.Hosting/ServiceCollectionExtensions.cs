@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<SessionManager>();
         services.AddSingleton<ExperimentalFeatureRegistry>();
         services.AddSingleton<EnvironmentDoctor>();
+        services.AddSingleton<CdsLabHub>();
         services.AddSingleton<BclInMemoryScenario>();
         services.AddSingleton<BclSessionRunner>();
         services.AddSingleton<RfcommSessionScenario>();
@@ -42,7 +43,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddHuRuntime(this IServiceCollection services)
     {
         services.AddSingleton<DiagnosticEventCollector>();
-        services.TryAddSingleton<TunnelPhoneControl>();
+        services.TryAddSingleton<TunnelPhoneControl>(sp => new TunnelPhoneControl(sp.GetService<CdsLabHub>()));
         services.TryAddSingleton<IDiagnosticEventSink>(sp =>
         {
             var collector = sp.GetRequiredService<DiagnosticEventCollector>();
