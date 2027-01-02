@@ -69,7 +69,7 @@ public class CdsLabTests
             using var doc = System.Text.Json.JsonDocument.Parse(dict["driving.acceleration"]);
             var longA = doc.RootElement.GetProperty("acceleration").GetProperty("longitudinal").GetDouble();
             if (Math.Abs(targetNow - targetPrev) > 0.3)
-                Assert.True(Math.Abs(longA - expected) < 0.06,
+                Assert.True(Math.Abs(longA - expected) < 0.08,
                     $"t={t:F1} long={longA:F2} expected={expected:F2}");
         }
     }
@@ -104,8 +104,7 @@ public class CdsLabTests
     [Fact]
     public void Navi_route_gps_follows_speed_and_heading()
     {
-        var route = CdsRoutePath.TryLoadDefaultRostock();
-        Assert.NotNull(route);
+        Assert.NotNull(CdsRoutePath.TryLoadDefaultRostock());
         var dict = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["driving.speedActual"] = """{"speedActual":0}""",

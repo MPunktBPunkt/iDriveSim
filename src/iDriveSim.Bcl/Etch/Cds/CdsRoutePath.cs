@@ -31,8 +31,11 @@ public sealed class CdsRoutePath
         }
     }
 
-    public static CdsRoutePath? TryLoadDefaultRostock() =>
-        TryLoadFile(ResolveRepoFile("fixtures/bmw/synthetic/route-rostock.json"));
+    public static CdsRoutePath? TryLoadDefaultRostock()
+    {
+        var besideOutput = Path.Combine(AppContext.BaseDirectory, "fixtures/bmw/synthetic/route-rostock.json");
+        return TryLoadFile(File.Exists(besideOutput) ? besideOutput : ResolveRepoFile("fixtures/bmw/synthetic/route-rostock.json"));
+    }
 
     public static CdsRoutePath FromJson(JsonElement root)
     {
